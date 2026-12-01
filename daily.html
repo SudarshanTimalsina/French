@@ -1,0 +1,1743 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Conjugaison Éclair</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: sticky tab bar over one working column. "Aujourd'hui" is the home screen (stage, today's plan, one start button); the drill card with its draining timer bar is the single loud element. */
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --surface2:#E9EDF6; --fg:#121A2B; --muted:#5A667D; --line:#D9DFEA;
+  --accent:#2340C8; --accent-fg:#FFFFFF;
+  --good:#13794A; --good-bg:#E3F4EB; --bad:#B3321F; --bad-bg:#FBE9E5; --warn:#9A5B00; --warn-bg:#FFF1D6;
+  --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1220; --surface:#151C2F; --surface2:#1E2740; --fg:#E7EBF5; --muted:#97A3BC; --line:#28324D;
+    --accent:#8CA2FF; --accent-fg:#0B1020;
+    --good:#5FD39A; --good-bg:#12332A; --bad:#FF8F7C; --bad-bg:#3A1D1B; --warn:#F2B85A; --warn-bg:#35280F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1220; --surface:#151C2F; --surface2:#1E2740; --fg:#E7EBF5; --muted:#97A3BC; --line:#28324D;
+  --accent:#8CA2FF; --accent-fg:#0B1020;
+  --good:#5FD39A; --good-bg:#12332A; --bad:#FF8F7C; --bad-bg:#3A1D1B; --warn:#F2B85A; --warn-bg:#35280F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font:16px/1.5 var(--font-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:0;
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--bg)}
+.wrap{max-width:1040px; margin:0 auto; padding-block:20px 56px}
+h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0}
+h1{font-size:clamp(1.6rem,4vw,2.2rem); letter-spacing:-.01em; line-height:1.1}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+p{margin:0}
+.lede{color:var(--muted); max-width:62ch; margin-top:6px}
+.tabs{position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; display:flex; flex-wrap:wrap; gap:4px; background:var(--bg); padding-block:12px; margin-top:12px; border-bottom:1px solid var(--line)}
+.tabs a{padding:8px 14px; border-radius:8px; color:var(--muted); text-decoration:none; font-weight:600}
+.tabs a:hover{background:var(--surface2); color:var(--fg)}
+.tabs a[aria-current="page"]{background:var(--accent); color:var(--accent-fg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.panel{padding-top:20px; display:flex; flex-direction:column; gap:18px}
+.panel[hidden]{display:none}
+
+.controls{display:flex; flex-wrap:wrap; gap:14px}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field.grow{flex:1 1 260px}
+.lbl,.field>label{font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+select,input[type=text]{font:inherit; color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:9px 12px; min-width:0; width:100%}
+select{min-width:200px; width:auto; max-width:100%}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{font:inherit; font-size:.9rem; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-fg)}
+.chip.ghost{background:transparent; color:var(--muted); border-style:dashed}
+.check{display:flex; gap:8px; align-items:flex-start; color:var(--muted); font-size:.92rem}
+.check input{margin-top:4px}
+.note{background:var(--surface2); border-radius:8px; padding:10px 14px; color:var(--muted); font-size:.92rem; max-width:78ch}
+.note[hidden]{display:none}
+
+.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0}
+.chead{display:flex; justify-content:space-between; gap:10px; align-items:flex-start}
+.chead p{font-size:.85rem; color:var(--muted); margin-top:2px}
+.mini{display:flex; gap:6px; flex-shrink:0}
+.btn{font:inherit; font-weight:600; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--fg); padding:9px 16px; cursor:pointer}
+.btn.small{font-size:.8rem; padding:5px 10px}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-fg)}
+.btn.good{background:var(--good-bg); border-color:var(--good); color:var(--good)}
+.btn.bad{background:var(--bad-bg); border-color:var(--bad); color:var(--bad)}
+.btn:disabled{opacity:.5; cursor:default}
+.lines{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.line{all:unset; box-sizing:border-box; display:grid; grid-template-columns:5.2rem minmax(0,1fr); gap:8px; width:100%; padding:7px 4px; border-top:1px solid var(--line); cursor:pointer; align-items:baseline}
+.lines li:first-child .line{border-top:0}
+.line:focus-visible{outline:2px solid var(--accent); outline-offset:-2px; border-radius:6px}
+.cue{font-size:.76rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted)}
+.txt{font-family:var(--font-mono); font-size:.95rem; overflow-wrap:anywhere}
+.txt .p{color:var(--muted)}
+.txt .f{font-weight:500; color:var(--accent)}
+.txt .c{color:var(--fg)}
+.cards.cover .line:not(.shown) .txt{filter:blur(7px); user-select:none}
+
+.box{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:14px}
+.stagehead{display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:flex-start}
+.big{font-family:var(--font-display); font-weight:700; font-size:clamp(1.6rem,5vw,2.3rem); line-height:1.05; letter-spacing:-.01em}
+.prog{height:10px; background:var(--surface2); border-radius:999px; overflow:hidden}
+.prog i{display:block; height:100%; background:var(--good); width:0}
+.todo{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px}
+.stat{background:var(--surface2); border-radius:10px; padding:10px 12px}
+.stat b{display:block; font-family:var(--font-display); font-size:1.5rem; font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+.steps{margin:0; padding-left:1.2rem; display:flex; flex-direction:column; gap:12px; max-width:72ch}
+.steps li{padding-left:4px}
+.steps .act{margin-top:6px; display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.topic{font-family:var(--font-display); font-size:1.15rem}
+
+.drill{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:12px}
+.drill[hidden],.sessbar[hidden],#freePick[hidden],#sum[hidden]{display:none}
+.sessbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:var(--surface2); border-radius:12px; padding:10px 14px}
+.dmeta{display:flex; justify-content:space-between; align-items:center; gap:10px}
+.tag{font-size:.8rem; font-weight:600; background:var(--surface2); border-radius:999px; padding:4px 12px}
+.timeTxt{font-family:var(--font-mono); font-size:.9rem; color:var(--muted)}
+.bar{height:8px; background:var(--surface2); border-radius:999px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--accent); transform-origin:left center; transform:scaleX(1)}
+.bar i.late{background:var(--bad)}
+.prompt{font-family:var(--font-display); font-weight:700; font-size:clamp(2rem,7vw,3.6rem); line-height:1.05; letter-spacing:-.015em; display:flex; flex-wrap:wrap; gap:.25em .4em; align-items:baseline; margin-top:6px}
+.prompt .dot{color:var(--muted); font-weight:400}
+.gloss{color:var(--muted); font-size:.95rem}
+.dcomp{font-family:var(--font-mono); font-size:1.05rem; min-height:1.5em}
+.answer{display:flex; flex-wrap:wrap; gap:10px}
+.answer input{flex:1 1 240px; font-family:var(--font-mono); font-size:1.05rem; padding:12px 14px}
+.answer[hidden]{display:none}
+.fb{min-height:3.2em; display:flex; flex-direction:column; gap:6px}
+.fb .res{display:inline-block; width:fit-content; font-weight:600; border-radius:6px; padding:3px 10px; font-size:.9rem}
+.fb .res.ok{background:var(--good-bg); color:var(--good)}
+.fb .res.ko{background:var(--bad-bg); color:var(--bad)}
+.fb .res.slow{background:var(--warn-bg); color:var(--warn)}
+.fb .exp{font-family:var(--font-mono); font-size:1.05rem; overflow-wrap:anywhere}
+.fb .acts{display:flex; gap:8px; flex-wrap:wrap}
+
+.settings,.statsbox{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:14px}
+.row{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px}
+.weak{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; font-size:.92rem}
+.weak li{display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--line); padding-top:4px; flex-wrap:wrap}
+.weak li:first-child{border-top:0; padding-top:0}
+.weak em{font-style:normal; color:var(--muted); font-variant-numeric:tabular-nums}
+details>summary{cursor:pointer; font-weight:600}
+details .chips{margin-top:10px}
+
+.prin{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px}
+.pr{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:6px}
+.pr p{color:var(--muted); font-size:.93rem}
+.pr p b{color:var(--fg); font-weight:600}
+.limits{background:var(--warn-bg); color:var(--fg); border-radius:12px; padding:14px 16px; max-width:78ch}
+.rules{margin:0; padding-left:1.2rem; display:flex; flex-direction:column; gap:6px; max-width:72ch}
+@media (max-width:520px){ .drill{padding:16px} .box{padding:16px} .line{grid-template-columns:4.2rem minmax(0,1fr)} }
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto!important; transition:none!important} }
+</style>
+<style>
+/* Récit tab: three role colours (fond, cause, événement) kept apart from the good/bad feedback colours. */
+:root{
+  --r-f:#2340C8; --r-f-bg:#E6ECFF; --r-c:#7A3FB5; --r-c-bg:#F1E8FA; --r-e:#0F766E; --r-e-bg:#DDF4F1;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --r-f:#8CA2FF; --r-f-bg:#1B2650; --r-c:#C7A3FF; --r-c-bg:#2E1F47; --r-e:#5EEAD4; --r-e-bg:#12372F; }
+}
+:root[data-theme="dark"]{ --r-f:#8CA2FF; --r-f-bg:#1B2650; --r-c:#C7A3FF; --r-c-bg:#2E1F47; --r-e:#5EEAD4; --r-e-bg:#12372F; }
+.stack{display:flex; flex-direction:column; gap:18px}
+.r-f{--rc:var(--r-f); --rb:var(--r-f-bg)}
+.r-c{--rc:var(--r-c); --rb:var(--r-c-bg)}
+.r-e{--rc:var(--r-e); --rb:var(--r-e-bg)}
+.roles{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px}
+.rcard{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; min-width:0}
+.rcard p{color:var(--muted); font-size:.93rem}
+.rcard p b{color:var(--fg); font-weight:600}
+.tagr{display:inline-block; width:fit-content; font-size:.8rem; font-weight:600; border-radius:999px; padding:3px 12px; color:var(--rc); background:var(--rb)}
+.seg{color:var(--rc); background:var(--rb); border-radius:6px; padding:2px 6px; box-decoration-break:clone; -webkit-box-decoration-break:clone}
+.seg b{font-weight:600}
+.ex{font-size:1.08rem; line-height:2.1}
+.fillp{font-size:1.1rem; line-height:2.7}
+input.gap[type=text]{width:auto; min-width:0; font-family:var(--font-mono); font-size:1rem; color:var(--fg); background:var(--surface); border:2px solid var(--rc); border-radius:6px; padding:2px 6px; margin:2px 0}
+input.gap[type=text].ok{border-color:var(--good); background:var(--good-bg)}
+input.gap[type=text].ko{border-color:var(--bad); background:var(--bad-bg)}
+.rq{font-family:var(--font-display); font-size:clamp(1.3rem,4vw,1.8rem); line-height:1.3}
+.rbtns{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.rbtn{font:inherit; font-weight:600; border-radius:10px; border:2px solid var(--rc); background:var(--rb); color:var(--rc); padding:12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; text-align:center}
+.rbtn small{font-weight:400; font-size:.8rem}
+.rbtn:disabled{opacity:.55; cursor:default}
+.fbk{display:flex; flex-direction:column; gap:10px}
+.fbk .res{display:inline-block; width:fit-content; font-weight:600; border-radius:6px; padding:3px 10px; font-size:.9rem}
+.fbk .res.ok{background:var(--good-bg); color:var(--good)}
+.fbk .res.ko{background:var(--bad-bg); color:var(--bad)}
+.fbk .acts{display:flex; gap:8px; flex-wrap:wrap}
+.legend{display:flex; flex-wrap:wrap; gap:6px}
+.checks{display:flex; flex-direction:column; gap:8px}
+#recit .lede{max-width:72ch}
+/* Mute button and Traduction tab */
+.tabs .mute{margin-left:auto; align-self:center}
+.mute[aria-pressed="true"]{background:var(--warn-bg); border-color:var(--warn); color:var(--warn)}
+body.muted .hear{display:none}
+.xl .xtxt{display:flex; flex-direction:column; gap:3px; min-width:0}
+.xl .xq{font-size:.95rem; overflow-wrap:anywhere}
+.xl .xa{font-size:.95rem; overflow-wrap:anywhere}
+.xl:not(.shown) .xa{filter:blur(7px); user-select:none}
+.en{overflow-wrap:anywhere}
+.alt{display:block; color:var(--muted); font-size:.85rem}
+.xbig{font-family:var(--font-display); font-weight:700; font-size:clamp(1.5rem,5vw,2.4rem); line-height:1.2; overflow-wrap:anywhere; margin-top:4px}
+.xen{font-size:1.15rem}
+.box[hidden],.stack[hidden],.card[hidden]{display:none}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Conjugaison Éclair</h1>
+    <p class="lede">Connaître la règle ne suffit pas à parler vite. Ici, tu travailles la vitesse à laquelle tu retrouves la bonne forme, avec les verbes les plus utiles en premier.</p>
+  </header>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#aujourdhui">Aujourd'hui</a><a href="#tableau">Tableau</a><a href="#traduction">Traduction</a><a href="#eclair">Entraîner</a><a href="#recit">Récit</a><a href="#methode">Méthode</a>
+    <button class="btn small mute" id="muteBtn" type="button" aria-pressed="false">Son activé</button>
+  </nav>
+
+  <!-- AUJOURD'HUI -->
+  <section class="panel" id="aujourdhui">
+    <div class="box">
+      <div class="stagehead">
+        <div>
+          <div class="lbl" id="stNum">Étape 1 sur 9</div>
+          <div class="big" id="stDesc">Verbes 1 à 10</div>
+        </div>
+        <div class="row">
+          <button class="btn small" id="stPrev" type="button">Étape précédente</button>
+          <button class="btn small" id="stNext" type="button">Étape suivante</button>
+        </div>
+      </div>
+      <div class="prog" aria-hidden="true"><i id="stBar"></i></div>
+      <p class="gloss" id="stTxt"></p>
+    </div>
+
+    <div class="box">
+      <h2>Ta séance du jour</h2>
+      <div class="todo">
+        <div class="stat"><b id="tDue">0</b><span>À réviser</span></div>
+        <div class="stat"><b id="tNew">0</b><span>Nouvelles cartes</span></div>
+        <div class="stat"><b id="tQ">0</b><span>Questions</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>Répétition espacée.</b> Les cartes à réviser passent en premier, puis les nouvelles, mélangées. Une carte est un verbe dans un temps, avec les six pronoms.
+          <div class="act"><button class="btn primary" id="startBtn" type="button">Commencer la séance</button><span class="gloss" id="startMsg"></span></div></li>
+        <li><b>Lire à voix haute.</b> Ouvre le Tableau sur le verbe qui te pose le plus de problèmes, cache les formes et dis chaque ligne.
+          <div class="act"><button class="btn" id="tabBtn" type="button">Ouvrir le Tableau</button></div></li>
+        <li><b>Parler 90 secondes.</b> Enregistre-toi sur ce sujet, puis réécoute et note où tu as hésité.
+          <div class="act"><span class="topic" id="topic"></span><button class="btn small" id="topicBtn" type="button">Autre sujet</button></div></li>
+      </ol>
+    </div>
+
+    <div class="settings">
+      <h2>Réglages de la séance</h2>
+      <div class="row">
+        <div class="field"><label for="selSize">Questions par séance</label>
+          <select id="selSize"><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="60">60</option></select></div>
+        <div class="field"><label for="selNew">Nouvelles cartes par jour</label>
+          <select id="selNew"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option></select></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABLEAU -->
+  <section class="panel" id="tableau" hidden>
+    <p class="lede">Choisis un verbe et un nom (ou un groupe de mots). Lis chaque phrase à voix haute, puis cache les formes pour t'auto-tester. Les verbes sont classés du plus utile au moins utile.</p>
+    <div class="controls">
+      <div class="field"><label for="tVerb">Verbe</label><select id="tVerb"></select></div>
+      <div class="field grow"><label for="tComp">Nom ou complément</label><input type="text" id="tComp" autocomplete="off" placeholder="par exemple : le rapport"></div>
+    </div>
+    <div class="field"><span class="lbl">Suggestions pour ce verbe</span><div class="chips" id="tObjs"></div></div>
+    <div class="field"><span class="lbl">Temps</span><div class="chips" id="tTenses"></div></div>
+    <label class="check"><input type="checkbox" id="tCover"><span>Cacher les formes. Touche une ligne pour la révéler et l'écouter.</span></label>
+    <p class="note" id="tNote" hidden></p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- TRADUCTION -->
+  <section class="panel" id="traduction" hidden>
+    <p class="lede">Les mêmes verbes, les mêmes temps et les mêmes pronoms que dans le Tableau, avec la traduction anglaise. Devine, puis touche une ligne pour révéler l'autre langue.</p>
+    <div class="chips" role="group" aria-label="Affichage">
+      <button class="chip" type="button" id="xViewList" aria-pressed="true">Liste</button>
+      <button class="chip" type="button" id="xViewDeck" aria-pressed="false">Cartes</button>
+    </div>
+    <div class="controls">
+      <div class="field"><label for="xVerb">Verbe</label><select id="xVerb"></select></div>
+      <div class="field"><label for="xDir">Direction</label>
+        <select id="xDir"><option value="fr-en">Français → English</option><option value="en-fr">English → Français</option><option value="mix">Mélangé</option></select></div>
+      <div class="field" id="xDeckCtl" hidden><label for="xScope">Verbes des cartes</label>
+        <select id="xScope"><option value="one">Le verbe choisi</option><option value="12">Les 12 premiers</option><option value="30">Les 30 premiers</option><option value="50">Les 50 premiers</option><option value="70">Les 70</option></select></div>
+    </div>
+    <label class="check" id="xWithBox" hidden><input type="checkbox" id="xWith"><span>Ajouter un complément aux cartes</span></label>
+    <div class="field" id="xObjField"><span class="lbl">Complément</span><div class="chips" id="xObjs"></div></div>
+    <div class="field"><span class="lbl">Temps</span><div class="chips" id="xTenses"></div></div>
+    <p class="note" id="xNote" hidden></p>
+    <p class="note">Quand l'anglais a deux traductions courantes, la deuxième apparaît après « aussi ». Tu et vous se traduisent tous les deux par « you » : le sujet français est indiqué sur chaque ligne ou carte.</p>
+    <div class="cards" id="xList"></div>
+    <div class="stack" id="xDeck" hidden>
+      <div class="sessbar"><span id="xInfo">Cartes</span><button class="btn small" id="xNew" type="button">Nouvelle série</button></div>
+      <div class="drill" id="xCard">
+        <div class="dmeta"><span class="tag" id="xTag">Temps</span><span class="timeTxt" id="xVerbTxt"></span></div>
+        <p class="gloss" id="xDirTxt"></p>
+        <div class="xbig" id="xQ"></div>
+        <div class="fb" id="xA" aria-live="polite"></div>
+        <div class="answer" id="xRevRow"><button class="btn primary" id="xRev" type="button">Révéler</button></div>
+        <div class="answer" id="xRateRow" hidden><button class="btn good" id="xKnew" type="button">Je savais (1)</button><button class="btn bad" id="xMiss" type="button">À revoir (2)</button><button class="btn small hear" id="xHear" type="button">Écouter</button></div>
+      </div>
+      <div class="box" id="xSum" hidden><h2>Série terminée</h2><div class="todo" id="xSumStats"></div><div class="row"><button class="btn primary" id="xAgain" type="button">Nouvelle série</button></div></div>
+    </div>
+  </section>
+
+  <!-- ENTRAÎNER -->
+  <section class="panel" id="eclair" hidden>
+    <div class="sessbar" id="sessBar" hidden>
+      <span id="sessInfo">Séance du jour</span>
+      <button class="btn small" id="sessStop" type="button">Terminer la séance</button>
+    </div>
+    <div class="drill" id="drill">
+      <div class="dmeta"><span class="tag" id="dTense">Temps</span><span class="timeTxt" id="timeTxt"></span></div>
+      <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+      <div class="prompt"><span id="dPron">je</span><span class="dot">·</span><span id="dVerb">verbe</span></div>
+      <p class="gloss" id="dGloss"></p>
+      <p class="dcomp" id="dComp"></p>
+      <div class="answer" id="writeRow">
+        <input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Écris la phrase complète" aria-label="Ta réponse">
+        <button class="btn primary" id="okBtn" type="button">Valider</button>
+      </div>
+      <div class="answer" id="sayRow" hidden>
+        <button class="btn primary" id="revealBtn" type="button">Révéler la réponse</button>
+      </div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="answer" id="rateRow" hidden>
+        <button class="btn good" id="rGood" type="button">Dit à temps (1)</button>
+        <button class="btn bad" id="rBad" type="button">Raté (2)</button>
+      </div>
+    </div>
+
+    <div class="box" id="sum" hidden>
+      <h2 id="sumTitle">Séance terminée</h2>
+      <div class="todo" id="sumStats"></div>
+      <p id="sumMsg"></p>
+      <div class="row">
+        <button class="btn primary" id="sumHome" type="button">Retour à Aujourd'hui</button>
+        <button class="btn" id="sumFree" type="button">Continuer en entraînement libre</button>
+      </div>
+    </div>
+
+    <div class="statsbox">
+      <h2>Depuis l'ouverture de la page</h2>
+      <div class="stats">
+        <div class="stat"><b id="sN">0</b><span>Réponses</span></div>
+        <div class="stat"><b id="sAcc">–</b><span>Justesse</span></div>
+        <div class="stat"><b id="sAvg">–</b><span>Temps moyen</span></div>
+        <div class="stat"><b id="sBest">0</b><span>Meilleure série</span></div>
+      </div>
+      <div class="field"><span class="lbl">Points à retravailler (toutes séances)</span>
+        <ul class="weak" id="weakList"></ul>
+      </div>
+      <div class="row">
+        <button class="btn" id="weakBtn" type="button">Réviser ces points en libre</button>
+        <button class="btn small" id="clearBtn" type="button">Effacer toute ma progression</button>
+      </div>
+    </div>
+
+    <div class="settings">
+      <h2>Réglages</h2>
+      <div id="freePick" class="settings" style="padding:0;border:0">
+        <div class="field"><span class="lbl">Entraînement libre : verbes</span>
+          <div class="chips"><button class="chip ghost" type="button" id="vTop12">Top 12</button><button class="chip ghost" type="button" id="vTop30">Top 30</button><button class="chip ghost" type="button" id="vTop50">Top 50</button><button class="chip ghost" type="button" id="vAll">Tous</button><button class="chip ghost" type="button" id="vNone">Aucun</button></div>
+          <details><summary>Choisir un par un</summary><div class="chips" id="dVerbs"></div></details>
+        </div>
+        <div class="field"><span class="lbl">Entraînement libre : temps</span><div class="chips" id="dTenses"></div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="selMode">Mode</label>
+          <select id="selMode"><option value="write">Écrire la réponse</option><option value="say">Dire à voix haute, puis réviser</option></select></div>
+        <div class="field"><label for="selLimit">Temps par question</label>
+          <select id="selLimit"><option value="3">3 secondes</option><option value="5">5 secondes</option><option value="8">8 secondes</option><option value="12">12 secondes</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="chkFull"><span>Ajouter un nom ou complément à chaque phrase (entraîne la phrase complète)</span></label>
+      <label class="check"><input type="checkbox" id="chkStrict"><span>Les accents comptent</span></label>
+    </div>
+  </section>
+
+  <!-- RÉCIT -->
+  <section class="panel" id="recit" hidden>
+    <div class="stack" id="rBody"></div>
+  </section>
+
+  <!-- MÉTHODE -->
+  <section class="panel" id="methode" hidden>
+    <div>
+      <h2>Why this works, and how to follow it</h2>
+      <p class="lede">The site is built on a few well-established findings about how people learn and automate skills. You don't need to manage any of it. The Aujourd'hui tab does the scheduling.</p>
+    </div>
+    <div class="prin">
+      <div class="pr"><h3>1. Frequent verbs first</h3><p>A small group of verbs makes up a large share of everyday French. The list is ordered from most to least useful, so you spend your time where it pays off. <b>The ranking is approximate</b>: it follows general usage, adjusted for everyday and exam-style topics.</p></div>
+      <div class="pr"><h3>2. Retrieval, not rereading</h3><p>Producing the answer from memory builds recall far better than looking at a table. Every question here makes you produce the full sentence.</p></div>
+      <div class="pr"><h3>3. Spaced repetition</h3><p>A card you answer correctly and quickly returns after 1, 2, 4, 8, 16, then 32 days. A card you miss comes back later in the same session and again next time.</p></div>
+      <div class="pr"><h3>4. Mixed practice</h3><p>Verbs, tenses and pronouns are shuffled, not drilled in blocks. In real speech you have to choose the form, so you practise choosing it.</p></div>
+      <div class="pr"><h3>5. Time pressure builds automaticity</h3><p>The timer targets the hesitation you described. A correct but slow answer does not move the card forward, so only fast recall counts as learned.</p></div>
+      <div class="pr"><h3>6. Stages that unlock</h3><p>Verbs and tenses are added in nine stages. The next stage opens when 75% of the current one is mastered (answered correctly and fast on at least three separate days). You can also move stages by hand.</p></div>
+    </div>
+    <div>
+      <h2>What to do each day</h2>
+      <ol class="rules">
+        <li>Open Aujourd'hui and press <b>Commencer la séance</b>. About 10 minutes.</li>
+        <li>Open the Tableau on your hardest verb and say each line aloud, forms hidden. About 5 minutes.</li>
+        <li>Record 90 seconds on the topic shown, then replay it. About 5 minutes.</li>
+        <li>Do it most days. If you miss a day, reviews wait for you, and the session caps how many appear at once.</li>
+        <li>Keep the timer at 5 seconds until you are fast and accurate, then try 3 seconds. In "say aloud" mode, speak before you reveal.</li>
+      </ol>
+    </div>
+    <div class="limits">
+      <p><b>Honest limits.</b> No tool can guarantee a result, and the speed at which you move through the stages depends on your accuracy and how regularly you practise. This site trains verb recall and fluency. The TCF Canada also tests listening, reading, speaking and writing, so keep practising those with timed mock tasks. If your exam is close, the first six stages cover the tenses most useful for everyday speaking, so you can stop there and spend the remaining time on speaking tasks.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+//ENGINE_START
+var PRON=[
+  {vars:['je']},{vars:['tu']},{vars:['il','elle','on']},{vars:['nous']},{vars:['vous']},{vars:['ils','elles']}
+];
+var TAB_PRON=['je','tu','il / elle','nous','vous','ils / elles'];
+var VAR0=['je','tu','il','nous','vous','ils'];
+var TENSES=[
+  {id:'pres',name:'Présent',hint:'Ce qui est vrai maintenant, les habitudes.'},
+  {id:'pc',name:'Passé composé',hint:'Une action terminée dans le passé.'},
+  {id:'imp',name:'Imparfait',hint:'Le décor, une habitude passée, une description.'},
+  {id:'pqp',name:'Plus-que-parfait',hint:'Une action passée avant une autre action passée.'},
+  {id:'fp',name:'Futur proche',hint:'Ce qui va arriver bientôt.'},
+  {id:'fs',name:'Futur simple',hint:'Une promesse, un plan, une prévision.'},
+  {id:'cond',name:'Conditionnel présent',hint:'La politesse, un souhait, une hypothèse.'},
+  {id:'subj',name:'Subjonctif présent',hint:'Après il faut que, vouloir que, bien que.'}
+];
+var ALLT=['pres','pc','imp','fp','fs','cond','pqp','subj'];
+function V(inf,en,aux,pp,pres,imp,fut,subj,obj,er){return {inf:inf,en:en,aux:aux,pp:pp,pres:pres,imp:imp,impN:null,fut:fut,subj:subj,obj:obj,er:!!er};}
+function Rer(inf,en,obj,aux){var s=inf.slice(0,-2);return V(inf,en,aux||'avoir',s+'é',[s+'e',s+'es',s+'e',s+'ons',s+'ez',s+'ent'],s,inf,[s+'e',s+'es',s+'e',s+'ions',s+'iez',s+'ent'],obj,true);}
+function Rir(inf,en,obj){var s=inf.slice(0,-2);return V(inf,en,'avoir',s+'i',[s+'is',s+'is',s+'it',s+'issons',s+'issez',s+'issent'],s+'iss',inf,[s+'isse',s+'isses',s+'isse',s+'issions',s+'issiez',s+'issent'],obj,false);}
+function Rre(inf,en,obj){var s=inf.slice(0,-2);return V(inf,en,'avoir',s+'u',[s+'s',s+'s',s,s+'ons',s+'ez',s+'ent'],s,s+'r',[s+'e',s+'es',s+'e',s+'ions',s+'iez',s+'ent'],obj,false);}
+function N(v,n){v.impN=n; return v;}
+// Ordered from most to least useful (approximate frequency of use, adjusted for everyday and exam-style topics).
+var VERBS=[
+  V('être','to be','avoir','été',['suis','es','est','sommes','êtes','sont'],'ét','ser',['sois','sois','soit','soyons','soyez','soient'],['en retard','à la maison','au bureau']),
+  V('avoir','to have','avoir','eu',['ai','as','a','avons','avez','ont'],'av','aur',['aie','aies','ait','ayons','ayez','aient'],['un rendez-vous','une question','le temps']),
+  V('faire','to do, make','avoir','fait',['fais','fais','fait','faisons','faites','font'],'fais','fer',['fasse','fasses','fasse','fassions','fassiez','fassent'],['les courses','un exposé','une promenade']),
+  V('aller','to go','être','allé',['vais','vas','va','allons','allez','vont'],'all','ir',['aille','ailles','aille','allions','alliez','aillent'],['au marché','à l\'université','chez le médecin']),
+  V('pouvoir','to be able to','avoir','pu',['peux','peux','peut','pouvons','pouvez','peuvent'],'pouv','pourr',['puisse','puisses','puisse','puissions','puissiez','puissent'],['venir demain','répondre à la question','partir tôt']),
+  V('vouloir','to want','avoir','voulu',['veux','veux','veut','voulons','voulez','veulent'],'voul','voudr',['veuille','veuilles','veuille','voulions','vouliez','veuillent'],['un café','une réponse','partir tôt']),
+  V('dire','to say, tell','avoir','dit',['dis','dis','dit','disons','dites','disent'],'dis','dir',['dise','dises','dise','disions','disiez','disent'],['la vérité','bonjour','oui']),
+  V('voir','to see','avoir','vu',['vois','vois','voit','voyons','voyez','voient'],'voy','verr',['voie','voies','voie','voyions','voyiez','voient'],['un film','le médecin','des amis']),
+  V('savoir','to know','avoir','su',['sais','sais','sait','savons','savez','savent'],'sav','saur',['sache','saches','sache','sachions','sachiez','sachent'],['la réponse','nager','la vérité']),
+  V('devoir','to have to, owe','avoir','dû',['dois','dois','doit','devons','devez','doivent'],'dev','devr',['doive','doives','doive','devions','deviez','doivent'],['partir tôt','payer le loyer','finir le rapport']),
+  V('venir','to come','être','venu',['viens','viens','vient','venons','venez','viennent'],'ven','viendr',['vienne','viennes','vienne','venions','veniez','viennent'],['à la réunion','de Montréal','demain']),
+  V('prendre','to take','avoir','pris',['prends','prends','prend','prenons','prenez','prennent'],'pren','prendr',['prenne','prennes','prenne','prenions','preniez','prennent'],['le métro','une décision','un café']),
+  Rer('donner','to give',['un conseil','le formulaire','une réponse']),
+  Rer('trouver','to find',['une solution','un appartement','du travail']),
+  Rer('parler','to speak',['du projet','à la directrice','avec un voisin']),
+  V('mettre','to put','avoir','mis',['mets','mets','met','mettons','mettez','mettent'],'mett','mettr',['mette','mettes','mette','mettions','mettiez','mettent'],['la table','un manteau','les clés sur le bureau']),
+  Rer('passer','to pass, spend (time)',['un examen','une semaine à Ottawa','du temps en famille']),
+  Rer('regarder','to look at, watch',['un film','la télé','le menu']),
+  Rer('aimer','to like, love',['le français','la cuisine','ce quartier']),
+  V('croire','to believe','avoir','cru',['crois','crois','croit','croyons','croyez','croient'],'croy','croir',['croie','croies','croie','croyions','croyiez','croient'],['cette histoire','la directrice','au succès']),
+  Rer('demander','to ask',['un conseil','de l\'aide','le prix']),
+  Rer('rester','to stay',['à la maison','à Toronto','au bureau'],'être'),
+  Rre('répondre','to answer',['à la question','au courriel','à l\'offre']),
+  Rer('penser','to think',['à l\'avenir','au rendez-vous','à la réunion']),
+  Rre('entendre','to hear',['un bruit','la musique','la nouvelle']),
+  V('connaître','to know (a person, place)','avoir','connu',['connais','connais','connaît','connaissons','connaissez','connaissent'],'connaiss','connaîtr',['connaisse','connaisses','connaisse','connaissions','connaissiez','connaissent'],['la ville','le directeur','cette entreprise']),
+  Rer('arriver','to arrive, happen',['en retard','à la gare','à l\'heure'],'être'),
+  V('comprendre','to understand','avoir','compris',['comprends','comprends','comprend','comprenons','comprenez','comprennent'],'compren','comprendr',['comprenne','comprennes','comprenne','comprenions','compreniez','comprennent'],['la question','le problème','la consigne']),
+  Rre('attendre','to wait for',['le bus','une réponse','un appel']),
+  V('vivre','to live','avoir','vécu',['vis','vis','vit','vivons','vivez','vivent'],'viv','vivr',['vive','vives','vive','vivions','viviez','vivent'],['à Toronto','au Canada','en ville']),
+  V('tenir','to hold','avoir','tenu',['tiens','tiens','tient','tenons','tenez','tiennent'],'ten','tiendr',['tienne','tiennes','tienne','tenions','teniez','tiennent'],['la porte','une promesse','une réunion']),
+  Rer('chercher','to look for',['un emploi','un appartement','la sortie']),
+  V('sentir','to feel, smell','avoir','senti',['sens','sens','sent','sentons','sentez','sentent'],'sent','sentir',['sente','sentes','sente','sentions','sentiez','sentent'],['une odeur','le froid','la différence']),
+  V('partir','to leave','être','parti',['pars','pars','part','partons','partez','partent'],'part','partir',['parte','partes','parte','partions','partiez','partent'],['à huit heures','en vacances','demain matin']),
+  Rer('travailler','to work',['dans un bureau','à Toronto','sur un projet']),
+  V('sortir','to go out','être','sorti',['sors','sors','sort','sortons','sortez','sortent'],'sort','sortir',['sorte','sortes','sorte','sortions','sortiez','sortent'],['ce soir','avec des amis','du bureau']),
+  V('devenir','to become','être','devenu',['deviens','deviens','devient','devenons','devenez','deviennent'],'deven','deviendr',['devienne','deviennes','devienne','devenions','deveniez','deviennent'],['ingénieur','un expert','bilingue']),
+  Rer('porter','to wear, carry',['un manteau','des lunettes','un sac']),
+  V('appeler','to call','avoir','appelé',['appelle','appelles','appelle','appelons','appelez','appellent'],'appel','appeller',['appelle','appelles','appelle','appelions','appeliez','appellent'],['un taxi','le médecin','les clients'],true),
+  Rer('utiliser','to use',['un ordinateur','cette méthode','le logiciel']),
+  N(V('commencer','to begin','avoir','commencé',['commence','commences','commence','commençons','commencez','commencent'],'commenç','commencer',['commence','commences','commence','commencions','commenciez','commencent'],['la formation','un nouveau travail','le cours à neuf heures'],true),'commenc'),
+  V('ouvrir','to open','avoir','ouvert',['ouvre','ouvres','ouvre','ouvrons','ouvrez','ouvrent'],'ouvr','ouvrir',['ouvre','ouvres','ouvre','ouvrions','ouvriez','ouvrent'],['la porte','un compte','le dossier']),
+  V('écrire','to write','avoir','écrit',['écris','écris','écrit','écrivons','écrivez','écrivent'],'écriv','écrir',['écrive','écrives','écrive','écrivions','écriviez','écrivent'],['un courriel','une lettre','un rapport']),
+  V('lire','to read','avoir','lu',['lis','lis','lit','lisons','lisez','lisent'],'lis','lir',['lise','lises','lise','lisions','lisiez','lisent'],['un article','le contrat','un livre']),
+  Rer('habiter','to live (reside)',['à Toronto','près du métro','en banlieue']),
+  V('acheter','to buy','avoir','acheté',['achète','achètes','achète','achetons','achetez','achètent'],'achet','achèter',['achète','achètes','achète','achetions','achetiez','achètent'],['du pain','un billet','une voiture'],true),
+  V('payer','to pay','avoir','payé',['paie','paies','paie','payons','payez','paient'],'pay','paier',['paie','paies','paie','payions','payiez','paient'],['le loyer','la facture','en espèces'],true),
+  N(V('manger','to eat','avoir','mangé',['mange','manges','mange','mangeons','mangez','mangent'],'mange','manger',['mange','manges','mange','mangions','mangiez','mangent'],['au restaurant','une pomme','du poisson'],true),'mang'),
+  Rir('finir','to finish',['le rapport','le travail à cinq heures','la formation']),
+  Rir('choisir','to choose',['un forfait','une option','le menu']),
+  V('apprendre','to learn','avoir','appris',['apprends','apprends','apprend','apprenons','apprenez','apprennent'],'appren','apprendr',['apprenne','apprennes','apprenne','apprenions','appreniez','apprennent'],['le français','une leçon','à nager']),
+  V('recevoir','to receive','avoir','reçu',['reçois','reçois','reçoit','recevons','recevez','reçoivent'],'recev','recevr',['reçoive','reçoives','reçoive','recevions','receviez','reçoivent'],['un courriel','une réponse','des invités']),
+  V('offrir','to offer','avoir','offert',['offre','offres','offre','offrons','offrez','offrent'],'offr','offrir',['offre','offres','offre','offrions','offriez','offrent'],['un cadeau','de l\'aide','un café']),
+  V('suivre','to follow','avoir','suivi',['suis','suis','suit','suivons','suivez','suivent'],'suiv','suivr',['suive','suives','suive','suivions','suiviez','suivent'],['un cours','les instructions','ce chemin']),
+  Rre('perdre','to lose',['les clés','du temps','le match']),
+  Rer('jouer','to play',['au hockey','du piano','un rôle']),
+  Rer('laisser','to leave (behind), let',['un message','la porte ouverte','un pourboire']),
+  Rre('rendre','to give back, make',['un service','le livre','les clés']),
+  Rer('rentrer','to go home',['à la maison','tard','chez nous'],'être'),
+  Rer('aider','to help',['un collègue','les clients','à la cuisine']),
+  Rer('expliquer','to explain',['le problème','la règle','la procédure']),
+  Rir('réussir','to succeed',['l\'examen','l\'entrevue','le test']),
+  Rer('oublier','to forget',['le rendez-vous','le mot de passe','les clés']),
+  N(V('changer','to change','avoir','changé',['change','changes','change','changeons','changez','changent'],'change','changer',['change','changes','change','changions','changiez','changent'],['de travail','d\'avis','de métro'],true),'chang'),
+  V('espérer','to hope','avoir','espéré',['espère','espères','espère','espérons','espérez','espèrent'],'espér','espérer',['espère','espères','espère','espérions','espériez','espèrent'],['une réponse','le meilleur','une bonne note'],true),
+  V('envoyer','to send','avoir','envoyé',['envoie','envoies','envoie','envoyons','envoyez','envoient'],'envoy','enverr',['envoie','envoies','envoie','envoyions','envoyiez','envoient'],['un courriel','le dossier','un colis'],true),
+  V('boire','to drink','avoir','bu',['bois','bois','boit','buvons','buvez','boivent'],'buv','boir',['boive','boives','boive','buvions','buviez','boivent'],['un café','de l\'eau','du thé']),
+  V('conduire','to drive','avoir','conduit',['conduis','conduis','conduit','conduisons','conduisez','conduisent'],'conduis','conduir',['conduise','conduises','conduise','conduisions','conduisiez','conduisent'],['une voiture','le camion','vite']),
+  V('permettre','to allow','avoir','permis',['permets','permets','permet','permettons','permettez','permettent'],'permett','permettr',['permette','permettes','permette','permettions','permettiez','permettent'],['un congé','cette option','l\'accès']),
+  Rer('tomber','to fall',['malade','dans l\'escalier','en panne'],'être')
+];
+var ESSENTIALS=VERBS.slice(0,12).map(function(v){return v.inf;});
+var TIERS=[{n:12,name:'Noyau'},{n:30,name:'Fondamentaux'},{n:50,name:'Courants'},{n:999,name:'Utiles'}];
+var STAGES=[
+  {n:10,t:['pres']},
+  {n:10,t:['pres','pc']},
+  {n:20,t:['pres','pc']},
+  {n:20,t:['pres','pc','imp']},
+  {n:30,t:['pres','pc','imp','fp']},
+  {n:30,t:['pres','pc','imp','fp','fs','cond']},
+  {n:50,t:['pres','pc','imp','fp','fs','cond']},
+  {n:50,t:ALLT},
+  {n:70,t:ALLT}
+];
+var ENDI=['ais','ais','ait','ions','iez','aient'];
+var ENDF=['ai','as','a','ons','ez','ont'];
+var AV_P=['ai','as','a','avons','avez','ont'], ET_P=['suis','es','est','sommes','êtes','sont'];
+var AV_I=['avais','avais','avait','avions','aviez','avaient'], ET_I=['étais','étais','était','étions','étiez','étaient'];
+var VP=['vais','vas','va','allons','allez','vont'];
+var VOW=/^[aeiouhàâäéèêëîïôöùûüœ]/i;
+function byInf(inf){return VERBS.find(function(v){return v.inf===inf;});}
+function tName(id){return TENSES.find(function(t){return t.id===id;}).name;}
+function tierName(rank){for(var i=0;i<TIERS.length;i++){if(rank<=TIERS[i].n) return TIERS[i].name;} return '';}
+function sfx(v,i,mode){
+  if(v.aux!=='être') return '';
+  if(mode==='table') return ['(e)','(e)','(e)','(e)s','(e)(s)','(e)s'][i];
+  var m={elle:'e',elles:'es',il:'',on:'',ils:'s',je:'(e)',tu:'(e)',nous:'(e)s',vous:'(e)(s)'};
+  return m[mode]!==undefined?m[mode]:'';
+}
+function form(v,t,i,mode){
+  switch(t){
+    case 'pres': return v.pres[i];
+    case 'imp': return (((i===3||i===4)&&v.impN)?v.impN:v.imp)+ENDI[i];
+    case 'fs': return v.fut+ENDF[i];
+    case 'cond': return v.fut+ENDI[i];
+    case 'subj': return v.subj[i];
+    case 'pc': return (v.aux==='être'?ET_P:AV_P)[i]+' '+v.pp+sfx(v,i,mode);
+    case 'pqp': return (v.aux==='être'?ET_I:AV_I)[i]+' '+v.pp+sfx(v,i,mode);
+    case 'fp': return VP[i]+' '+v.inf;
+  }
+  return '';
+}
+function pron(i,variant,t,f){
+  var name=variant||TAB_PRON[i];
+  if(t==='subj'){
+    if(i===0) return VOW.test(f)?"que j'":'que je';
+    if(i===2||i===5) return "qu'"+name;
+    return 'que '+name;
+  }
+  if(i===0) return VOW.test(f)?"j'":'je';
+  return name;
+}
+function join(p,f){return p+(p.slice(-1)==="'"?'':' ')+f;}
+function sentence(v,t,i,variant,comp){
+  var mode=variant||'table';
+  var f=form(v,t,i,mode);
+  return join(pron(i,variant,t,f),f)+(comp?' '+comp:'');
+}
+function speakText(s){return s.replace(/\([^)]*\)/g,'');}
+function norm(s,strict){
+  s=s.toLowerCase().replace(/[’‘`]/g,"'").replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
+  if(!strict) s=s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+  return s;
+}
+function accepts(typed,cur,strict){
+  var v=cur.v, vars=PRON[cur.i].vars, t=norm(typed,strict), ppn=norm(v.pp,strict);
+  var agree=v.aux==='être'&&(cur.t==='pc'||cur.t==='pqp');
+  var re=new RegExp('\\b'+ppn+'(es|e|s)?(?=\\s|$)','g');
+  function fix(s){return agree?s.replace(re,'PP'):s;}
+  return vars.some(function(va){
+    var e=norm(sentence(v,cur.t,cur.i,va,cur.comp),strict);
+    return fix(e)===fix(t);
+  });
+}
+
+/* Spaced repetition (Leitner boxes). A card is one verb in one tense; all six pronouns share it. */
+var DAY=864e5, INT=[0,1,2,4,8,16,32].map(function(d){return d*DAY;});
+function newCard(){return {b:0,d:0,a:0,c:0,t:0,sl:0,pm:[0,0,0,0,0,0],sid:0};}
+function srUpdate(card,ok,slow,sid,now){
+  if(!ok){card.b=0; card.d=now; card.sid=0; return;}
+  if(!slow){
+    if(card.sid!==sid){card.b=Math.min(6,card.b+1); card.sid=sid;}
+    card.d=now+INT[card.b];
+  }else{
+    card.d=Math.max(card.d,now+INT[card.b]/2);
+  }
+}
+function stageCards(si){
+  var st=STAGES[si], out=[];
+  VERBS.slice(0,st.n).forEach(function(v){st.t.forEach(function(t){out.push(v.inf+'|'+t);});});
+  return out;
+}
+function mastered(card){return !!card&&card.b>=3;}
+function shuffle(a,rnd){for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)); var x=a[i]; a[i]=a[j]; a[j]=x;} return a;}
+function buildQueue(CARDS,si,size,newAllowed,now,rnd){
+  var cs=stageCards(si), due=[], fresh=[];
+  cs.forEach(function(k){
+    var c=CARDS[k];
+    if(!c||c.a===0) fresh.push(k);
+    else if(c.d<=now) due.push({k:k,over:now-c.d});
+  });
+  due.sort(function(a,b){return b.over-a.over;});
+  var newN=Math.min(Math.max(0,newAllowed),fresh.length,Math.floor(size/2));
+  var dueN=Math.min(due.length,size-newN*2);
+  var q=[];
+  due.slice(0,dueN).forEach(function(x){var p=x.k.split('|'); q.push({inf:p[0],t:p[1],used:[],retry:0});});
+  fresh.slice(0,newN).forEach(function(k){var p=k.split('|'), used=[]; q.push({inf:p[0],t:p[1],used:used,retry:0}); q.push({inf:p[0],t:p[1],used:used,retry:0});});
+  shuffle(q,rnd);
+  for(var i=1;i<q.length;i++){
+    if(q[i].inf===q[i-1].inf&&q[i].t===q[i-1].t){
+      for(var j=i+1;j<q.length;j++){ if(q[j].inf!==q[i].inf||q[j].t!==q[i].t){var x=q[i]; q[i]=q[j]; q[j]=x; break;} }
+    }
+  }
+  return {q:q,dueN:dueN,newN:newN,dueTotal:due.length,freshTotal:fresh.length};
+}
+function pickPron(card,used,rnd){
+  var w=[],tot=0,i;
+  for(i=0;i<6;i++){var x=1+2*((card&&card.pm[i])||0); if(used.indexOf(i)>=0)x=0; w.push(x); tot+=x;}
+  if(tot===0){w=[1,1,1,1,1,1]; tot=6;}
+  var r=rnd()*tot;
+  for(i=0;i<6;i++){r-=w[i]; if(r<0) return i;}
+  return 5;
+}
+//ENGINE_END
+
+var $=function(s){return document.querySelector(s);};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+function el(tag,cls,html){var e=document.createElement(tag); if(cls)e.className=cls; if(html!==undefined)e.innerHTML=html; return e;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function load(k,d){try{var v=localStorage.getItem(k); return v?JSON.parse(v):d;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var MUTED=load('ce.mute',false);
+function speak(txt){
+  if(MUTED) return;
+  try{
+    var u=new SpeechSynthesisUtterance(txt); u.lang='fr-CA';
+    var vs=speechSynthesis.getVoices();
+    var fv=vs.find(function(x){return /^fr[-_]CA/i.test(x.lang);})||vs.find(function(x){return /^fr/i.test(x.lang);});
+    if(fv)u.voice=fv; u.rate=.95; speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakAll(arr){try{speechSynthesis.cancel();}catch(e){} arr.forEach(speak);}
+function chips(box,items,isOn,toggle){
+  box.innerHTML='';
+  items.forEach(function(it){
+    var b=el('button','chip',esc(it.label)); b.type='button';
+    b.setAttribute('aria-pressed',isOn(it.id));
+    b.addEventListener('click',function(){toggle(it.id); b.setAttribute('aria-pressed',isOn(it.id));});
+    box.appendChild(b);
+  });
+}
+function today(){var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function fmtWhen(ms){
+  if(ms<=0) return 'maintenant';
+  if(ms<36e5) return 'dans '+Math.max(1,Math.ceil(ms/6e4))+' min';
+  if(ms<DAY) return 'dans '+Math.ceil(ms/36e5)+' h';
+  var d=Math.ceil(ms/DAY); return d===1?'demain':'dans '+d+' jours';
+}
+
+/* ---------- State ---------- */
+var CARDS=load('ce.cards2',{});
+var D={
+  stage:load('ce.stage',0), size:load('ce.size',30), newCap:load('ce.newcap',8),
+  verbs:new Set(load('ce.dv',ESSENTIALS)),
+  tenses:new Set(load('ce.dt',['pres','pc','imp'])),
+  limit:load('ce.lim',5), mode:load('ce.mode','write'), full:load('ce.full',true), strict:load('ce.strict',false),
+  weak:false, cur:null, t0:0, answered:true, raf:0, ms:0, to:0, last:'', sess:null, sum:false, topic:'',
+  ses:{n:0,c:0,ms:0,streak:0,best:0}
+};
+if(D.stage<0||D.stage>=STAGES.length) D.stage=0;
+function saveCards(){save('ce.cards2',CARDS);}
+function newAllowed(){var n=load('ce.new',{d:'',n:0}); if(n.d!==today()) n={d:today(),n:0}; return Math.max(0,D.newCap-n.n);}
+function addNewToday(k){var n=load('ce.new',{d:'',n:0}); if(n.d!==today()) n={d:today(),n:0}; n.n+=k; save('ce.new',n);}
+function stageProgress(si){
+  var cs=stageCards(si), m=0; cs.forEach(function(k){if(mastered(CARDS[k])) m++;});
+  return {m:m,n:cs.length,p:cs.length?m/cs.length:0};
+}
+
+/* ---------- Tableau ---------- */
+var S={v:load('ce.tv','prendre'),comp:load('ce.tc','le métro'),t:new Set(load('ce.tt',['pres','pc','imp','fs'])),cover:false};
+if(!byInf(S.v)) S.v='prendre';
+function renderTable(){
+  var v=byInf(S.v)||VERBS[0], comp=S.comp.trim(), box=$('#cards');
+  box.innerHTML=''; box.classList.toggle('cover',S.cover);
+  var note=$('#tNote');
+  if(v.er){note.hidden=false; note.textContent='À l\'oral, au présent, je '+v.pres[0]+', tu '+v.pres[1]+', il '+v.pres[2]+' et ils '+v.pres[5]+' sonnent pareil. Concentre-toi sur nous et vous.';}
+  else note.hidden=true;
+  TENSES.filter(function(t){return S.t.has(t.id);}).forEach(function(T){
+    var card=el('article','card'), head=el('div','chead');
+    head.innerHTML='<div><h3>'+esc(T.name)+'</h3><p>'+esc(T.hint)+'</p></div>';
+    var mini=el('div','mini'), ul=el('ul','lines'), speakArr=[], btns=[];
+    for(var i=0;i<6;i++){
+      var f=form(v,T.id,i,'table'), p=pron(i,null,T.id,f);
+      var li=document.createElement('li'), b=el('button','line'); b.type='button';
+      b.innerHTML='<span class="cue">'+TAB_PRON[i]+'</span><span class="txt"><span class="p">'+esc(p)+'</span>'+(p.slice(-1)==="'"?'':' ')+'<span class="f">'+esc(f)+'</span>'+(comp?' <span class="c">'+esc(comp)+'</span>':'')+'</span>';
+      var sp=speakText(sentence(v,T.id,i,VAR0[i],comp)); speakArr.push(sp);
+      (function(b,sp){b.addEventListener('click',function(){b.classList.add('shown'); speak(sp);});})(b,sp);
+      btns.push(b); li.appendChild(b); ul.appendChild(li);
+    }
+    var hear=el('button','btn small hear','Écouter'); hear.type='button';
+    hear.addEventListener('click',function(){speakAll(speakArr);});
+    var rev=el('button','btn small','Révéler'); rev.type='button';
+    rev.addEventListener('click',function(){btns.forEach(function(x){x.classList.add('shown');});});
+    mini.appendChild(hear); mini.appendChild(rev); head.appendChild(mini);
+    card.appendChild(head); card.appendChild(ul); box.appendChild(card);
+  });
+}
+function renderObjs(){
+  var v=byInf(S.v)||VERBS[0], box=$('#tObjs'); box.innerHTML='';
+  v.obj.forEach(function(o){
+    var b=el('button','chip',esc(o)); b.type='button';
+    b.addEventListener('click',function(){S.comp=o; $('#tComp').value=o; save('ce.tc',o); renderTable();});
+    box.appendChild(b);
+  });
+}
+function buildTenseChips(){
+  chips($('#tTenses'),TENSES.map(function(t){return {id:t.id,label:t.name};}),function(id){return S.t.has(id);},function(id){
+    if(S.t.has(id))S.t.delete(id); else S.t.add(id); save('ce.tt',Array.from(S.t)); renderTable();
+  });
+}
+function initTable(){
+  var sel=$('#tVerb'), grp=null, last='';
+  VERBS.forEach(function(v,idx){
+    var tn=tierName(idx+1);
+    if(tn!==last){grp=document.createElement('optgroup'); var lo=idx+1; var hi=0; TIERS.forEach(function(t,ti){if(t.name===tn)hi=Math.min(t.n,VERBS.length);}); grp.label=tn+' ('+lo+' à '+hi+')'; sel.appendChild(grp); last=tn;}
+    var o=document.createElement('option'); o.value=v.inf; o.textContent=(idx+1)+'. '+v.inf+' ('+v.en+')'; grp.appendChild(o);
+  });
+  sel.value=S.v; $('#tComp').value=S.comp;
+  sel.addEventListener('change',function(){S.v=sel.value; save('ce.tv',S.v); var v=byInf(S.v); S.comp=v.obj[0]; $('#tComp').value=S.comp; save('ce.tc',S.comp); renderObjs(); renderTable();});
+  $('#tComp').addEventListener('input',function(e){S.comp=e.target.value; save('ce.tc',S.comp); renderTable();});
+  $('#tCover').addEventListener('change',function(e){S.cover=e.target.checked; renderTable();});
+  buildTenseChips(); renderObjs(); renderTable();
+}
+
+/* ---------- Aujourd'hui ---------- */
+var TOPICS={
+  pres:'Présente-toi et décris ta routine.',
+  pc:'Raconte ce que tu as fait hier.',
+  imp:'Décris ta vie quand tu étais enfant : où tu habitais, ce que tu faisais le week-end.',
+  fp:'Dis ce que tu vas faire demain.',
+  fs:'Parle de ta vie dans cinq ans.',
+  cond:'Que ferais-tu avec une journée libre ?',
+  pqp:'Raconte un voyage : ce qui s\'était passé avant ton arrivée.',
+  subj:'Donne ton avis sur le télétravail : il faut que, je veux que, bien que.'
+};
+function pickTopic(){var ts=STAGES[D.stage].t, t=ts[Math.floor(Math.random()*ts.length)]; D.topic=TOPICS[t]; $('#topic').textContent=D.topic;}
+function hardestVerb(){
+  var best=null, bs=-1;
+  stageCards(D.stage).forEach(function(k){
+    var c=CARDS[k]; if(!c||!c.a) return;
+    var s=(1-c.c/c.a)+0.5*(c.sl/c.a);
+    if(s>bs){bs=s; best=k.split('|')[0];}
+  });
+  return best||VERBS[0].inf;
+}
+function renderToday(){
+  var si=D.stage, st=STAGES[si], pr=stageProgress(si);
+  $('#stNum').textContent='Étape '+(si+1)+' sur '+STAGES.length;
+  $('#stDesc').textContent='Verbes 1 à '+st.n+' · '+st.t.map(tName).join(', ');
+  $('#stBar').style.width=Math.round(pr.p*100)+'%';
+  $('#stTxt').textContent=pr.m+' cartes maîtrisées sur '+pr.n+' ('+Math.round(pr.p*100)+' %). Une carte est maîtrisée après trois réussites rapides, espacées sur plusieurs jours. La suite se débloque à 75 %.';
+  $('#stPrev').disabled=si===0; $('#stNext').disabled=si===STAGES.length-1;
+  var bq=buildQueue(CARDS,si,D.size,newAllowed(),Date.now(),Math.random);
+  $('#tDue').textContent=bq.dueTotal; $('#tNew').textContent=bq.newN; $('#tQ').textContent=bq.q.length;
+  var btn=$('#startBtn'), msg=$('#startMsg');
+  btn.disabled=bq.q.length===0;
+  if(D.sess){btn.disabled=false; btn.textContent='Reprendre la séance'; msg.textContent='';}
+  else{
+    btn.textContent='Commencer la séance';
+    if(bq.q.length===0){
+      var soon=null, now=Date.now();
+      stageCards(si).forEach(function(k){var c=CARDS[k]; if(c&&c.d>now&&(soon===null||c.d<soon)) soon=c.d;});
+      msg.textContent=soon?'Rien à réviser pour le moment. Prochaine révision '+fmtWhen(soon-now)+'.':'Rien à faire pour l\'instant. Reviens demain pour de nouvelles cartes.';
+    }else msg.textContent='';
+  }
+  if(!D.topic) pickTopic(); else $('#topic').textContent=D.topic;
+}
+function startSession(){
+  if(D.sess){location.hash='#eclair'; route(); return;}
+  var bq=buildQueue(CARDS,D.stage,D.size,newAllowed(),Date.now(),Math.random);
+  if(!bq.q.length) return;
+  addNewToday(bq.newN);
+  D.sess={q:bq.q,sid:Date.now(),res:{n:0,c:0,ms:0,fast:0},total:bq.q.length,start:Date.now()};
+  D.cur=null; D.answered=true; D.sum=false; D.weak=false;
+  if(location.hash==='#eclair') route(); else location.hash='#eclair';
+}
+function endSession(){
+  cancelAnimationFrame(D.raf); clearTimeout(D.to);
+  var s=D.sess, r=s?s.res:{n:0,c:0,ms:0,fast:0};
+  D.sess=null; D.cur=null; D.answered=true; D.sum=true; saveCards();
+  var unlocked=false;
+  if(stageProgress(D.stage).p>=0.75&&D.stage<STAGES.length-1){D.stage++; save('ce.stage',D.stage); unlocked=true;}
+  var pr=stageProgress(D.stage), now=Date.now(), soon=null;
+  stageCards(D.stage).forEach(function(k){var c=CARDS[k]; if(c&&c.d>now&&(soon===null||c.d<soon)) soon=c.d;});
+  $('#sumTitle').textContent=r.n?'Séance terminée':'Séance arrêtée';
+  $('#sumStats').innerHTML=
+    '<div class="stat"><b>'+r.n+'</b><span>Questions</span></div>'+
+    '<div class="stat"><b>'+(r.n?Math.round(100*r.c/r.n)+' %':'–')+'</b><span>Justesse</span></div>'+
+    '<div class="stat"><b>'+(r.n?(r.ms/r.n/1000).toFixed(1).replace('.',','):'–')+(r.n?' s':'')+'</b><span>Temps moyen</span></div>'+
+    '<div class="stat"><b>'+Math.round(pr.p*100)+' %</b><span>Étape maîtrisée</span></div>';
+  var m=[];
+  if(unlocked) m.push('Nouvelle étape débloquée : étape '+(D.stage+1)+' sur '+STAGES.length+'.');
+  if(soon) m.push('Prochaine révision '+fmtWhen(soon-now)+'.');
+  m.push('Passe maintenant à la lecture à voix haute et aux 90 secondes de parole dans Aujourd\'hui.');
+  $('#sumMsg').textContent=m.join(' ');
+  route();
+}
+
+/* ---------- Entraîner ---------- */
+function weakList(){
+  return Object.keys(CARDS).map(function(k){
+    var s=CARDS[k], p=k.split('|');
+    return {v:p[0],t:p[1],a:s.a,acc:s.a?s.c/s.a:1,slow:s.a?(s.sl||0)/s.a:0,avg:s.a?s.t/s.a/1000:0};
+  }).filter(function(x){return x.a>=2&&(x.acc<.8||x.slow>.4);})
+    .sort(function(a,b){return (a.acc-b.acc)||(b.slow-a.slow);}).slice(0,6);
+}
+function freePool(){
+  var out=[];
+  if(D.weak){weakList().forEach(function(w){if(byInf(w.v))out.push({v:byInf(w.v),t:w.t});}); if(out.length) return out;}
+  D.verbs.forEach(function(inf){var v=byInf(inf); if(v) D.tenses.forEach(function(t){out.push({v:v,t:t});});});
+  return out;
+}
+function updateView(){
+  $('#drill').hidden=D.sum; $('#sum').hidden=!D.sum;
+  $('#sessBar').hidden=!D.sess; $('#freePick').hidden=!!D.sess;
+}
+function sessInfo(){
+  if(!D.sess) return;
+  var s=D.sess; $('#sessInfo').textContent='Séance du jour · '+s.res.n+' répondues · '+s.q.length+' restantes';
+}
+function showItem(v,t,i,retry,used){
+  var va=PRON[i].vars[Math.floor(Math.random()*PRON[i].vars.length)];
+  var comp=D.full?v.obj[Math.floor(Math.random()*v.obj.length)]:'';
+  D.cur={v:v,t:t,i:i,va:va,comp:comp,retry:retry||0};
+  D.answered=false;
+  $('#dTense').textContent=tName(t);
+  $('#dPron').textContent=va; $('#dVerb').textContent=v.inf;
+  $('#dGloss').textContent=v.en;
+  $('#dComp').textContent=comp?'+ '+comp:'';
+  $('#fb').innerHTML=''; $('#rateRow').hidden=true;
+  var say=D.mode==='say';
+  $('#writeRow').hidden=say; $('#sayRow').hidden=!say;
+  var inp=$('#ans'); inp.value=''; inp.placeholder=D.full?'Écris la phrase complète':'Écris la phrase sans le complément';
+  startTimer();
+  if(!say&&!$('#eclair').hidden) inp.focus();
+}
+function next(){
+  clearTimeout(D.to); cancelAnimationFrame(D.raf);
+  D.sum=false; updateView();
+  var fb=$('#fb');
+  if(D.sess){
+    if(!D.sess.q.length){endSession(); return;}
+    var q=D.sess.q.shift(), v=byInf(q.inf), key=q.inf+'|'+q.t;
+    var i=pickPron(CARDS[key],q.used,Math.random); q.used.push(i);
+    D.cur=null; sessInfo(); showItem(v,q.t,i,q.retry,q.used); D.cur.q=q; return;
+  }
+  var p=freePool();
+  if(!p.length){
+    $('#dPron').textContent='—'; $('#dVerb').textContent='Choisis un verbe et un temps'; $('#dTense').textContent='Réglages';
+    $('#dGloss').textContent=''; $('#dComp').textContent=''; fb.innerHTML=''; $('#timeTxt').textContent=''; D.cur=null; D.answered=true; return;
+  }
+  var it,i2,key2,tries=0;
+  do{ it=p[Math.floor(Math.random()*p.length)]; i2=pickPron(CARDS[it.v.inf+'|'+it.t],[],Math.random); key2=it.v.inf+it.t+i2; tries++; }while(key2===D.last&&tries<8);
+  D.last=key2; showItem(it.v,it.t,i2,0,[]);
+}
+function startTimer(){
+  D.t0=performance.now();
+  var lim=D.limit*1000, bar=$('#bar'), tx=$('#timeTxt');
+  function tick(){
+    var e=performance.now()-D.t0, r=Math.max(0,1-e/lim);
+    bar.style.transform='scaleX('+r+')'; bar.classList.toggle('late',e>lim);
+    tx.textContent=e>lim?'Trop long':(Math.ceil((lim-e)/100)/10).toFixed(1)+' s';
+    if(!D.answered) D.raf=requestAnimationFrame(tick);
+  }
+  tick();
+}
+function expected(){var c=D.cur; return sentence(c.v,c.t,c.i,c.va,c.comp);}
+function record(ok,ms){
+  var c=D.cur, key=c.v.inf+'|'+c.t, card=CARDS[key]||(CARDS[key]=newCard()), slow=ms>D.limit*1000;
+  card.a++; if(ok)card.c++; card.t+=ms; if(slow)card.sl++;
+  if(ok){if(card.pm[c.i]>0)card.pm[c.i]--;} else card.pm[c.i]++;
+  if(D.sess){
+    var s=D.sess;
+    srUpdate(card,ok,slow,s.sid,Date.now());
+    s.res.n++; s.res.ms+=ms; if(ok)s.res.c++; if(ok&&!slow)s.res.fast++;
+    if(!ok&&c.retry<2&&c.q){
+      var pos=Math.min(s.q.length,3+Math.floor(Math.random()*3));
+      s.q.splice(pos,0,{inf:c.v.inf,t:c.t,used:c.q.used,retry:c.retry+1});
+    }
+    sessInfo();
+  }
+  saveCards();
+  D.ses.n++; D.ses.ms+=ms;
+  if(ok){D.ses.c++; D.ses.streak++; D.ses.best=Math.max(D.ses.best,D.ses.streak);} else D.ses.streak=0;
+  renderStats();
+}
+function showFeedback(ok,ms){
+  var slow=ms>D.limit*1000, fb=$('#fb'), secs=(ms/1000).toFixed(1).replace('.',',');
+  var cls=ok?(slow?'slow':'ok'):'ko', label=ok?(slow?'Juste, mais trop lent ('+secs+' s)':'Juste ('+secs+' s)'):'À revoir';
+  fb.innerHTML='<span class="res '+cls+'">'+label+'</span><span class="exp">'+esc(expected())+'</span>';
+  var acts=el('div','acts'), hear=el('button','btn small hear','Écouter'); hear.type='button';
+  hear.addEventListener('click',function(){speak(speakText(expected()));});
+  acts.appendChild(hear);
+  if(!ok||slow||D.mode==='say'){var nb=el('button','btn small primary','Suivant'); nb.type='button'; nb.addEventListener('click',next); acts.appendChild(nb);}
+  fb.appendChild(acts);
+}
+function submit(){
+  if(!D.cur) return;
+  if(D.answered){next(); return;}
+  var typed=$('#ans').value; if(!typed.trim()) return;
+  var ms=performance.now()-D.t0; D.answered=true; cancelAnimationFrame(D.raf);
+  var ok=accepts(typed,D.cur,D.strict);
+  record(ok,ms); showFeedback(ok,ms);
+  if(ok&&ms<=D.limit*1000) D.to=setTimeout(next,1100);
+}
+function reveal(){
+  if(!D.cur||D.answered) return;
+  D.ms=performance.now()-D.t0; D.answered=true; cancelAnimationFrame(D.raf);
+  $('#sayRow').hidden=true; $('#rateRow').hidden=false;
+  $('#fb').innerHTML='<span class="exp">'+esc(expected())+'</span>';
+  speak(speakText(expected()));
+}
+function rate(ok){
+  if(!D.cur||$('#rateRow').hidden) return;
+  $('#rateRow').hidden=true;
+  record(ok,D.ms); next();
+}
+function renderStats(){
+  var s=D.ses;
+  $('#sN').textContent=s.n;
+  $('#sAcc').textContent=s.n?Math.round(100*s.c/s.n)+' %':'–';
+  $('#sAvg').textContent=s.n?(s.ms/s.n/1000).toFixed(1).replace('.',',')+' s':'–';
+  $('#sBest').textContent=s.best;
+  var w=weakList(), ul=$('#weakList'); ul.innerHTML='';
+  if(!w.length){ul.innerHTML='<li><span>Fais quelques séries. Tes points faibles apparaîtront ici.</span></li>';}
+  w.forEach(function(x){
+    var li=document.createElement('li');
+    li.innerHTML='<span>'+esc(x.v)+' · '+esc(tName(x.t))+'</span><em>'+Math.round(x.acc*100)+' % juste · '+x.avg.toFixed(1).replace('.',',')+' s</em>';
+    ul.appendChild(li);
+  });
+  var wb=$('#weakBtn'); wb.disabled=!w.length&&!D.weak;
+  wb.textContent=D.weak?'Revenir à ma sélection':'Réviser ces points en libre';
+}
+function setVerbs(list){D.verbs=new Set(list); save('ce.dv',list); buildVerbChips(); if(!D.sess) next();}
+function buildVerbChips(){
+  chips($('#dVerbs'),VERBS.map(function(v,i){return {id:v.inf,label:(i+1)+'. '+v.inf};}),function(id){return D.verbs.has(id);},function(id){
+    if(D.verbs.has(id))D.verbs.delete(id); else D.verbs.add(id); save('ce.dv',Array.from(D.verbs)); if(!D.sess) next();
+  });
+}
+function initDrill(){
+  buildVerbChips();
+  $('#vTop12').addEventListener('click',function(){setVerbs(VERBS.slice(0,12).map(function(v){return v.inf;}));});
+  $('#vTop30').addEventListener('click',function(){setVerbs(VERBS.slice(0,30).map(function(v){return v.inf;}));});
+  $('#vTop50').addEventListener('click',function(){setVerbs(VERBS.slice(0,50).map(function(v){return v.inf;}));});
+  $('#vAll').addEventListener('click',function(){setVerbs(VERBS.map(function(v){return v.inf;}));});
+  $('#vNone').addEventListener('click',function(){setVerbs([]);});
+  chips($('#dTenses'),TENSES.map(function(t){return {id:t.id,label:t.name};}),function(id){return D.tenses.has(id);},function(id){
+    if(D.tenses.has(id))D.tenses.delete(id); else D.tenses.add(id); save('ce.dt',Array.from(D.tenses)); if(!D.sess) next();
+  });
+  $('#selMode').value=D.mode; $('#selLimit').value=String(D.limit);
+  $('#chkFull').checked=D.full; $('#chkStrict').checked=D.strict;
+  $('#selMode').addEventListener('change',function(e){D.mode=e.target.value; save('ce.mode',D.mode); if(D.cur&&!D.answered) next();});
+  $('#selLimit').addEventListener('change',function(e){D.limit=parseInt(e.target.value,10); save('ce.lim',D.limit); if(D.cur&&!D.answered) startTimer();});
+  $('#chkFull').addEventListener('change',function(e){D.full=e.target.checked; save('ce.full',D.full);});
+  $('#chkStrict').addEventListener('change',function(e){D.strict=e.target.checked; save('ce.strict',D.strict);});
+  $('#okBtn').addEventListener('click',submit);
+  $('#revealBtn').addEventListener('click',reveal);
+  $('#rGood').addEventListener('click',function(){rate(true);});
+  $('#rBad').addEventListener('click',function(){rate(false);});
+  $('#ans').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); submit();}});
+  $('#weakBtn').addEventListener('click',function(){D.weak=!D.weak; renderStats(); if(!D.sess) next();});
+  $('#sessStop').addEventListener('click',endSession);
+  $('#sumHome').addEventListener('click',function(){D.sum=false; location.hash='#aujourdhui'; route();});
+  $('#sumFree').addEventListener('click',function(){D.sum=false; D.cur=null; route();});
+  var armed=false;
+  $('#clearBtn').addEventListener('click',function(){
+    var b=$('#clearBtn');
+    if(!armed){armed=true; b.textContent='Confirmer : tout effacer'; setTimeout(function(){armed=false; b.textContent='Effacer toute ma progression';},4000); return;}
+    CARDS={}; saveCards(); save('ce.new',{d:'',n:0}); D.stage=0; save('ce.stage',0); D.sess=null; D.cur=null; D.sum=false; D.weak=false;
+    D.ses={n:0,c:0,ms:0,streak:0,best:0}; armed=false; b.textContent='Effacer toute ma progression'; renderStats(); route();
+  });
+  document.addEventListener('keydown',function(e){
+    if($('#eclair').hidden||D.mode!=='say'||e.target.tagName==='SELECT'||e.target.tagName==='INPUT') return;
+    if(e.key==='1') rate(true);
+    else if(e.key==='2') rate(false);
+    else if(e.key==='Enter'||e.key===' '){
+      if(e.target.tagName==='BUTTON') return;
+      e.preventDefault();
+      if(!D.answered) reveal(); else if(!$('#rateRow').hidden) return; else next();
+    }
+  });
+  renderStats();
+}
+function initToday(){
+  $('#selSize').value=String(D.size); $('#selNew').value=String(D.newCap);
+  $('#selSize').addEventListener('change',function(e){D.size=parseInt(e.target.value,10); save('ce.size',D.size); renderToday();});
+  $('#selNew').addEventListener('change',function(e){D.newCap=parseInt(e.target.value,10); save('ce.newcap',D.newCap); renderToday();});
+  $('#stPrev').addEventListener('click',function(){if(D.stage>0){D.stage--; save('ce.stage',D.stage); D.topic=''; renderToday();}});
+  $('#stNext').addEventListener('click',function(){if(D.stage<STAGES.length-1){D.stage++; save('ce.stage',D.stage); D.topic=''; renderToday();}});
+  $('#startBtn').addEventListener('click',startSession);
+  $('#topicBtn').addEventListener('click',pickTopic);
+  $('#tabBtn').addEventListener('click',function(){
+    var inf=hardestVerb(), v=byInf(inf);
+    S.v=inf; S.comp=v.obj[0]; S.t=new Set(STAGES[D.stage].t.slice(-4)); S.cover=true;
+    save('ce.tv',S.v); save('ce.tc',S.comp); save('ce.tt',Array.from(S.t));
+    $('#tVerb').value=S.v; $('#tComp').value=S.comp; $('#tCover').checked=true;
+    buildTenseChips(); renderObjs(); renderTable();
+    location.hash='#tableau';
+  });
+}
+
+/* ---------- Récit : fond, cause, événement ---------- */
+//ENGINE2_START
+var LOCAL=[
+  Rer('rater','to miss',[]),Rer('durer','to last',[]),Rer('réserver','to book',[]),Rer('étudier','to study',[]),
+  Rer('préparer','to prepare',[]),Rer('annuler','to cancel',[]),Rer('décider','to decide',[]),
+  Rer('retourner','to go back',[],'être'),Rer('entrer','to enter',[],'être'),Rer('crier','to shout',[]),
+  Rer('écouter','to listen',[]),Rer('cuisiner','to cook',[]),Rer('inviter','to invite',[]),Rer('rencontrer','to meet',[]),
+  Rer('rouler','to drive along',[]),Rer('coucher','to go to bed (se coucher)',[],'être'),Rer('réveiller','to wake up (se réveiller)',[],'être'),
+  V('pleuvoir','to rain','avoir','plu',['pleut','pleut','pleut','pleut','pleut','pleut'],'pleuv','pleuvr',['pleuve','pleuve','pleuve','pleuve','pleuve','pleuve'],[]),
+  V('neiger','to snow','avoir','neigé',['neige','neige','neige','neige','neige','neige'],'neige','neiger',['neige','neige','neige','neige','neige','neige'],[])
+];
+function verbOf(inf){return byInf(inf)||LOCAL.filter(function(v){return v.inf===inf;})[0];}
+var ROLE={
+  f:{t:'imp',name:'Fond',tn:'Imparfait',why:'Le décor, l\'état ou ce qui durait. On décrit, on ne fait pas avancer l\'histoire.'},
+  c:{t:'pqp',name:'Cause',tn:'Plus-que-parfait',why:'Ce qui s\'était passé avant l\'événement et qui l\'explique.'},
+  e:{t:'pc',name:'Événement',tn:'Passé composé',why:'L\'action précise qui fait avancer l\'histoire.'}
+};
+var T2R={imp:'f',pqp:'c',pc:'e'};
+function slotForm(inf,t,i){return form(verbOf(inf),t,i,VAR0[i]);}
+function slotsOf(cl){var out=[],m,re=/\{([^:}]+):([a-z]+):(\d)\}/g; while((m=re.exec(cl))){out.push({inf:m[1],t:m[2],i:+m[3]});} return out;}
+function clauseText(cl,mode){return cl.replace(/\{([^:}]+):([a-z]+):(\d)\}/g,function(_,inf,t,i){return mode==='inf'?'['+inf+']':slotForm(inf,t,+i);});}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function trimC(s){return s.replace(/\s+$/,'');}
+function plain(sc,roles,capE,mode){
+  var parts=[];
+  roles.split('').forEach(function(r){
+    var cl=r==='f'?sc.f+'.':(r==='c'?sc.c:sc.e), t=trimC(clauseText(cl,mode||'model'));
+    if(r==='e'&&capE) t=cap(t);
+    parts.push(t);
+  });
+  return parts.join(' ');
+}
+function wc(s){return s.split(/\s+/).filter(Boolean).length;}
+function slotOk(typed,inf,t,i,strict){
+  var v=verbOf(inf), a=norm(typed,strict), e=norm(slotForm(inf,t,i),strict);
+  if(a===e) return true;
+  if(v.aux==='être'&&(t==='pc'||t==='pqp')){
+    var re=new RegExp('\\b'+norm(v.pp,strict)+'(es|e|s)?$');
+    return a.replace(re,'PP')===e.replace(re,'PP');
+  }
+  return false;
+}
+// f = fond (imparfait), c = cause (plus-que-parfait), e = événement (passé composé)
+var SCEN=[
+  {id:'pluie',theme:'Une matinée sous la pluie',
+   f:"Il {pleuvoir:imp:2} et j'{être:imp:0} pressé(e)",
+   c:"Comme j'{oublier:pqp:0} mon parapluie,",
+   e:"je {rentrer:pc:0} le chercher."},
+  {id:'reveil',theme:'Une journée où tu étais en retard',
+   f:"Ce jour-là, je {devoir:imp:0} commencer à neuf heures et le trajet {durer:imp:2} une heure",
+   c:"Comme je m'{coucher:pqp:0} très tard la veille,",
+   e:"je me {réveiller:pc:0} en retard."},
+  {id:'retard',theme:'Un retard au travail',
+   f:"Le directeur {attendre:imp:2} dans la salle et tout le monde {être:imp:2} prêt",
+   c:"Comme mon train {partir:pqp:2} sans moi,",
+   e:"je {arriver:pc:0} avec vingt minutes de retard."},
+  {id:'hotel',theme:'Un voyage en vacances',
+   f:"Il {faire:imp:2} beau et nous {être:imp:3} en vacances à Québec",
+   c:"Nous {réserver:pqp:3} un hôtel au centre-ville, alors",
+   e:"nous {prendre:pc:3} un taxi jusqu'à l'hôtel."},
+  {id:'examen',theme:'Un examen important',
+   f:"La salle {être:imp:2} silencieuse et les étudiants {écrire:imp:5} leurs réponses",
+   c:"Comme j'{étudier:pqp:0} toute la nuit,",
+   e:"j'{réussir:pc:0} l'examen."},
+  {id:'passeport',theme:'Une démarche d\'immigration',
+   f:"Le bureau {ouvrir:imp:2} à neuf heures et il y {avoir:imp:2} beaucoup de monde",
+   c:"Comme j'{perdre:pqp:0} mon passeport,",
+   e:"j'{demander:pc:0} un document de remplacement."},
+  {id:'metro',theme:'Une panne de transport',
+   f:"Nous {attendre:imp:3} le métro depuis vingt minutes et la station {être:imp:2} pleine de monde",
+   c:"Comme un train {tomber:pqp:2} en panne plus loin,",
+   e:"nous {décider:pc:3} de marcher."},
+  {id:'surprise',theme:'Une fête surprise',
+   f:"Il {faire:imp:2} nuit et la maison {être:imp:2} silencieuse",
+   c:"Comme mes amis {préparer:pqp:5} une fête surprise,",
+   e:"tout le monde {crier:pc:2} « Surprise ! » quand je {entrer:pc:0} dans le salon."},
+  {id:'reunion',theme:'Une réunion annulée',
+   f:"Les employés {attendre:imp:5} dans la salle et le directeur n'{être:imp:2} pas encore là",
+   c:"Comme le directeur {annuler:pqp:2} la réunion sans prévenir,",
+   e:"nous {retourner:pc:3} à nos bureaux."},
+  {id:'aeroport',theme:'Un problème à l\'aéroport',
+   f:"L'aéroport {être:imp:2} bondé et les passagers {faire:imp:5} la queue",
+   c:"Comme nous {rater:pqp:3} notre premier vol,",
+   e:"nous {prendre:pc:3} le vol suivant."},
+  {id:'cles',theme:'Une soirée d\'hiver',
+   f:"Il {neiger:imp:2} depuis le matin et la rue {être:imp:2} déserte",
+   c:"Comme j'{oublier:pqp:0} mes clés à l'intérieur,",
+   e:"j'{appeler:pc:0} le propriétaire."},
+  {id:'cours',theme:'Un cours à l\'université',
+   f:"Le professeur {expliquer:imp:2} la leçon et les étudiants {écouter:imp:5} attentivement",
+   c:"Comme j'{lire:pqp:0} le chapitre la veille,",
+   e:"j'{comprendre:pc:0} la question."},
+  {id:'entretien',theme:'Un entretien d\'embauche',
+   f:"Le matin de l'entretien, il {faire:imp:2} chaud et j'{être:imp:0} tendu(e)",
+   c:"Comme j'{préparer:pqp:0} mes réponses toute la semaine,",
+   e:"j'{répondre:pc:0} calmement à toutes les questions."},
+  {id:'perdus',theme:'Une soirée en voyage',
+   f:"Il {faire:imp:2} nuit et nous {chercher:imp:3} l'hôtel depuis une heure",
+   c:"Comme nous {oublier:pqp:3} de télécharger la carte,",
+   e:"nous {demander:pc:3} notre chemin à un passant."},
+  {id:'cuisine',theme:'Un repas avec des invités',
+   f:"Je {cuisiner:imp:0} pour douze personnes et la maison {sentir:imp:2} bon",
+   c:"Comme mes invités {arriver:pqp:5} en avance,",
+   e:"j'{mettre:pc:0} la table en vitesse."},
+  {id:'arrivee',theme:'Ton arrivée dans un nouveau pays',
+   f:"Il {neiger:imp:2} à Montréal et l'aéroport {être:imp:2} presque vide",
+   c:"Comme ma cousine {réserver:pqp:2} un appartement pour moi,",
+   e:"j'{prendre:pc:0} un taxi directement chez elle."},
+  {id:'cafe',theme:'Une rencontre au café',
+   f:"Le café {être:imp:2} calme et je {lire:imp:0} mon livre",
+   c:"Comme mon ami m'{inviter:pqp:2} la veille,",
+   e:"j'{rencontrer:pc:0} ses collègues."},
+  {id:'clinique',theme:'Une visite chez le médecin',
+   f:"La salle d'attente {être:imp:2} pleine et j'{avoir:imp:0} mal à la tête",
+   c:"Comme j'{boire:pqp:0} trop de café,",
+   e:"j'{demander:pc:0} un verre d'eau à l'infirmière."},
+  {id:'panne',theme:'Une panne informatique au travail',
+   f:"Il {être:imp:2} dix heures et les clients {attendre:imp:5} au comptoir",
+   c:"Comme le système {tomber:pqp:2} en panne pendant la nuit,",
+   e:"nous {écrire:pc:3} les commandes à la main."},
+  {id:'retour',theme:'Un retour de vacances',
+   f:"Il {pleuvoir:imp:2} sur la route et nous {rouler:imp:3} lentement",
+   c:"Comme nous {partir:pqp:3} très tard de l'hôtel,",
+   e:"nous {arriver:pc:3} après minuit."}
+];
+//ENGINE2_END
+
+var RB=null;
+var R={sess:false,mode:'home',seq:['id','fill','ext','tell'],step:0,single:'id',label:'',list:[],items:[],idx:0,lv:0,used:{},slots:[],tmr:0,sum:{id:[0,0],fill:[0,0],ext:[0,0]}};
+var LABELS={id:'Identifier',fill:'Remplir',ext:'Étendre',tell:'Raconter'};
+var EXL=[
+  {roles:'e',cap:true,lab:'Niveau 1 : dis l\'événement.'},
+  {roles:'fe',cap:true,lab:'Niveau 2 : ajoute le fond (imparfait) devant.'},
+  {roles:'fce',cap:false,lab:'Niveau 3 : ajoute la cause (plus-que-parfait) au milieu.'}
+];
+function recs(){return load('ce.rec',{});}
+function roleSt(){return load('ce.role',{f:{a:0,c:0},c:{a:0,c:0},e:{a:0,c:0}});}
+function roleHit(r,ok){var s=roleSt(); s[r].a++; if(ok)s[r].c++; save('ce.role',s);}
+function weakRole(){
+  var rs=roleSt(), w=null, wp=2;
+  ['f','c','e'].forEach(function(r){var s=rs[r]; if(s.a>=5){var p=s.c/s.a; if(p<wp){wp=p; w=r;}}});
+  return w?{r:w,p:Math.round(wp*100)}:null;
+}
+function pickScen(k){
+  var rc=recs();
+  var arr=SCEN.map(function(s){var r=rc[s.id]||{n:0,last:0}; return {s:s,n:r.n,last:r.last,rnd:Math.random()};});
+  arr.sort(function(a,b){return (a.n-b.n)||(a.last-b.last)||(a.rnd-b.rnd);});
+  return arr.slice(0,k).map(function(x){return x.s;});
+}
+function dayKey(x){return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
+function streak(){
+  var set={}; load('ce.recdays',[]).forEach(function(d){set[d]=1;});
+  var d=new Date(), n=0;
+  if(!set[dayKey(d)]) d.setDate(d.getDate()-1);
+  while(set[dayKey(d)]){n++; d.setDate(d.getDate()-1);}
+  return n;
+}
+function markDay(){
+  var days=load('ce.recdays',[]), t=today();
+  if(days.indexOf(t)<0){days.push(t); if(days.length>400) days=days.slice(-400); save('ce.recdays',days);}
+}
+function rb(html){RB.innerHTML=html;}
+function rtag(r){return '<span class="tagr r-'+r+'">'+ROLE[r].name+' · '+ROLE[r].tn.toLowerCase()+'</span>';}
+function rHead(){
+  return '<div class="sessbar"><span>'+(R.sess?'Séance Récit · étape '+(R.step+1)+' sur 4 · ':'Entraînement libre · ')+esc(R.label)+'</span><button class="btn small" id="rQuit" type="button">Quitter</button></div>';
+}
+function wireQuit(){var q=$('#rQuit'); if(q) q.addEventListener('click',function(){clearInterval(R.tmr); R.mode='home'; renderRecitHome();});}
+function segHTML(sc,roles,slotFn,capE){
+  var out=[], gi=0;
+  function part(cl,role){
+    var html='', last=0, re=/\{([^:}]+):([a-z]+):(\d)\}/g, m;
+    while((m=re.exec(cl))){html+=esc(cl.slice(last,m.index)); html+=slotFn(role,m[1],m[2],+m[3],gi++); last=re.lastIndex;}
+    return html+esc(cl.slice(last));
+  }
+  roles.split('').forEach(function(r){
+    var cl=r==='f'?sc.f+'.':(r==='c'?sc.c:sc.e), h=part(cl,r);
+    if(r==='e'&&capE) h=h.charAt(0).toUpperCase()+h.slice(1);
+    out.push('<span class="seg r-'+r+'">'+h+'</span>');
+  });
+  return out.join(' ');
+}
+function modelFn(role,inf,t,i){return '<b>'+esc(slotForm(inf,t,i))+'</b>';}
+function infFn(role,inf){return '<b>['+esc(inf)+']</b>';}
+
+function renderRecitHome(){
+  clearInterval(R.tmr); R.mode='home';
+  var ex=SCEN[0], st=streak(), wk=weakRole(), seen=Object.keys(recs()).length;
+  var cards=[
+    ['f','Background','Le décor, l\'heure, la météo, un état, une action qui durait.','Comment c\'était ?'],
+    ['c','Cause, catalyst','Ce qui s\'était passé avant et qui explique l\'événement.','Qu\'est-ce qui s\'était passé avant ?'],
+    ['e','Event, action','L\'action précise qui fait avancer l\'histoire.','Qu\'est-ce qui s\'est passé ?']
+  ].map(function(c){return '<div class="rcard">'+rtag(c[0])+'<p><b>'+c[1]+'.</b> '+c[2]+'</p><p>Question à te poser : '+c[3]+'</p></div>';}).join('');
+  rb('<p class="lede">Pour raconter un souvenir, une phrase longue suit presque toujours le même ordre : le fond à l\'imparfait, la cause au plus-que-parfait, puis l\'événement au passé composé. Ici, tu apprends à reconnaître chaque rôle, à conjuguer, puis à allonger tes phrases à voix haute.</p>'+
+    '<div class="roles">'+cards+'</div>'+
+    '<div class="box"><h2>Exemple</h2><p class="ex">'+segHTML(ex,'fce',modelFn,false)+'</p><div class="row"><button class="btn small hear" id="rHearEx" type="button">Écouter</button></div></div>'+
+    '<div class="box"><h2>Ta séance Récit</h2>'+
+    '<div class="todo"><div class="stat"><b>'+st+'</b><span>Jours de suite</span></div><div class="stat"><b>≈ 10</b><span>Minutes</span></div><div class="stat"><b>'+seen+' / '+SCEN.length+'</b><span>Scénarios vus</span></div></div>'+
+    '<ol class="steps"><li><b>Identifier</b> (2 min). Six passages : fond, cause ou événement ?</li><li><b>Remplir</b> (3 min). Conjugue les verbes dans trois phrases complètes.</li><li><b>Étendre</b> (3 min). Dis la phrase à voix haute en trois niveaux : l\'événement, puis le fond, puis la cause.</li><li><b>Raconter</b> (2 min). Parle 60 secondes sur un thème.</li></ol>'+
+    (wk?'<p class="note">Ton rôle le plus fragile pour l\'instant : '+rtag(wk.r)+' ('+wk.p+' % de réussite). Il reviendra souvent dans les passages à identifier.</p>':'')+
+    '<div class="row"><button class="btn primary" id="rStart" type="button">Commencer la séance Récit</button></div></div>'+
+    '<div class="box"><h2>Entraînement libre</h2><p class="gloss">Un seul exercice, avec d\'autres scénarios.</p><div class="row"><button class="btn" id="rFreeId" type="button">Identifier</button><button class="btn" id="rFreeFill" type="button">Remplir</button><button class="btn" id="rFreeExt" type="button">Étendre</button><button class="btn" id="rFreeTell" type="button">Raconter</button></div></div>');
+  $('#rHearEx').addEventListener('click',function(){speak(speakText(plain(ex,'fce',false)));});
+  $('#rStart').addEventListener('click',function(){startRecit(true);});
+  $('#rFreeId').addEventListener('click',function(){startRecit(false,'id');});
+  $('#rFreeFill').addEventListener('click',function(){startRecit(false,'fill');});
+  $('#rFreeExt').addEventListener('click',function(){startRecit(false,'ext');});
+  $('#rFreeTell').addEventListener('click',function(){startRecit(false,'tell');});
+}
+function startRecit(sess,single){
+  R.sess=sess; R.single=single||'id'; R.step=0; R.used={}; R.sum={id:[0,0],fill:[0,0],ext:[0,0]};
+  R.list=pickScen(sess?4:5); goStep();
+}
+function goStep(){
+  var m=R.sess?R.seq[R.step]:R.single, L=R.list;
+  R.mode=m; R.label=LABELS[m]; R.idx=0; R.lv=0;
+  if(m==='id'){
+    var its=[]; L.slice(0,R.sess?2:3).forEach(function(sc){['f','c','e'].forEach(function(r){its.push({sc:sc,r:r});});});
+    R.items=shuffle(its,Math.random); renderId();
+  }else if(m==='fill'){R.items=L.slice(0,R.sess?3:L.length); renderFill();}
+  else if(m==='ext'){R.items=L.slice(0,R.sess?2:3); renderExt();}
+  else renderTell();
+}
+function finishStep(){
+  if(R.sess){R.step++; if(R.step<R.seq.length){goStep(); return;}}
+  renderDone();
+}
+
+/* Identifier */
+function renderId(){
+  if(R.idx>=R.items.length){finishStep(); return;}
+  var it=R.items[R.idx]; R.used[it.sc.id]=1;
+  var txt=trimC(clauseText(it.sc[it.r],'inf'));
+  rb(rHead()+'<div class="box"><div class="lbl">Passage '+(R.idx+1)+' sur '+R.items.length+'</div><p class="rq">'+esc(txt)+'</p><p class="gloss">Quel rôle joue ce passage dans l\'histoire ?</p>'+
+    '<div class="rbtns">'+['f','c','e'].map(function(r){return '<button class="rbtn r-'+r+'" type="button" data-r="'+r+'">'+ROLE[r].name+'<small>'+ROLE[r].tn.toLowerCase()+'</small></button>';}).join('')+'</div>'+
+    '<div class="fbk" id="rFb" aria-live="polite"></div></div>');
+  wireQuit();
+  $$('.rbtn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var r=b.getAttribute('data-r'), ok=r===it.r;
+      R.sum.id[1]++; if(ok)R.sum.id[0]++; roleHit(it.r,ok);
+      $$('.rbtn').forEach(function(x){x.disabled=true;});
+      $('#rFb').innerHTML='<span class="res '+(ok?'ok':'ko')+'">'+(ok?'Juste':'À revoir')+'</span><p>'+rtag(it.r)+' '+esc(ROLE[it.r].why)+'</p><p class="ex">'+segHTML(it.sc,it.r,modelFn,false)+'</p><div class="acts"><button class="btn small hear" id="rHear" type="button">Écouter</button><button class="btn small primary" id="rNext" type="button">Suivant</button></div>';
+      $('#rHear').addEventListener('click',function(){speak(speakText(plain(it.sc,it.r,false)));});
+      $('#rNext').addEventListener('click',function(){R.idx++; renderId();});
+      $('#rNext').focus();
+    });
+  });
+}
+
+/* Remplir */
+function renderFill(){
+  if(R.idx>=R.items.length){finishStep(); return;}
+  var sc=R.items[R.idx]; R.used[sc.id]=1; R.slots=[];
+  var html=segHTML(sc,'fce',function(role,inf,t,i,gi){
+    var exp=slotForm(inf,t,i); R.slots.push({inf:inf,t:t,i:i,r:role,exp:exp});
+    return '<input class="gap r-'+role+'" type="text" data-g="'+gi+'" size="'+Math.max(7,exp.length)+'" placeholder="'+esc(inf)+'" aria-label="'+esc(inf+', '+ROLE[role].tn)+'" autocomplete="off" autocapitalize="off" spellcheck="false">';
+  },false);
+  rb(rHead()+'<div class="box"><div class="lbl">'+esc(sc.theme)+' · phrase '+(R.idx+1)+' sur '+R.items.length+'</div>'+
+    '<div class="legend">'+['f','c','e'].map(rtag).join('')+'</div>'+
+    '<p class="fillp">'+html+'</p><p class="gloss">Écris seulement le verbe conjugué, sans le pronom.</p>'+
+    '<div class="row"><button class="btn primary" id="rCheck" type="button">Vérifier</button></div><div class="fbk" id="rFb" aria-live="polite"></div></div>');
+  wireQuit();
+  var ins=$$('input.gap');
+  ins.forEach(function(inp,k){inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); if(k<ins.length-1) ins[k+1].focus(); else checkFill();}});});
+  $('#rCheck').addEventListener('click',checkFill);
+  if(ins[0]) ins[0].focus();
+}
+function checkFill(){
+  var btn=$('#rCheck'); if(!btn||btn.disabled) return;
+  btn.disabled=true;
+  var sc=R.items[R.idx], ins=$$('input.gap'), good=0, wrong=[];
+  ins.forEach(function(inp,k){
+    var s=R.slots[k], ok=slotOk(inp.value,s.inf,s.t,s.i,D.strict);
+    inp.classList.add(ok?'ok':'ko'); inp.disabled=true; roleHit(s.r,ok);
+    if(ok) good++; else wrong.push(s);
+  });
+  R.sum.fill[0]+=good; R.sum.fill[1]+=ins.length;
+  var fix=wrong.length?'<ul class="weak">'+wrong.map(function(s){return '<li><span>'+esc(s.inf)+' · '+esc(ROLE[s.r].tn.toLowerCase())+'</span><em>'+esc(s.exp)+'</em></li>';}).join('')+'</ul>':'';
+  $('#rFb').innerHTML='<span class="res '+(wrong.length?'ko':'ok')+'">'+good+' sur '+ins.length+'</span>'+fix+'<p class="ex">'+segHTML(sc,'fce',modelFn,false)+'</p><div class="acts"><button class="btn small hear" id="rHear" type="button">Écouter</button><button class="btn small primary" id="rNext" type="button">Suivant</button></div>';
+  $('#rHear').addEventListener('click',function(){speak(speakText(plain(sc,'fce',false)));});
+  $('#rNext').addEventListener('click',function(){R.idx++; renderFill();});
+  $('#rNext').focus();
+}
+
+/* Étendre */
+function renderExt(){
+  if(R.idx>=R.items.length){finishStep(); return;}
+  var sc=R.items[R.idx], L=EXL[R.lv]; R.used[sc.id]=1;
+  var prompt=segHTML(sc,L.roles,infFn,L.cap), txt=plain(sc,L.roles,L.cap);
+  rb(rHead()+'<div class="box"><div class="lbl">'+esc(sc.theme)+' · '+wc(txt)+' mots</div><h3>'+esc(L.lab)+'</h3><p class="ex">'+prompt+'</p>'+
+    '<p class="gloss">Dis la phrase à voix haute en conjuguant les verbes entre crochets. Puis révèle.</p>'+
+    '<div class="row"><button class="btn primary" id="rRev" type="button">Révéler</button></div><div class="fbk" id="rFb" aria-live="polite"></div></div>');
+  wireQuit();
+  $('#rRev').addEventListener('click',function(){
+    $('#rRev').hidden=true;
+    $('#rFb').innerHTML='<p class="ex">'+segHTML(sc,L.roles,modelFn,L.cap)+'</p><div class="acts"><button class="btn small hear" id="rHear" type="button">Écouter</button></div>'+
+      '<div class="row"><button class="btn good" id="rOk" type="button">Dit sans hésiter</button><button class="btn bad" id="rKo" type="button">À retravailler</button></div>';
+    speak(speakText(txt));
+    $('#rHear').addEventListener('click',function(){speak(speakText(txt));});
+    function rate(ok){R.sum.ext[1]++; if(ok)R.sum.ext[0]++; if(R.lv<2) R.lv++; else {R.lv=0; R.idx++;} renderExt();}
+    $('#rOk').addEventListener('click',function(){rate(true);});
+    $('#rKo').addEventListener('click',function(){rate(false);});
+  });
+}
+
+/* Raconter */
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i;});}
+function renderTell(){
+  var sc=R.sess?R.list[3]:R.list[0]; R.used[sc.id]=1;
+  var cues={
+    f:'Décris la situation : le lieu, l\'heure, la météo, ce que tu ressentais.',
+    c:'Explique ce qui s\'était passé avant et qui a tout déclenché.',
+    e:'Raconte ce que tu as fait ou ce qui est arrivé.'
+  };
+  var cards=['f','c','e'].map(function(r){
+    var vs=uniq(slotsOf(sc[r]).map(function(s){return s.inf;}));
+    return '<div class="rcard">'+rtag(r)+'<p>'+esc(cues[r])+'</p><p>Idées de verbes : '+esc(vs.join(', '))+'</p></div>';
+  }).join('');
+  rb(rHead()+'<div class="box"><h2>Raconte : '+esc(sc.theme)+'</h2><p class="gloss">Parle 60 secondes dans cet ordre : fond, cause, événement. Enregistre-toi avec le dictaphone de ton téléphone, puis réécoute.</p>'+
+    '<div class="roles">'+cards+'</div>'+
+    '<p class="gloss">Connecteurs utiles : comme, parce que, car, alors, donc, puis, soudain, quand, pendant que.</p>'+
+    '<div class="bar" aria-hidden="true"><i id="tBar"></i></div>'+
+    '<div class="row"><button class="btn primary" id="tStart" type="button">Démarrer 60 secondes</button><button class="btn" id="tDone" type="button">J\'ai fini</button><span class="timeTxt" id="tTxt"></span></div>'+
+    '<div class="fbk" id="tAfter" hidden><div class="checks"><label class="check"><input type="checkbox"><span>J\'ai décrit le décor à l\'imparfait.</span></label><label class="check"><input type="checkbox"><span>J\'ai expliqué la cause au plus-que-parfait.</span></label><label class="check"><input type="checkbox"><span>J\'ai raconté l\'événement au passé composé.</span></label></div>'+
+    '<div class="row"><button class="btn" id="tModel" type="button">Voir un modèle</button><button class="btn primary" id="tFinish" type="button">Terminer</button></div><p class="ex" id="tModelTxt" hidden></p></div></div>');
+  wireQuit();
+  function showAfter(){clearInterval(R.tmr); $('#tAfter').hidden=false;}
+  $('#tStart').addEventListener('click',function(){
+    clearInterval(R.tmr); var t0=Date.now();
+    R.tmr=setInterval(function(){
+      var e=Date.now()-t0, r=Math.max(0,1-e/60000);
+      $('#tBar').style.transform='scaleX('+r+')';
+      $('#tTxt').textContent=e>=60000?'Temps écoulé':Math.ceil((60000-e)/1000)+' s';
+      if(e>=60000) showAfter();
+    },250);
+  });
+  $('#tDone').addEventListener('click',showAfter);
+  $('#tModel').addEventListener('click',function(){
+    var m=$('#tModelTxt'); m.hidden=false; m.innerHTML=segHTML(sc,'fce',modelFn,false);
+    speak(speakText(plain(sc,'fce',false)));
+  });
+  $('#tFinish').addEventListener('click',function(){clearInterval(R.tmr); finishStep();});
+}
+
+/* Bilan */
+function renderDone(){
+  clearInterval(R.tmr); markDay();
+  var rc=recs(); Object.keys(R.used).forEach(function(id){var r=rc[id]||{n:0,last:0}; r.n++; r.last=Date.now(); rc[id]=r;}); save('ce.rec',rc);
+  R.mode='done';
+  var S=R.sum, wk=weakRole(), st=streak();
+  function pct(a){return a[1]?Math.round(100*a[0]/a[1])+' %':'–';}
+  rb('<div class="box"><h2>'+(R.sess?'Séance Récit terminée':'Exercice terminé')+'</h2><div class="todo">'+
+    '<div class="stat"><b>'+pct(S.id)+'</b><span>Identifier</span></div><div class="stat"><b>'+pct(S.fill)+'</b><span>Remplir</span></div><div class="stat"><b>'+pct(S.ext)+'</b><span>Étendre</span></div><div class="stat"><b>'+st+'</b><span>Jours de suite</span></div></div>'+
+    '<p>'+(wk?'Ton rôle le plus fragile : '+rtag(wk.r)+' ('+wk.p+' % de réussite). Il reviendra plus souvent.':'Continue : les statistiques par rôle apparaîtront après quelques passages.')+'</p>'+
+    '<p class="gloss">Demain, la séance choisira d\'autres scénarios, pour que tu reviennes sur les anciens après un délai.</p>'+
+    '<div class="row"><button class="btn primary" id="rBack" type="button">Retour au Récit</button></div></div>');
+  $('#rBack').addEventListener('click',function(){R.mode='home'; renderRecitHome();});
+}
+function initRecit(){RB=$('#rBody');}
+
+/* ---------- Traduction : anglais <-> français ---------- */
+//ENGINE3_START
+var PRN_EN=['I','you','he / she','we','you','they'];
+var BE_P=['am','are','is','are','are','are'], BE_W=['was','were','was','were','were','were'], HAVE_P=['have','have','has','have','have','have'];
+var POSS=['my','your','his / her','our','your','their'];
+var IRR={
+  have:['have','has','had','had','having'], do:['do','does','did','done','doing'], go:['go','goes','went','gone','going'],
+  say:['say','says','said','said','saying'], see:['see','sees','saw','seen','seeing'], know:['know','knows','knew','known','knowing'],
+  come:['come','comes','came','come','coming'], take:['take','takes','took','taken','taking'], make:['make','makes','made','made','making'],
+  give:['give','gives','gave','given','giving'], find:['find','finds','found','found','finding'], speak:['speak','speaks','spoke','spoken','speaking'],
+  put:['put','puts','put','put','putting'], set:['set','sets','set','set','setting'], tell:['tell','tells','told','told','telling'],
+  wear:['wear','wears','wore','worn','wearing'], send:['send','sends','sent','sent','sending'], drink:['drink','drinks','drank','drunk','drinking'],
+  drive:['drive','drives','drove','driven','driving'], eat:['eat','eats','ate','eaten','eating'], choose:['choose','chooses','chose','chosen','choosing'],
+  forget:['forget','forgets','forgot','forgotten','forgetting'], get:['get','gets','got','gotten','getting'], fall:['fall','falls','fell','fallen','falling'],
+  hold:['hold','holds','held','held','holding'], keep:['keep','keeps','kept','kept','keeping'], leave:['leave','leaves','left','left','leaving'],
+  lose:['lose','loses','lost','lost','losing'], read:['read','reads','read','read','reading'], write:['write','writes','wrote','written','writing'],
+  become:['become','becomes','became','become','becoming'], think:['think','thinks','thought','thought','thinking'], hear:['hear','hears','heard','heard','hearing'],
+  feel:['feel','feels','felt','felt','feeling'], understand:['understand','understands','understood','understood','understanding'],
+  buy:['buy','buys','bought','bought','buying'], pay:['pay','pays','paid','paid','paying'], spend:['spend','spends','spent','spent','spending'],
+  break:['break','breaks','broke','broken','breaking']
+};
+function enReg(b){
+  var s=/(s|x|z|ch|sh|o)$/.test(b)?b+'es':(/[^aeiou]y$/.test(b)?b.slice(0,-1)+'ies':b+'s');
+  var p=/e$/.test(b)?b+'d':(/[^aeiou]y$/.test(b)?b.slice(0,-1)+'ied':b+'ed');
+  var g=(/e$/.test(b)&&!/(ee|ye|oe)$/.test(b))?b.slice(0,-1)+'ing':b+'ing';
+  return [b,s,p,p,g];
+}
+function enLex(phrase){
+  var sp=phrase.indexOf(' '), first=sp<0?phrase:phrase.slice(0,sp), rest=sp<0?'':phrase.slice(sp);
+  return (IRR[first]||enReg(first)).map(function(x){return x+rest;});
+}
+// [default English verb, complement 1, complement 2, complement 3]. A complement may start with "verb|" when English uses another verb.
+var EN={
+  "être":["be","late","at home","at the office"],
+  "avoir":["have","an appointment","a question","time"],
+  "faire":["do","the shopping","give|a presentation","take|a walk"],
+  "aller":["go","to the market","to university","to the doctor's"],
+  "pouvoir":["can","come tomorrow","answer the question","leave early"],
+  "vouloir":["want","a coffee","an answer","to leave early"],
+  "dire":["say","tell|the truth","hello","yes"],
+  "voir":["see","a movie","the doctor","friends"],
+  "savoir":["know","the answer","how to swim","the truth"],
+  "devoir":["have to","leave early","pay the rent","finish the report"],
+  "venir":["come","to the meeting","from Montreal","tomorrow"],
+  "prendre":["take","the subway","make|a decision","have|a coffee"],
+  "donner":["give","some advice","the form","an answer"],
+  "trouver":["find","a solution","an apartment","work"],
+  "parler":["speak","about the project","to the director","with a neighbour"],
+  "mettre":["put","set|the table","put on|a coat","the keys on the desk"],
+  "passer":["spend","take|an exam","a week in Ottawa","time with family"],
+  "regarder":["watch","a movie","TV","look at|the menu"],
+  "aimer":["like","French","cooking","this neighbourhood"],
+  "croire":["believe","this story","the director","in success"],
+  "demander":["ask","for advice","for help","for the price"],
+  "rester":["stay","at home","in Toronto","at the office"],
+  "répondre":["answer","the question","reply to|the email","respond to|the offer"],
+  "penser":["think","about the future","about the appointment","about the meeting"],
+  "entendre":["hear","a noise","the music","the news"],
+  "connaître":["know","the city","the director","this company"],
+  "arriver":["arrive","late","at the station","on time"],
+  "comprendre":["understand","the question","the problem","the instructions"],
+  "attendre":["wait for","the bus","an answer","a call"],
+  "vivre":["live","in Toronto","in Canada","in the city"],
+  "tenir":["hold","the door","keep|a promise","a meeting"],
+  "chercher":["look for","a job","an apartment","the exit"],
+  "sentir":["feel","smell|an odour","the cold","the difference"],
+  "partir":["leave","at eight o'clock","on vacation","tomorrow morning"],
+  "travailler":["work","in an office","in Toronto","on a project"],
+  "sortir":["go out","tonight","with friends","leave|the office"],
+  "devenir":["become","an engineer","an expert","bilingual"],
+  "porter":["wear","a coat","glasses","carry|a bag"],
+  "appeler":["call","a taxi","the doctor","the clients"],
+  "utiliser":["use","a computer","this method","the software"],
+  "commencer":["start","the training","a new job","the class at nine o'clock"],
+  "ouvrir":["open","the door","an account","the file"],
+  "écrire":["write","an email","a letter","a report"],
+  "lire":["read","an article","the contract","a book"],
+  "habiter":["live","in Toronto","near the subway","in the suburbs"],
+  "acheter":["buy","bread","a ticket","a car"],
+  "payer":["pay","the rent","the bill","in cash"],
+  "manger":["eat","at a restaurant","an apple","fish"],
+  "finir":["finish","the report","work at five o'clock","the training"],
+  "choisir":["choose","a plan","an option","from the menu"],
+  "apprendre":["learn","French","a lesson","how to swim"],
+  "recevoir":["receive","an email","an answer","guests"],
+  "offrir":["offer","give|a gift","help","a coffee"],
+  "suivre":["follow","take|a course","the instructions","this path"],
+  "perdre":["lose","the keys","time","the game"],
+  "jouer":["play","hockey","the piano","a role"],
+  "laisser":["leave","a message","the door open","a tip"],
+  "rendre":["return","do|a favour","the book","the keys"],
+  "rentrer":["go home","","come home|late","go|back to our place"],
+  "aider":["help","a colleague","the clients","in the kitchen"],
+  "expliquer":["explain","the problem","the rule","the procedure"],
+  "réussir":["succeed","pass|the exam","do well in|the interview","pass|the test"],
+  "oublier":["forget","the appointment","the password","the keys"],
+  "changer":["change","jobs","{poss} mind","subway lines"],
+  "espérer":["hope","for an answer","for the best","for a good grade"],
+  "envoyer":["send","an email","the file","a package"],
+  "boire":["drink","a coffee","water","tea"],
+  "conduire":["drive","a car","the truck","fast"],
+  "permettre":["allow","time off","this option","access"],
+  "tomber":["fall","get|sick","down the stairs","break down|"]
+};
+// verbs whose imparfait reads as a simple past in English (I knew, I had, I liked)
+var STAT={"être":1,"avoir":1,"savoir":1,"vouloir":1,"devoir":1,"aimer":1,"croire":1,"connaître":1,"comprendre":1,"entendre":1,"voir":1,"sentir":1,"espérer":1,"habiter":1};
+// per-tense overrides: [main, alt]; null keeps the default, a null alt removes it
+var OV={"want":{cond:["would like","would want"]},"have to":{pres:[null,"must"],cond:["should","would have to"]}};
+var OVF={"savoir":{pc:["found out","knew"]},"connaître":{pc:["got to know",null]}};
+function enBuild(lx,t,i,st){
+  var P=PRN_EN[i], m='', a='', third=(i===2);
+  if(lx==='be'){
+    switch(t){
+      case 'pres': m=P+' '+BE_P[i]; break;
+      case 'pc': m=P+' '+BE_W[i]; a=P+' '+HAVE_P[i]+' been'; break;
+      case 'imp': m=P+' '+BE_W[i]; a=P+' used to be'; break;
+      case 'pqp': m=P+' had been'; break;
+      case 'fp': m=P+' '+BE_P[i]+' going to be'; break;
+      case 'fs': m=P+' will be'; break;
+      case 'cond': m=P+' would be'; break;
+      case 'subj': m='that '+P+' be'; break;
+    }
+  }else if(lx==='can'){
+    switch(t){
+      case 'pres': m=P+' can'; a=P+' '+BE_P[i]+' able to'; break;
+      case 'pc': m=P+' '+BE_W[i]+' able to'; a=P+' '+HAVE_P[i]+' been able to'; break;
+      case 'imp': m=P+' could'; a=P+' '+BE_W[i]+' able to'; break;
+      case 'pqp': m=P+' had been able to'; break;
+      case 'fp': m=P+' '+BE_P[i]+' going to be able to'; break;
+      case 'fs': m=P+' will be able to'; break;
+      case 'cond': m=P+' could'; a=P+' would be able to'; break;
+      case 'subj': m='that '+P+' can'; break;
+    }
+  }else{
+    var F=enLex(lx);
+    switch(t){
+      case 'pres': m=P+' '+(third?F[1]:F[0]); break;
+      case 'pc': m=P+' '+F[2]; a=P+' '+HAVE_P[i]+' '+F[3]; break;
+      case 'imp': m=st?P+' '+F[2]:P+' '+BE_W[i]+' '+F[4]; a=P+' used to '+F[0]; break;
+      case 'pqp': m=P+' had '+F[3]; break;
+      case 'fp': m=P+' '+BE_P[i]+' going to '+F[0]; break;
+      case 'fs': m=P+' will '+F[0]; break;
+      case 'cond': m=P+' would '+F[0]; break;
+      case 'subj': m='that '+P+' '+(third?F[1]:F[0]); break;
+    }
+  }
+  return {m:m,a:a};
+}
+function enApply(r,P,o){
+  if(!o) return r;
+  if(o[0]!==null&&o[0]!==undefined) r.m=P+' '+o[0];
+  if(o[1]!==undefined) r.a=o[1]?P+' '+o[1]:'';
+  return r;
+}
+function enSentence(inf,t,i,oi){
+  var d=EN[inf], lx=d[0], txt='';
+  if(oi>=0){var s=d[1+oi], k=s.indexOf('|'); if(k>=0){lx=s.slice(0,k); txt=s.slice(k+1);} else txt=s;}
+  txt=txt.replace(/\{poss\}/g,POSS[i]);
+  var r=enBuild(lx,t,i,!!STAT[inf]);
+  r=enApply(r,PRN_EN[i],OV[lx]&&OV[lx][t]);
+  r=enApply(r,PRN_EN[i],OVF[inf]&&OVF[inf][t]);
+  var tail=txt?' '+txt:'';
+  return {main:r.m+tail,alt:r.a?r.a+tail:'',lex:lx};
+}
+//ENGINE3_END
+
+var X={view:load('ce.xview','list'),v:load('ce.xv','prendre'),oi:load('ce.xo',0),t:new Set(load('ce.xt',['pres','pc','imp'])),
+  dir:load('ce.xd','fr-en'),scope:load('ce.xs','12'),withObj:load('ce.xw',true),deck:[],pos:0,seen:0,knew:0,cur:null,rev:false};
+if(!byInf(X.v)||!EN[X.v]) X.v='prendre';
+if(X.oi<-1||X.oi>2) X.oi=0;
+if(['fr-en','en-fr','mix'].indexOf(X.dir)<0) X.dir='fr-en';
+function xr(n){return Math.floor(Math.random()*n);}
+function xDir(){return X.dir==='mix'?(Math.random()<.5?'fr-en':'en-fr'):X.dir;}
+function xComp(v,oi){return oi>=0?v.obj[oi]:'';}
+function frHTML(v,t,i,comp){
+  var f=form(v,t,i,'table'), p=pron(i,null,t,f);
+  return '<span class="txt"><span class="p">'+esc(p)+'</span>'+(p.slice(-1)==="'"?'':' ')+'<span class="f">'+esc(f)+'</span>'+(comp?' <span class="c">'+esc(comp)+'</span>':'')+'</span>';
+}
+function frSpeak(v,t,i,comp){return speakText(sentence(v,t,i,VAR0[i],comp));}
+function enHTML(r){return '<span class="en">'+esc(r.main)+'</span>'+(r.alt?'<span class="alt">aussi : '+esc(r.alt)+'</span>':'');}
+
+function renderXObjs(){
+  var v=byInf(X.v), box=$('#xObjs'); box.innerHTML='';
+  [{oi:-1,label:'Sans complément'}].concat(v.obj.map(function(o,k){return {oi:k,label:o};})).forEach(function(it){
+    var b=el('button','chip',esc(it.label)); b.type='button'; b.setAttribute('aria-pressed',X.oi===it.oi);
+    b.addEventListener('click',function(){X.oi=it.oi; save('ce.xo',X.oi); renderXObjs(); renderXList();});
+    box.appendChild(b);
+  });
+}
+function renderXList(){
+  var v=byInf(X.v), comp=xComp(v,X.oi), box=$('#xList'), note=$('#xNote'); box.innerHTML='';
+  note.hidden=true;
+  if(X.oi>=0){
+    var s=EN[X.v][1+X.oi], k=s.indexOf('|');
+    if(k>=0&&s.slice(0,k)!==EN[X.v][0]){note.hidden=false; note.textContent='Avec « '+comp+' », « '+v.inf+' » se dit « '+s.slice(0,k)+' » en anglais.';}
+  }
+  TENSES.filter(function(t){return X.t.has(t.id);}).forEach(function(T){
+    var card=el('article','card'), head=el('div','chead');
+    head.innerHTML='<div><h3>'+esc(T.name)+'</h3><p>'+esc(T.hint)+'</p></div>';
+    var mini=el('div','mini'), ul=el('ul','lines'), btns=[], sp=[];
+    for(var i=0;i<6;i++){
+      var dir=xDir(), fr=frHTML(v,T.id,i,comp), en=enHTML(enSentence(X.v,T.id,i,X.oi));
+      var li=document.createElement('li'), b=el('button','line xl');
+      b.type='button';
+      b.innerHTML='<span class="cue">'+TAB_PRON[i]+'</span><span class="xtxt"><span class="xq">'+(dir==='fr-en'?fr:en)+'</span><span class="xa">'+(dir==='fr-en'?en:fr)+'</span></span>';
+      var text=frSpeak(v,T.id,i,comp); sp.push(text);
+      (function(b,text){b.addEventListener('click',function(){b.classList.add('shown'); speak(text);});})(b,text);
+      btns.push(b); li.appendChild(b); ul.appendChild(li);
+    }
+    var hear=el('button','btn small hear','Écouter'); hear.type='button';
+    hear.addEventListener('click',function(){speakAll(sp);});
+    var rev=el('button','btn small','Révéler'); rev.type='button';
+    rev.addEventListener('click',function(){btns.forEach(function(x){x.classList.add('shown');});});
+    mini.appendChild(hear); mini.appendChild(rev); head.appendChild(mini);
+    card.appendChild(head); card.appendChild(ul); box.appendChild(card);
+  });
+}
+
+/* Cartes */
+function xScopeVerbs(){
+  if(X.scope==='one') return [X.v];
+  return VERBS.slice(0,parseInt(X.scope,10)).map(function(v){return v.inf;});
+}
+function buildDeck(){
+  var vs=xScopeVerbs(), ts=Array.from(X.t), out=[], seen={}, tries=0;
+  X.deck=[]; X.pos=0; X.seen=0; X.knew=0; X.cur=null;
+  if(!vs.length||!ts.length) return;
+  while(out.length<20&&tries<500){
+    tries++;
+    var inf=vs[xr(vs.length)], t=ts[xr(ts.length)], i=xr(6), oi=X.withObj?xr(3):-1, key=inf+t+i+oi;
+    if(seen[key]||!EN[inf]) continue;
+    seen[key]=1; out.push({inf:inf,t:t,i:i,oi:oi,dir:xDir(),retry:0});
+  }
+  X.deck=out;
+}
+function xShow(){
+  var sum=$('#xSum'), card=$('#xCard');
+  X.rev=false; $('#xA').innerHTML=''; $('#xRateRow').hidden=true;
+  if(!X.deck.length){
+    card.hidden=false; sum.hidden=true; X.cur=null;
+    $('#xInfo').textContent='Aucune carte'; $('#xTag').textContent='Choisis un temps'; $('#xVerbTxt').textContent=''; $('#xDirTxt').textContent='';
+    $('#xQ').textContent='Choisis au moins un temps pour créer une série.'; $('#xRevRow').hidden=true; return;
+  }
+  if(X.pos>=X.deck.length){
+    card.hidden=true; sum.hidden=false; X.cur=null;
+    var p=X.seen?Math.round(100*X.knew/X.seen):0;
+    $('#xSumStats').innerHTML='<div class="stat"><b>'+X.seen+'</b><span>Réponses</span></div><div class="stat"><b>'+p+' %</b><span>Je savais</span></div>';
+    $('#xInfo').textContent='Série terminée'; return;
+  }
+  card.hidden=false; sum.hidden=true;
+  var c=X.deck[X.pos], v=byInf(c.inf), comp=xComp(v,c.oi); X.cur=c;
+  var frText=sentence(v,c.t,c.i,null,comp), en=enSentence(c.inf,c.t,c.i,c.oi);
+  $('#xInfo').textContent='Carte '+(X.pos+1)+' sur '+X.deck.length;
+  $('#xTag').textContent=tName(c.t)+' · sujet : '+TAB_PRON[c.i];
+  $('#xVerbTxt').textContent=v.inf+' · '+v.en;
+  $('#xDirTxt').textContent=c.dir==='fr-en'?'Traduis en anglais.':'Traduis en français.';
+  $('#xQ').textContent=c.dir==='fr-en'?frText:en.main;
+  X.ans=c.dir==='fr-en'?enHTML(en):'<span class="exp">'+esc(frText)+'</span>';
+  $('#xRevRow').hidden=false;
+  if(!$('#traduction').hidden){try{$('#xRev').focus({preventScroll:true});}catch(e){}}
+}
+function xReveal(){
+  if(!X.cur||X.rev) return;
+  X.rev=true; var c=X.cur, v=byInf(c.inf);
+  $('#xA').innerHTML=X.ans; $('#xRevRow').hidden=true; $('#xRateRow').hidden=false;
+  speak(frSpeak(v,c.t,c.i,xComp(v,c.oi)));
+}
+function xRate(ok){
+  if(!X.cur||!X.rev) return;
+  var c=X.cur; X.seen++;
+  if(ok) X.knew++;
+  else if(c.retry<2) X.deck.splice(Math.min(X.deck.length,X.pos+4),0,{inf:c.inf,t:c.t,i:c.i,oi:c.oi,dir:c.dir,retry:c.retry+1});
+  X.pos++; xShow();
+}
+function xRefresh(rebuild){
+  if(X.view==='deck'){if(rebuild||!X.deck.length) buildDeck(); xShow();}
+  else renderXList();
+}
+function applyXView(){
+  var deck=X.view==='deck';
+  $('#xList').hidden=deck; $('#xDeck').hidden=!deck; $('#xDeckCtl').hidden=!deck; $('#xWithBox').hidden=!deck; $('#xObjField').hidden=deck;
+  if(deck||!$('#xNote').hidden) $('#xNote').hidden=true;
+  $('#xViewList').setAttribute('aria-pressed',!deck); $('#xViewDeck').setAttribute('aria-pressed',deck);
+  xRefresh(false);
+}
+function renderX(){applyXView();}
+function initX(){
+  var sel=$('#xVerb'), grp=null, last='';
+  VERBS.forEach(function(v,idx){
+    var tn=tierName(idx+1);
+    if(tn!==last){grp=document.createElement('optgroup'); var hi=0; TIERS.forEach(function(t){if(t.name===tn)hi=Math.min(t.n,VERBS.length);}); grp.label=tn+' ('+(idx+1)+' à '+hi+')'; sel.appendChild(grp); last=tn;}
+    var o=document.createElement('option'); o.value=v.inf; o.textContent=(idx+1)+'. '+v.inf+' ('+v.en+')'; grp.appendChild(o);
+  });
+  sel.value=X.v; $('#xDir').value=X.dir; $('#xScope').value=X.scope; $('#xWith').checked=X.withObj;
+  sel.addEventListener('change',function(){X.v=sel.value; save('ce.xv',X.v); X.oi=0; save('ce.xo',0); renderXObjs(); xRefresh(X.scope==='one');});
+  $('#xDir').addEventListener('change',function(e){X.dir=e.target.value; save('ce.xd',X.dir); xRefresh(true);});
+  $('#xScope').addEventListener('change',function(e){X.scope=e.target.value; save('ce.xs',X.scope); xRefresh(true);});
+  $('#xWith').addEventListener('change',function(e){X.withObj=e.target.checked; save('ce.xw',X.withObj); xRefresh(true);});
+  chips($('#xTenses'),TENSES.map(function(t){return {id:t.id,label:t.name};}),function(id){return X.t.has(id);},function(id){
+    if(X.t.has(id))X.t.delete(id); else X.t.add(id); save('ce.xt',Array.from(X.t)); xRefresh(true);
+  });
+  $('#xViewList').addEventListener('click',function(){X.view='list'; save('ce.xview','list'); applyXView();});
+  $('#xViewDeck').addEventListener('click',function(){X.view='deck'; save('ce.xview','deck'); applyXView();});
+  $('#xRev').addEventListener('click',xReveal);
+  $('#xKnew').addEventListener('click',function(){xRate(true);});
+  $('#xMiss').addEventListener('click',function(){xRate(false);});
+  $('#xHear').addEventListener('click',function(){if(X.cur){var v=byInf(X.cur.inf); speak(frSpeak(v,X.cur.t,X.cur.i,xComp(v,X.cur.oi)));}});
+  $('#xNew').addEventListener('click',function(){buildDeck(); xShow();});
+  $('#xAgain').addEventListener('click',function(){buildDeck(); xShow();});
+  document.addEventListener('keydown',function(e){
+    if($('#traduction').hidden||X.view!=='deck'||e.target.tagName==='SELECT'||e.target.tagName==='INPUT') return;
+    if(e.key==='1') xRate(true);
+    else if(e.key==='2') xRate(false);
+    else if(e.key==='Enter'||e.key===' '){
+      if(e.target.tagName==='BUTTON') return;
+      e.preventDefault(); xReveal();
+    }
+  });
+  renderXObjs(); applyXView();
+}
+
+/* ---------- Son ---------- */
+function applyMute(){
+  document.body.classList.toggle('muted',MUTED);
+  var b=$('#muteBtn'); if(!b) return;
+  b.setAttribute('aria-pressed',MUTED?'true':'false');
+  b.textContent=MUTED?'Son coupé':'Son activé';
+  b.title=MUTED?'Réactiver la voix':'Couper la voix';
+}
+function initMute(){
+  $('#muteBtn').addEventListener('click',function(){
+    MUTED=!MUTED; save('ce.mute',MUTED);
+    if(MUTED){try{speechSynthesis.cancel();}catch(e){}}
+    applyMute();
+  });
+  applyMute();
+}
+
+/* ---------- Routing ---------- */
+var ROUTES=['aujourdhui','tableau','traduction','eclair','recit','methode'];
+function route(){
+  var h=(location.hash||'#aujourdhui').slice(1);
+  var id=ROUTES.indexOf(h)>=0?h:'aujourdhui';
+  $$('.panel').forEach(function(p){p.hidden=p.id!==id;});
+  $$('.tabs a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#'+id?'page':'false');});
+  if(id!=='eclair') cancelAnimationFrame(D.raf);
+  if(id!=='recit') clearInterval(R.tmr);
+  if(id==='aujourdhui') renderToday();
+  if(id==='recit'&&R.mode==='home') renderRecitHome();
+  if(id==='traduction') renderX();
+  if(id==='eclair'){
+    updateView();
+    if(D.sum) return;
+    if(D.cur&&!D.answered){startTimer(); if(D.mode!=='say') $('#ans').focus();}
+    else if(!D.cur) next();
+    sessInfo();
+  }
+}
+initTable(); initDrill(); initToday(); initRecit(); initX(); initMute();
+window.addEventListener('hashchange',route); route();
+})();
+</script>
+
+</body></html>
