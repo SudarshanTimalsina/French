@@ -1,0 +1,578 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Passé composé workout</title>
+<meta name="claude:search" content="A light-themed daily French practice session for the passé composé. Seven rounds of about 25 minutes: say verbs aloud, choose avoir or être, type conjugations, build sentences, speak for one to two minutes, turn sentences into negatives and questions, and fix mistakes. Pause and resume anytime. Similar to a language-learning app or flashcard drill.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one centered column. Sticky top bar with a 7-part progress strip, one large practice card at a time, chunky buttons at the bottom of each card. Light only, by request. */
+:root{
+  --bg:#F3F6FC; --card:#FFFFFF; --ink:#16213E; --muted:#58637F;
+  --line:#DEE5F2; --line2:#C6D1E6;
+  --blue:#2756F2; --blue-deep:#1B3DB5; --blue-soft:#E6EDFF;
+  --good:#168A4A; --good-deep:#0F6A37; --good-soft:#E1F5E9;
+  --bad:#C93636; --bad-deep:#9B2525; --bad-soft:#FCE9E9;
+  --amber:#FFF0D6; --amber-ink:#8A5200; --neutral:#EDF1F8;
+  --f-disp:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-body:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+#app{max-width:760px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-disp);margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:.8rem 0}
+.bar{display:flex;align-items:center;gap:.75rem;min-width:0}
+.brand{font:700 1.05rem var(--f-disp);display:flex;align-items:center;gap:.5rem}
+.brand i{width:12px;height:12px;border-radius:4px;background:var(--blue);display:inline-block;transform:rotate(45deg)}
+.seg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1;min-width:0}
+.seg i{height:10px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.seg i::after{content:"";position:absolute;inset:0;width:var(--p,0%);background:var(--blue);border-radius:inherit;transition:width .3s}
+.clock{font:700 .95rem var(--f-disp);font-variant-numeric:tabular-nums;color:var(--muted);min-width:3.2rem;text-align:right}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;display:grid;place-items:center;flex:none;font-size:1.2rem;color:var(--muted)}
+
+/* cards */
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:clamp(1.15rem,4vw,2rem);margin-top:.9rem;min-width:0}
+.card.center{text-align:center}
+.eyebrow{font:600 .78rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.instr{color:var(--muted);margin-bottom:1.1rem}
+.label{font:600 .78rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:1.2rem 0 .5rem}
+.en{color:var(--muted);margin-top:.35rem}
+.muted{color:var(--muted)}
+
+/* prompts */
+.prompt{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.subj{font:700 1.15rem var(--f-disp);padding:.15rem .8rem;border-radius:99px;background:var(--blue-soft);color:var(--blue-deep)}
+.verb{font:800 clamp(2.2rem,9vw,3.5rem)/1.05 var(--f-disp);overflow-wrap:anywhere}
+.topic{font-size:clamp(1.5rem,5vw,2.1rem)}
+.sentence{font:600 clamp(1.3rem,4.6vw,1.8rem)/1.3 var(--f-disp);padding:1rem 1.1rem;background:var(--neutral);border-radius:14px}
+
+/* feedback */
+.answer{margin-top:1.1rem;padding:1rem 1.1rem;border-radius:14px;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem}
+.answer.ok-tone{background:var(--good-soft);color:#0B4B27}
+.answer.bad-tone{background:var(--bad-soft);color:#6E1B1B}
+.ans-fr{font:700 clamp(1.4rem,5vw,1.9rem) var(--f-disp);color:var(--ink)}
+.ans-fr.small{font-size:1.2rem}
+.answer .why{flex-basis:100%;font-size:.95rem}
+.meta{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.tag{font:600 .78rem var(--f-body);padding:.15rem .6rem;border-radius:99px;background:var(--neutral);color:var(--muted)}
+.tag-avoir{background:var(--blue-soft);color:var(--blue-deep)}
+.tag-etre{background:var(--amber);color:var(--amber-ink)}
+.icon{width:36px;height:36px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer;display:inline-grid;place-items:center;color:var(--blue)}
+.nosay .icon{display:none}
+
+/* inputs */
+.field{width:100%;font:500 1.2rem var(--f-body);padding:.85rem 1rem;border:2px solid var(--line2);border-radius:14px;background:#fff;color:var(--ink)}
+.field:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.field:disabled{background:var(--neutral)}
+textarea.field{resize:vertical;min-height:6.5rem;font-size:1.05rem}
+.fieldrow{display:grid;gap:.35rem;margin-top:.9rem}
+.fieldrow label{font-weight:600;font-size:.95rem}
+.model{font:600 1.05rem var(--f-disp);color:var(--good-deep);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.warn{color:var(--bad);font-size:.95rem;margin-top:.6rem}
+
+/* buttons */
+.actions{display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
+.actions .btn{flex:1 1 9rem}
+.btn{font:700 1.02rem var(--f-body);padding:.9rem 1.4rem;border-radius:14px;border:0;background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-deep);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blue-deep)}
+.btn.good{background:var(--good);box-shadow:0 4px 0 var(--good-deep)}
+.btn.good:active{box-shadow:0 1px 0 var(--good-deep)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line2);box-shadow:0 4px 0 var(--line2)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line2)}
+.btn.small{padding:.55rem 1rem;font-size:.92rem;box-shadow:0 3px 0 var(--line2)}
+.link{background:none;border:0;color:var(--blue-deep);font-weight:600;cursor:pointer;padding:.4rem 0;text-decoration:underline;text-underline-offset:3px}
+
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1.4rem}
+.choice{font:700 1.5rem var(--f-disp);padding:1.2rem;border-radius:16px;border:2px solid var(--line2);background:#fff;cursor:pointer;box-shadow:0 4px 0 var(--line2)}
+.choice:disabled{cursor:default;opacity:1;color:var(--ink)}
+.choice.right{background:var(--good-soft);border-color:var(--good);box-shadow:0 4px 0 var(--good)}
+.choice.wrong{background:var(--bad-soft);border-color:var(--bad);box-shadow:0 4px 0 var(--bad)}
+
+.qs{margin:0;padding:0;list-style:none;display:grid;gap:.5rem}
+.qs li{padding:.65rem .9rem;background:var(--neutral);border-radius:12px;font-weight:500}
+.qs li span{display:block;color:var(--muted);font-weight:400;font-size:.93rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chip{padding:.25rem .7rem;border-radius:99px;background:var(--blue-soft);color:var(--blue-deep);font-weight:600;font-size:.9rem}
+.pills{display:flex;gap:.5rem;flex-wrap:wrap}
+.pill{padding:.45rem 1rem;border-radius:99px;border:2px solid var(--line2);background:#fff;font-weight:600;cursor:pointer}
+.pill.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ring{width:190px;height:190px;margin:.5rem auto 1rem;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 2.6rem var(--f-disp);font-variant-numeric:tabular-nums}
+.check{display:flex;gap:.7rem;align-items:flex-start;padding:.75rem .9rem;border:2px solid var(--line);border-radius:12px;margin-top:.5rem;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:.1rem;accent-color:var(--good);flex:none}
+.tasks{margin:0 0 1rem;padding-left:1.3rem;display:grid;gap:.4rem}
+.models{display:grid;gap:.6rem;margin-top:1rem}
+.models div{background:var(--good-soft);border-radius:12px;padding:.7rem .9rem}
+.models .fr{font:700 1.1rem var(--f-disp);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.models .tr{color:#2B6A45;font-size:.92rem}
+
+/* score */
+.bigscore{font:800 clamp(3rem,14vw,5rem) var(--f-disp);color:var(--blue);line-height:1;margin:.6rem 0}
+.bigscore small{font-size:.45em;color:var(--muted)}
+.rows{display:grid;gap:.8rem;margin-top:1.2rem;text-align:left}
+.rowbar{display:grid;grid-template-columns:minmax(0,9rem) 1fr 3rem;gap:.7rem;align-items:center;font-size:.95rem}
+.rowbar .track{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.rowbar .track i{display:block;height:100%;background:var(--good);border-radius:inherit}
+.rowbar .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* home */
+.hero{padding:1.6rem 0 .4rem}
+.hero h1{font-size:clamp(2rem,7vw,3rem)}
+.hero p{color:var(--muted);margin-top:.6rem;max-width:34rem}
+.stats{display:flex;gap:1.6rem;margin-top:1.2rem;flex-wrap:wrap}
+.stats div{color:var(--muted);font-size:.92rem}
+.stats b{font:800 1.7rem var(--f-disp);color:var(--ink);margin-right:.25rem}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.mode{text-align:left;padding:.9rem 1rem;border-radius:16px;border:2px solid var(--line2);background:#fff;cursor:pointer;display:grid;gap:.15rem}
+.mode b{font:700 1.05rem var(--f-disp)}
+.mode span{color:var(--muted);font-size:.9rem}
+.mode[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.steplist{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:.1rem}
+.steplist li{counter-increment:s;display:grid;grid-template-columns:2rem 1fr auto;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--line);align-items:center}
+.steplist li::before{content:counter(s);font:700 .9rem var(--f-disp);width:1.6rem;height:1.6rem;border-radius:50%;background:var(--blue-soft);color:var(--blue-deep);display:grid;place-items:center}
+.steplist li:last-child{border-bottom:0}
+.steplist small{color:var(--muted);display:block}
+.steplist em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.92rem}
+details.card summary{cursor:pointer;font:700 1.05rem var(--f-disp)}
+details .chips{margin-top:.5rem}
+.chip.n{background:var(--neutral);color:var(--ink);font-weight:500}
+.chip.e{background:var(--amber);color:var(--amber-ink);font-weight:500}
+
+/* pause */
+#pause{position:fixed;inset:0;z-index:40;background:rgba(243,246,252,.88);backdrop-filter:blur(6px);display:grid;place-items:center;padding:calc(1rem + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(1rem + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+#pause[hidden]{display:none}
+#pause .card{max-width:420px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(22,33,62,.12)}
+#pause h2{font-size:2rem}
+
+@media (max-width:520px){
+  .modes{grid-template-columns:1fr}
+  .rowbar{grid-template-columns:minmax(0,6.5rem) 1fr 2.6rem}
+  .brand span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="top" id="top"></header>
+  <main id="stage"></main>
+</div>
+<div id="pause" hidden></div>
+
+<script>
+(()=>{
+'use strict';
+
+/* ---------- data ---------- */
+const RAW={
+ etre:[['aller','allé','to go'],['venir','venu','to come'],['arriver','arrivé','to arrive'],['partir','parti','to leave'],['entrer','entré','to enter'],['sortir','sorti','to go out'],['monter','monté','to go up'],['descendre','descendu','to go down'],['naître','né','to be born'],['mourir','mort','to die'],['tomber','tombé','to fall'],['rester','resté','to stay'],['retourner','retourné','to return'],['rentrer','rentré','to come home'],['devenir','devenu','to become'],['revenir','revenu','to come back']],
+ pron:[['se réveiller','réveillé','to wake up'],['se lever','levé','to get up'],['se coucher','couché','to go to bed'],["s'amuser",'amusé','to have fun'],['se promener','promené','to go for a walk'],['se reposer','reposé','to rest']],
+ irr:[['avoir','eu','to have'],['être','été','to be'],['faire','fait','to do / make'],['dire','dit','to say'],['prendre','pris','to take'],['comprendre','compris','to understand'],['apprendre','appris','to learn'],['mettre','mis','to put'],['voir','vu','to see'],['lire','lu','to read'],['écrire','écrit','to write'],['boire','bu','to drink'],['pouvoir','pu','to be able to'],['vouloir','voulu','to want'],['devoir','dû','to have to'],['savoir','su','to know (a fact)'],['connaître','connu','to know (someone)'],['recevoir','reçu','to receive'],['croire','cru','to believe'],['vivre','vécu','to live'],['ouvrir','ouvert','to open'],['offrir','offert','to offer'],['découvrir','découvert','to discover'],['conduire','conduit','to drive'],['suivre','suivi','to follow'],['répondre','répondu','to answer'],['attendre','attendu','to wait'],['perdre','perdu','to lose'],['vendre','vendu','to sell'],['entendre','entendu','to hear'],['courir','couru','to run'],['rendre','rendu','to give back'],['défendre','défendu','to defend'],['dépendre','dépendu','to depend'],['prétendre','prétendu','to claim']],
+ reg:[['parler','parlé','to speak'],['travailler','travaillé','to work'],['étudier','étudié','to study'],['manger','mangé','to eat'],['regarder','regardé','to watch'],['écouter','écouté','to listen'],['acheter','acheté','to buy'],['demander','demandé','to ask'],['donner','donné','to give'],['trouver','trouvé','to find'],['penser','pensé','to think'],['aimer','aimé','to love / like'],['préparer','préparé','to prepare'],['visiter','visité','to visit'],['utiliser','utilisé','to use'],['habiter','habité','to live (somewhere)'],['expliquer','expliqué','to explain'],['changer','changé','to change'],['essayer','essayé','to try'],['décider','décidé','to decide'],['finir','fini','to finish'],['choisir','choisi','to choose'],['réussir','réussi','to succeed'],['remplir','rempli','to fill'],['grandir','grandi','to grow up'],['réfléchir','réfléchi','to think / reflect'],['punir','puni','to punish'],['obéir','obéi','to obey'],['dormir','dormi','to sleep'],['voyager','voyagé','to travel'],['jouer','joué','to play'],['rencontrer','rencontré','to meet'],['commencer','commencé','to start'],['passer','passé','to spend (time)'],['cuisiner','cuisiné','to cook']]
+};
+const mk=(a,aux,grp)=>a.map(([inf,pp,en])=>({inf,pp,en,aux,grp}));
+const VERBS=[...mk(RAW.etre,'etre','etre'),...mk(RAW.pron,'pron','pron'),...mk(RAW.irr,'avoir','irr'),...mk(RAW.reg,'avoir','reg')];
+const VMAP=Object.fromEntries(VERBS.map(v=>[v.inf,v]));
+const SUBJ=['je','tu','il','elle','nous','vous','ils','elles'];
+const AUX={
+ avoir:{je:"j'ai",tu:'tu as',il:'il a',elle:'elle a',nous:'nous avons',vous:'vous avez',ils:'ils ont',elles:'elles ont'},
+ etre:{je:'je suis',tu:'tu es',il:'il est',elle:'elle est',nous:'nous sommes',vous:'vous êtes',ils:'ils sont',elles:'elles sont'},
+ pron:{je:'je me suis',tu:"tu t'es",il:"il s'est",elle:"elle s'est",nous:'nous nous sommes',vous:'vous vous êtes',ils:'ils se sont',elles:'elles se sont'}
+};
+const GRPL={etre:'être verb',pron:'pronominal',irr:'irregular',reg:'regular'};
+
+const SENTS=[
+ {inf:'aller',m:[["Hier, je suis allé au supermarché.","Yesterday, I went to the supermarket."],["Ma sœur est allée à l'école à pied.","My sister walked to school."],["Nous ne sommes pas allés au cinéma samedi.","We did not go to the cinema on Saturday."]]},
+ {inf:'manger',m:[["Ce matin, j'ai mangé des œufs.","This morning, I ate eggs."],["Est-ce que tu as mangé au restaurant hier soir ?","Did you eat at the restaurant last night?"],["Nous n'avons pas mangé de viande.","We did not eat meat."]]},
+ {inf:'faire',m:[["J'ai fait du sport lundi.","I exercised on Monday."],["Qu'est-ce que vous avez fait le week-end dernier ?","What did you do last weekend?"],["Il n'a pas fait ses devoirs.","He did not do his homework."]]},
+ {inf:'prendre',m:[["J'ai pris le métro pour aller au travail.","I took the subway to go to work."],["Elle a pris un café avec une amie.","She had a coffee with a friend."],["Nous n'avons pas pris de photos.","We did not take any photos."]]},
+ {inf:'voir',m:[["Samedi, j'ai vu un bon film.","On Saturday, I saw a good movie."],["Tu as vu mes clés ?","Did you see my keys?"],["Ils n'ont pas vu le match.","They did not see the game."]]},
+ {inf:'venir',m:[["Mon ami est venu chez moi hier.","My friend came to my place yesterday."],["Elles sont venues en retard.","They came late."],["Je ne suis pas venu à la réunion.","I did not come to the meeting."]]},
+ {inf:'arriver',m:[["Le train est arrivé à huit heures.","The train arrived at eight o'clock."],["Je suis arrivé au bureau à neuf heures.","I arrived at the office at nine."],["Ils ne sont pas encore arrivés.","They have not arrived yet."]]},
+ {inf:'partir',m:[["Nous sommes partis tôt ce matin.","We left early this morning."],["Elle est partie en vacances la semaine dernière.","She went on vacation last week."],["Tu es parti avant la fin du film ?","Did you leave before the end of the movie?"]]},
+ {inf:'regarder',m:[["J'ai regardé une série hier soir.","I watched a series last night."],["Nous avons regardé le match ensemble.","We watched the game together."],["Tu n'as pas regardé les informations ?","Did you not watch the news?"]]},
+ {inf:'travailler',m:[["J'ai travaillé de neuf heures à dix-sept heures.","I worked from nine to five."],["Elle a travaillé dans un restaurant l'été dernier.","She worked in a restaurant last summer."],["Je n'ai pas travaillé samedi.","I did not work on Saturday."]]},
+ {inf:'acheter',m:[["J'ai acheté du pain à la boulangerie.","I bought bread at the bakery."],["Il a acheté une nouvelle voiture l'année dernière.","He bought a new car last year."],["Nous n'avons rien acheté.","We did not buy anything."]]},
+ {inf:'parler',m:[["J'ai parlé avec mon patron ce matin.","I spoke with my boss this morning."],["Vous avez parlé français pendant une heure.","You spoke French for an hour."],["Elle n'a pas parlé à ses voisins.","She did not speak to her neighbors."]]},
+ {inf:'écrire',m:[["J'ai écrit un e-mail à mon professeur.","I wrote an email to my teacher."],["Elle a écrit une lettre à sa grand-mère.","She wrote a letter to her grandmother."],["Tu n'as pas écrit ton nom ?","Did you not write your name?"]]},
+ {inf:'lire',m:[["J'ai lu un livre pendant le week-end.","I read a book over the weekend."],["Il a lu le journal ce matin.","He read the newspaper this morning."],["Nous n'avons pas lu le message.","We did not read the message."]]},
+ {inf:'rester',m:[["Je suis resté à la maison dimanche.","I stayed home on Sunday."],["Elle est restée trois jours à Paris.","She stayed three days in Paris."],["Ils ne sont pas restés longtemps.","They did not stay long."]]},
+ {inf:'rentrer',m:[["Je suis rentré à minuit.","I came home at midnight."],["Elle est rentrée tard hier soir.","She came home late last night."],["Nous sommes rentrés après le dîner.","We came home after dinner."]]},
+ {inf:'boire',m:[["J'ai bu un thé ce matin.","I drank a tea this morning."],["Tu as bu assez d'eau ?","Did you drink enough water?"],["Ils n'ont pas bu de café.","They did not drink any coffee."]]},
+ {inf:'visiter',m:[["L'été dernier, j'ai visité Québec.","Last summer, I visited Quebec City."],["Nous avons visité le musée samedi.","We visited the museum on Saturday."],["Elle n'a pas visité le château.","She did not visit the castle."]]},
+ {inf:'dire',m:[["Il a dit la vérité.","He told the truth."],["Qu'est-ce que tu as dit ?","What did you say?"],["Je n'ai rien dit.","I did not say anything."]]},
+ {inf:'tomber',m:[["Je suis tombé dans l'escalier.","I fell down the stairs."],["Elle est tombée de vélo.","She fell off her bike."],["Les enfants ne sont pas tombés.","The children did not fall."]]}
+];
+
+const TOPICS=[
+ {en:'What did you do yesterday?',fr:"Qu'est-ce que tu as fait hier ?",qs:[["À quelle heure est-ce que tu t'es levé ?","What time did you get up?"],["Qu'est-ce que tu as mangé ?","What did you eat?"],["Où est-ce que tu es allé ?","Where did you go?"],["Qui est-ce que tu as vu ?","Who did you see?"],["Qu'est-ce que tu as fait le soir ?","What did you do in the evening?"]]},
+ {en:'What did you do last weekend?',fr:"Qu'est-ce que tu as fait le week-end dernier ?",qs:[["Est-ce que tu es sorti ?","Did you go out?"],["Qu'est-ce que tu as regardé ou lu ?","What did you watch or read?"],["Qu'est-ce que tu as acheté ?","What did you buy?"],["Est-ce que tu as travaillé ?","Did you work?"],["Quel a été le meilleur moment ?","What was the best moment?"]]},
+ {en:'Describe your last vacation.',fr:"Décris tes dernières vacances.",qs:[["Où est-ce que tu es allé ?","Where did you go?"],["Comment est-ce que tu as voyagé ?","How did you travel?"],["Qu'est-ce que tu as visité ?","What did you visit?"],["Qu'est-ce que tu as mangé ou acheté ?","What did you eat or buy?"],["Quand est-ce que tu es rentré ?","When did you come home?"]]},
+ {en:'Talk about your previous job.',fr:"Parle de ton travail précédent.",qs:[["Où est-ce que tu as travaillé ?","Where did you work?"],["Combien de temps est-ce que tu as travaillé là-bas ?","How long did you work there?"],["Qu'est-ce que tu as appris ?","What did you learn?"],["Qui est-ce que tu as rencontré ?","Who did you meet?"],["Pourquoi est-ce que tu es parti ?","Why did you leave?"]]},
+ {en:'Tell me about your last birthday.',fr:"Raconte ton dernier anniversaire.",qs:[["Qu'est-ce que tu as fait pour ton anniversaire ?","What did you do for your birthday?"],["Qui est venu ?","Who came?"],["Qu'est-ce que tu as reçu ?","What did you receive?"],["Qu'est-ce que vous avez mangé ?","What did you eat?"],["À quelle heure est-ce que tu es rentré ?","What time did you get home?"]]},
+ {en:'What did you do this morning?',fr:"Qu'est-ce que tu as fait ce matin ?",qs:[["À quelle heure est-ce que tu t'es réveillé ?","What time did you wake up?"],["Qu'est-ce que tu as pris au petit-déjeuner ?","What did you have for breakfast?"],["Comment est-ce que tu es arrivé au travail ou à l'école ?","How did you get to work or school?"],["Qu'est-ce que tu as fait ensuite ?","What did you do next?"]]}
+];
+const LINKS=['hier','hier soir','ce matin','la semaine dernière','le week-end dernier','il y a deux jours','d\'abord','puis','ensuite','après','finalement'];
+const CHECKS=["I said at least six verbs in the passé composé","I used an être verb (aller, rentrer, arriver, partir...)","I used one negative (ne ... pas)","I linked ideas with hier, puis, ensuite or après"];
+
+const TRANS=[
+ ["J'ai regardé un film.","Je n'ai pas regardé de film.","Est-ce que tu as regardé un film ?","Quel film as-tu regardé ?"],
+ ["Tu as étudié.","Tu n'as pas étudié.","Est-ce que tu as étudié ?","Quand as-tu étudié ?"],
+ ["Nous avons mangé au restaurant.","Nous n'avons pas mangé au restaurant.","Est-ce que vous avez mangé au restaurant ?","Où avez-vous mangé ?"],
+ ["Elle est allée au marché.","Elle n'est pas allée au marché.","Est-ce qu'elle est allée au marché ?","Où est-elle allée ?"],
+ ["Il a pris le bus.","Il n'a pas pris le bus.","Est-ce qu'il a pris le bus ?","Quel bus a-t-il pris ?"],
+ ["Ils sont arrivés tôt.","Ils ne sont pas arrivés tôt.","Est-ce qu'ils sont arrivés tôt ?","Quand sont-ils arrivés ?"],
+ ["J'ai fait mes devoirs.","Je n'ai pas fait mes devoirs.","Est-ce que tu as fait tes devoirs ?","Qu'as-tu fait ?"],
+ ["Nous avons acheté du pain.","Nous n'avons pas acheté de pain.","Est-ce que vous avez acheté du pain ?","Qu'avez-vous acheté ?"],
+ ["Elle a lu un livre.","Elle n'a pas lu de livre.","Est-ce qu'elle a lu un livre ?","Quel livre a-t-elle lu ?"],
+ ["Je suis rentré à minuit.","Je ne suis pas rentré à minuit.","Est-ce que tu es rentré à minuit ?","À quelle heure es-tu rentré ?"],
+ ["Vous avez écouté la radio.","Vous n'avez pas écouté la radio.","Est-ce que vous avez écouté la radio ?","Qu'avez-vous écouté ?"],
+ ["Tu as vu Marie.","Tu n'as pas vu Marie.","Est-ce que tu as vu Marie ?","Qui as-tu vu ?"]
+];
+
+const FIX=[
+ ["Hier, j'ai allé au cinéma.",["Hier, je suis allé au cinéma.","Hier, je suis allée au cinéma."],"Aller takes être: je suis allé(e)."],
+ ["Elle a arrivé à huit heures.",["Elle est arrivée à huit heures."],"Arriver takes être, and the participle agrees with elle: arrivée."],
+ ["Nous avons prendu le train.",["Nous avons pris le train."],"Prendre is irregular. The participle is pris."],
+ ["Il a fait pas ses devoirs.",["Il n'a pas fait ses devoirs."],"Ne ... pas wraps the auxiliary: n'a pas fait."],
+ ["J'ai voir un film hier.",["J'ai vu un film hier."],"After avoir you need the participle (vu), not the infinitive."],
+ ["Ils ont partis hier.",["Ils sont partis hier."],"Partir takes être."],
+ ["Elles sont allé au parc.",["Elles sont allées au parc."],"With être, the participle agrees with the subject: elles, so allées."],
+ ["Nous avons faisé un gâteau.",["Nous avons fait un gâteau."],"Faire is irregular. The participle is fait."],
+ ["Je n'ai pas mangé du pain.",["Je n'ai pas mangé de pain."],"After a negative, du, des and un become de."],
+ ["J'ai tombé dans la rue.",["Je suis tombé dans la rue.","Je suis tombée dans la rue."],"Tomber takes être."],
+ ["Marie est restée à la maison.",["Marie est restée à la maison."],"Already correct. Rester takes être and the participle agrees with Marie."],
+ ["Tu es mangé ce matin ?",["Tu as mangé ce matin ?"],"Manger takes avoir."],
+ ["Il a écrit un e-mail hier.",["Il a écrit un e-mail hier.","Il a écrit un email hier."],"Already correct. Écrire takes avoir and the participle is écrit."],
+ ["Nous sommes rentrés à minuit.",["Nous sommes rentrés à minuit.","Nous sommes rentrées à minuit."],"Already correct. Rentrer takes être."],
+ ["Elle a né en 1995.",["Elle est née en 1995."],"Naître takes être: elle est née."],
+ ["J'ai pu pas venir hier.",["Je n'ai pas pu venir hier."],"Put ne ... pas around the auxiliary: je n'ai pas pu."]
+];
+
+const STEPS=[
+ {k:'say',t:'Say it aloud',d:'Flash verbs. Say the passé composé, then check.',m:[4,5]},
+ {k:'aux',t:'Avoir or être?',d:'Pick the auxiliary fast.',m:[2,3]},
+ {k:'type',t:'Type it',d:'Full conjugation with a subject.',m:[4,5]},
+ {k:'sent',t:'Three sentences',d:'One verb, three different sentences.',m:[4,6]},
+ {k:'speak',t:'Speak freely',d:'Talk without reading, then self-check.',m:[3,6]},
+ {k:'trans',t:'Transform',d:'Negative, yes/no question, question word.',m:[4,5]},
+ {k:'fix',t:'Spot the mistake',d:'Correct typical errors.',m:[3,4]}
+];
+const TIPS=["Do it at the same time every day. A fixed slot beats motivation.","If a verb feels slow, say its participle three times before moving on.","Être verbs: picture a round trip. Going out, coming back, rising, falling, being born, dying.","Speak at normal speed, even with mistakes. Fluency comes before polish.","Use hier, puis and ensuite. They make your stories sound connected."];
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sample=(a,n)=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r.slice(0,n)};
+const rsubj=()=>SUBJ[Math.floor(Math.random()*SUBJ.length)];
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const dkey=d=>d.toLocaleDateString('en-CA');
+const nz=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[^\p{L}\p{N}' -]/gu,'').replace(/\s+/g,' ').trim();
+const strip=s=>s.normalize('NFD').replace(/\p{M}/gu,'');
+function judge(input,list){const i=nz(input);if(!i)return 'empty';if(list.some(x=>nz(x)===i))return 'ok';const a=strip(i);if(list.some(x=>strip(nz(x))===a))return 'accent';return 'no'}
+function forms(v,s){
+  const a=AUX[v.aux][s];
+  if(v.aux==='avoir')return{show:a+' '+v.pp,ok:[a+' '+v.pp]};
+  const sfx={je:['','e'],tu:['','e'],il:[''],elle:['e'],nous:['s','es'],vous:['s','es','','e'],ils:['s'],elles:['es']}[s];
+  const sh={je:'(e)',tu:'(e)',il:'',elle:'e',nous:'(e)s',vous:'(e)(s)',ils:'s',elles:'es'}[s];
+  return{show:a+' '+v.pp+sh,ok:sfx.map(x=>a+' '+v.pp+x)};
+}
+const tagHTML=v=>`<span class="tag ${v.aux==='avoir'?'tag-avoir':'tag-etre'}">${v.aux==='avoir'?'avoir':v.aux==='pron'?'être · pronominal':'être'}</span>${v.grp==='etre'||v.grp==='pron'?'':`<span class="tag">${GRPL[v.grp]}</span>`}`;
+const hear=t=>`<button class="icon" data-act="hear" data-say="${esc(t)}" aria-label="Hear it"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>`;
+const btn=(act,label,cls='',extra='')=>`<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
+const actions=h=>`<div class="actions">${h}</div>`;
+function ruleFor(v){if(v.inf==='être')return "Être itself takes avoir: j'ai été.";if(v.aux==='avoir')return 'Most verbs take avoir.';if(v.aux==='pron')return 'Pronominal verbs always take être.';return 'Movement and change-of-state verbs take être.'}
+function speakText(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\(e\)/g,'').replace(/\(s\)/g,''));u.lang='fr-FR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function beep(){try{const C=new(window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.frequency.value=660;g.gain.value=.08;o.connect(g);g.connect(C.destination);o.start();setTimeout(()=>{o.stop();C.close()},400)}catch(e){}}
+if(!('speechSynthesis' in window))document.documentElement.classList.add('nosay');
+
+/* ---------- state ---------- */
+const KEY='pc-workout-v1';
+let hist={days:[],sessions:0,minutes:0,weak:{},log:[]},S=null,view='home',homeMode='standard',confirmDiscard=false;
+try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){hist=Object.assign(hist,raw.hist||{});S=raw.S||null}}catch(e){}
+if(S&&S.status==='done')S=null;
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({hist,S}))}catch(e){}}
+let pt=null;const persistSoon=()=>{clearTimeout(pt);pt=setTimeout(persist,400)};
+const mi=()=>S&&S.mode==='full'?1:0;
+const count=k=>S.plan[k].length;
+function streakN(){const set=new Set(hist.days);const d=new Date();if(!set.has(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(set.has(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+function pickVerbs(n,{minEtre=0}={}){
+  const out=[],has=v=>out.includes(v),ec=()=>out.filter(v=>v.aux!=='avoir').length;
+  Object.keys(hist.weak).sort((a,b)=>hist.weak[b]-hist.weak[a]).slice(0,Math.ceil(n*.4)).forEach(k=>{if(VMAP[k])out.push(VMAP[k])});
+  sample(VERBS.filter(v=>v.aux!=='avoir'),VERBS.length).forEach(v=>{if(ec()<minEtre&&out.length<n&&!has(v))out.push(v)});
+  sample(VERBS,VERBS.length).forEach(v=>{if(out.length<n&&!has(v))out.push(v)});
+  return sample(out,out.length);
+}
+function build(mode){
+  const full=mode==='full';
+  const N=full?{say:14,aux:10,type:12,sent:3,speak:2,trans:4,fix:8}:{say:10,aux:8,type:8,sent:2,speak:1,trans:3,fix:6};
+  const idx=a=>a.map((_,i)=>i);
+  S={mode,status:'running',step:0,phase:'item',i:0,sub:{},res:{},missed:[],elapsed:0,
+    plan:{
+      say:pickVerbs(N.say,{minEtre:3}).map(v=>({v:v.inf,s:rsubj()})),
+      aux:pickVerbs(N.aux,{minEtre:Math.floor(N.aux*.4)}).map(v=>v.inf),
+      type:pickVerbs(N.type,{minEtre:Math.floor(N.type*.4)}).map(v=>({v:v.inf,s:rsubj()})),
+      sent:sample(idx(SENTS),N.sent),
+      speak:full?sample(idx(TOPICS),2):sample([0,1,2,3],1),
+      trans:sample(idx(TRANS),N.trans),
+      fix:sample(idx(FIX),N.fix)
+    }};
+  view='session';persist();render();
+}
+function mark(vinf,ok){
+  if(!vinf)return;
+  if(ok){if(hist.weak[vinf]){hist.weak[vinf]--;if(hist.weak[vinf]<=0)delete hist.weak[vinf]}}
+  else{hist.weak[vinf]=(hist.weak[vinf]||0)+1;if(!S.missed.includes(vinf))S.missed.push(vinf)}
+}
+function score(k,ok){const r=S.res[k]||(S.res[k]={ok:0,total:0});r.total++;if(ok)r.ok++}
+function nextItem(){S.i++;S.sub={};if(S.i>=count(STEPS[S.step].k))S.phase='summary';persist();render();window.scrollTo(0,0)}
+function nextStep(){
+  S.step++;S.i=0;S.sub={};S.phase='item';
+  if(S.step>=STEPS.length){finish();return}
+  persist();render();window.scrollTo(0,0);
+}
+function finish(){
+  const today=dkey(new Date());
+  if(!hist.days.includes(today))hist.days.push(today);
+  hist.days=hist.days.slice(-400);
+  hist.sessions++;hist.minutes+=Math.max(1,Math.round(S.elapsed/60));
+  let ok=0,t=0;Object.values(S.res).forEach(r=>{ok+=r.ok;t+=r.total});
+  hist.log.push({d:today,min:Math.round(S.elapsed/60),pct:t?Math.round(ok/t*100):0});hist.log=hist.log.slice(-30);
+  S.status='done';view='done';persist();render();window.scrollTo(0,0);
+}
+
+/* ---------- rendering ---------- */
+const top=$('#top'),stage=$('#stage'),pauseEl=$('#pause');
+
+function renderTop(){
+  if(view!=='session'||!S){top.innerHTML=`<div class="bar"><div class="brand"><i></i>Passé composé<span>· daily practice</span></div></div>`;return}
+  const segs=STEPS.map((st,j)=>{let p=0;if(j<S.step)p=100;else if(j===S.step)p=Math.round(((S.i+(S.phase==='summary'?count(st.k)-S.i:0))/count(st.k))*100);return `<i style="--p:${p}%"></i>`}).join('');
+  top.innerHTML=`<div class="bar"><button class="icon-btn" data-act="exit" aria-label="Save and exit">&times;</button><div class="seg" role="img" aria-label="Step ${Math.min(S.step+1,7)} of 7">${segs}</div><div class="clock" id="clock">${fmt(S.elapsed)}</div><button class="btn small ghost" data-act="pause">Pause</button></div>`;
+}
+
+function render(){
+  renderTop();
+  if(view==='home')stage.innerHTML=homeHTML();
+  else if(view==='done')stage.innerHTML=doneHTML();
+  else stage.innerHTML=sessionHTML();
+  const paused=view==='session'&&S&&S.status==='paused';
+  pauseEl.hidden=!paused;
+  if(paused)pauseEl.innerHTML=pauseHTML();
+  stage.setAttribute('aria-hidden',paused?'true':'false');
+  if(view==='session'&&!paused){const f=stage.querySelector('[data-autofocus]:not([disabled])');if(f)try{f.focus({preventScroll:true})}catch(e){}}
+}
+
+function homeHTML(){
+  const planMin=STEPS.reduce((a,s)=>a+s.m[homeMode==='full'?1:0],0);
+  const resume=S&&S.status!=='done'?`<section class="card"><div class="eyebrow"><span>Unfinished session</span><span>${fmt(S.elapsed)} elapsed</span></div><h2>Step ${S.step+1} of 7: ${esc(STEPS[Math.min(S.step,6)].t)}</h2><p class="muted" style="margin-top:.4rem">Your place is saved. Pick up exactly where you stopped.</p>${actions(btn('resume','Resume','','data-primary')+(confirmDiscard?btn('discard','Yes, discard it','ghost'):btn('askdiscard','Discard','ghost')))}</section>`:'';
+  const bank=(g,label,cls)=>`<div class="label">${label}</div><div class="chips">${VERBS.filter(v=>v.grp===g).map(v=>`<span class="chip ${cls}">${esc(v.inf)} · ${esc(v.pp)}</span>`).join('')}</div>`;
+  return `<section class="hero"><h1>Today's workout</h1><p>Seven short rounds. Say everything out loud and use typing only to check yourself.</p>
+  <div class="stats"><div><b>${streakN()}</b>day streak</div><div><b>${hist.sessions}</b>sessions</div><div><b>${hist.minutes}</b>minutes</div></div></section>
+  ${resume}
+  <section class="card"><div class="label" style="margin-top:0">Length</div>
+   <div class="modes"><button class="mode" data-act="mode" data-m="standard" aria-pressed="${homeMode==='standard'}"><b>Standard</b><span>About ${STEPS.reduce((a,s)=>a+s.m[0],0)} minutes</span></button><button class="mode" data-act="mode" data-m="full" aria-pressed="${homeMode==='full'}"><b>Full</b><span>About ${STEPS.reduce((a,s)=>a+s.m[1],0)} minutes, two speaking rounds</span></button></div>
+   <div class="label">What you'll do</div>
+   <ol class="steplist">${STEPS.map(s=>`<li><div><b>${s.t}</b><small>${s.d}</small></div><em>${s.m[homeMode==='full'?1:0]} min</em></li>`).join('')}</ol>
+   ${actions(btn('start',S&&S.status!=='done'?'Start a new session':`Start workout · ${planMin} min`,S&&S.status!=='done'?'ghost':'', S&&S.status!=='done'?'':'data-primary'))}
+   <p class="muted" style="margin-top:1rem;font-size:.92rem">You can pause at any point. Verbs you miss come back more often next time. Progress is stored in this browser.</p></section>
+  <details class="card"><summary>Your verb list (${VERBS.length})</summary>${bank('etre','Être verbs','e')}${bank('pron','Pronominal (always être)','e')}${bank('irr','Irregular participles','n')}${bank('reg','Regular verbs','n')}</details>`;
+}
+
+function pauseHTML(){
+  const st=STEPS[Math.min(S.step,6)];
+  return `<div class="card" role="dialog" aria-label="Paused"><div class="eyebrow" style="justify-content:center">Paused</div><h2>Take your time.</h2><p class="muted" style="margin-top:.6rem">Step ${S.step+1}: ${esc(st.t)}<br>${fmt(S.elapsed)} of practice so far. The clock is stopped and your place is saved.</p>${actions(`<button class="btn" id="resumeBtn" data-act="unpause">Resume</button><button class="btn ghost" data-act="exit">Save and exit</button>`)}</div>`;
+}
+
+function sessionHTML(){
+  if(S.phase==='summary')return summaryHTML();
+  const st=STEPS[S.step],n=count(st.k);
+  const body=({say:sSay,aux:sAux,type:sType,sent:sSent,speak:sSpeak,trans:sTrans,fix:sFix})[st.k]();
+  return `<section class="card"><div class="eyebrow"><span>Step ${S.step+1} of 7 · ${st.t}</span><span>${S.i+1} / ${n}</span></div>${body}</section>`;
+}
+
+function sSay(){
+  const it=S.plan.say[S.i],v=VMAP[it.v],f=forms(v,it.s),r=S.sub.rev;
+  return `<p class="instr">Say the passé composé out loud first. Then check yourself.</p>
+  <div class="prompt"><span class="subj">${it.s}</span><span class="verb">${esc(v.inf)}</span></div><p class="en">${esc(v.en)}</p>
+  ${r?`<div class="answer ok-tone"><div class="ans-fr">${esc(f.show)}</div><div class="meta">${tagHTML(v)}${hear(f.show)}</div></div>`:''}
+  ${actions(r?btn('rate','Not yet','ghost','data-ok="0"')+btn('rate','Got it','good','data-ok="1" data-primary'):btn('reveal','Show answer','','data-primary'))}`;
+}
+function sAux(){
+  const v=VMAP[S.plan.aux[S.i]],p=S.sub.pick,right=v.aux==='avoir'?'avoir':'etre',f=forms(v,'je').show;
+  return `<p class="instr">Which auxiliary does this verb take in the passé composé?</p>
+  <div class="prompt"><span class="verb">${esc(v.inf)}</span></div><p class="en">${esc(v.en)}</p>
+  <div class="choices">${['avoir','etre'].map(c=>{let cls='choice';if(p){if(c===right)cls+=' right';else if(c===p)cls+=' wrong'}return `<button class="${cls}" data-act="pick" data-c="${c}" ${p?'disabled':''}>${c==='etre'?'être':'avoir'}</button>`}).join('')}</div>
+  ${p?`<div class="answer ${p===right?'ok-tone':'bad-tone'}"><strong>${p===right?'Correct.':'Not quite.'}</strong><span>${ruleFor(v)}</span><div class="ans-fr small">${esc(f)}</div>${hear(f)}</div>${actions(btn('next','Next','','data-primary'))}`:''}`;
+}
+function verdictHTML(c,f){
+  if(c==='ok')return `<div class="answer ok-tone"><strong>Correct.</strong><span class="ans-fr small">${esc(f)}</span>${hear(f)}</div>`;
+  if(c==='accent')return `<div class="answer ok-tone"><strong>Correct. Check the accents:</strong><span class="ans-fr small">${esc(f)}</span>${hear(f)}</div>`;
+  return `<div class="answer bad-tone"><strong>${c==='skip'?'Answer:':'Not quite. Answer:'}</strong><span class="ans-fr small">${esc(f)}</span>${hear(f)}</div>`;
+}
+function sType(){
+  const it=S.plan.type[S.i],v=VMAP[it.v],f=forms(v,it.s),c=S.sub.res;
+  return `<p class="instr">Type the full passé composé, auxiliary included.</p>
+  <div class="prompt"><span class="subj">${it.s}</span><span class="verb">${esc(v.inf)}</span></div><p class="en">${esc(v.en)}</p>
+  <div class="fieldrow"><input id="ans" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" data-bind="text" data-autofocus value="${esc(S.sub.text||'')}" ${c?'disabled':''}></div>
+  ${S.sub.empty&&!c?`<p class="warn">Type your answer first, or tap Show me.</p>`:''}
+  ${c?verdictHTML(c,f.show)+(f.ok.length>1?`<p class="muted" style="margin-top:.5rem;font-size:.92rem">With être, the participle agrees with the subject. Both forms count when the subject could be either gender.</p>`:''):''}
+  ${actions(c?btn('next','Next','','data-primary'):btn('check','Check','','data-primary')+btn('giveup','Show me','ghost'))}`;
+}
+function sSent(){
+  const it=SENTS[S.plan.sent[S.i]],v=VMAP[it.inf],r=S.sub.rev;
+  return `<p class="instr">Make three different sentences with this verb. Say them out loud.</p>
+  <div class="prompt"><span class="verb">${esc(v.inf)}</span></div>
+  <p class="en">${esc(v.en)} · participle: <strong>${esc(v.pp)}</strong></p><div class="meta" style="margin-top:.6rem">${tagHTML(v)}</div>
+  <div class="label">Your three sentences</div>
+  <ol class="tasks"><li>One about <strong>you</strong> (je ...)</li><li>One about <strong>someone else</strong> (il, elle, nous, ils ...)</li><li>One with a <strong>time word</strong> (hier, ce matin, la semaine dernière ...)</li></ol>
+  <textarea class="field" data-bind="text" aria-label="Optional: type your sentences" placeholder="Optional. Type them here if it helps you check.">${esc(S.sub.text||'')}</textarea>
+  ${r?`<div class="label">Examples</div><div class="models">${it.m.map(m=>`<div><div class="fr">${esc(m[0])}${hear(m[0])}</div><div class="tr">${esc(m[1])}</div></div>`).join('')}</div><p class="muted" style="margin-top:.8rem">Yours will differ. Compare the auxiliary and the participle, not every word.</p>`:''}
+  ${actions(r?btn('rate','Needs work','ghost','data-ok="0"')+btn('rate','Close enough','good','data-ok="1" data-primary'):btn('reveal','I said them. Show examples','','data-primary'))}`;
+}
+function sSpeak(){
+  const tp=TOPICS[S.plan.speak[S.i]],sb=S.sub,st=sb.stage||'prep',d=sb.secs||90;
+  const qs=`<ul class="qs">${tp.qs.map(q=>`<li>${esc(q[0])}${sb.en?`<span>${esc(q[1])}</span>`:''}</li>`).join('')}</ul>`;
+  if(st==='prep')return `<p class="instr">Talk about this topic. Do not read. If you get stuck, say another sentence.</p>
+   <h2 class="topic">${esc(tp.en)}</h2><p class="en">${esc(tp.fr)}</p>
+   <div class="label">Questions to answer along the way</div>${qs}
+   <button class="link" data-act="toggleEN">${sb.en?'Hide English':'Show English'}</button>
+   <div class="label">Time words to use</div><div class="chips">${LINKS.map(l=>`<span class="chip">${esc(l)}</span>`).join('')}</div>
+   <div class="label">Talking time</div><div class="pills">${[60,90,120].map(s=>`<button class="pill ${s===d?'on':''}" data-act="dur" data-s="${s}">${s===60?'1 min':s===90?'1.5 min':'2 min'}</button>`).join('')}</div>
+   ${actions(btn('startTalk','Start talking','','data-primary'))}`;
+  if(st==='talk'){
+    const tot=sb.secs||90,left=sb.left,C=2*Math.PI*54;
+    return `<h2 class="topic" style="text-align:center">${esc(tp.en)}</h2>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="ringfg" cx="60" cy="60" r="54" fill="none" stroke="var(--blue)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-left/tot)).toFixed(1)}"/></svg><b id="speakLeft">${fmt(left)}</b></div>
+    ${qs}${actions(btn('doneTalk','I&rsquo;m done','ghost','data-primary'))}`;
+  }
+  const chk=sb.chk||[];
+  return `<p class="instr">Be honest. Tick what you really did.</p><h2 class="topic">${esc(tp.en)}</h2>
+   <div class="label">Self-check</div>${CHECKS.map((c,i)=>`<label class="check"><input type="checkbox" data-bind="chk" data-i="${i}" ${chk[i]?'checked':''}><span>${esc(c)}</span></label>`).join('')}
+   ${actions(btn('again','Go again','ghost')+btn('speakNext','Next','','data-primary'))}`;
+}
+function sTrans(){
+  const t=TRANS[S.plan.trans[S.i]],r=S.sub.rev,v=S.sub.t||[];
+  const rows=[['Negative','Make it negative.',1],['Yes/no question','Start with est-ce que. Change je to tu.',2],['Question word','Use quel, où, quand, qui, qu\'... Inversion is fine.',3]];
+  return `<p class="instr">Turn the sentence into three new ones. Say them first, type if you like.</p>
+  <div class="sentence">${esc(t[0])}</div>
+  ${rows.map((x,i)=>`<div class="fieldrow"><label for="t${i}">${x[0]} <span class="muted" style="font-weight:400">· ${esc(x[1])}</span></label><input id="t${i}" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-bind="t" data-i="${i}" ${i===0&&!r?'data-autofocus':''} value="${esc(v[i]||'')}">${r?`<div class="model">${esc(t[x[2]])}${hear(t[x[2]])}</div>`:''}</div>`).join('')}
+  ${actions(r?btn('rate','I missed some','ghost','data-ok="0"')+btn('rate','I got all three','good','data-ok="1" data-primary'):btn('reveal','Show answers','','data-primary'))}`;
+}
+function sFix(){
+  const it=FIX[S.plan.fix[S.i]],c=S.sub.res;
+  return `<p class="instr">Fix the sentence. If it is already correct, retype it as it is.</p>
+  <div class="sentence">${esc(it[0])}</div>
+  <div class="fieldrow"><input id="ans" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Corrected sentence" data-bind="text" data-autofocus value="${esc(S.sub.text||'')}" ${c?'disabled':''}></div>
+  ${S.sub.empty&&!c?`<p class="warn">Type the corrected sentence first, or tap Show me.</p>`:''}
+  ${c?`<div class="answer ${c==='ok'||c==='accent'?'ok-tone':'bad-tone'}"><strong>${c==='ok'?'Correct.':c==='accent'?'Correct. Check the accents.':c==='skip'?'Answer:':'Not quite. Answer:'}</strong><span class="ans-fr small">${esc(it[1][0])}</span>${hear(it[1][0])}<span class="why">${esc(it[2])}</span></div>`:''}
+  ${actions(c?((c==='no'?btn('override','My answer was fine','ghost'):'')+btn('next','Next','','data-primary')):btn('check','Check','','data-primary')+btn('giveup','Show me','ghost'))}`;
+}
+function summaryHTML(){
+  const st=STEPS[S.step],r=S.res[st.k]||{ok:0,total:0},pct=r.total?r.ok/r.total:1,last=S.step===STEPS.length-1,nx=STEPS[S.step+1];
+  const msg=pct>=.9?'Strong round.':pct>=.7?'Solid. What you missed will show up sooner next time.':'This is where the learning happens. Missed verbs are saved for your next session.';
+  return `<section class="card center"><div class="eyebrow" style="justify-content:center">Step ${S.step+1} complete</div><h2>${st.t}</h2><div class="bigscore">${r.ok}<small>/${r.total}</small></div><p>${msg}</p>${nx?`<p class="muted" style="margin-top:.6rem">Next: ${nx.t}, about ${nx.m[mi()]} min</p>`:''}${actions(btn('nextstep',last?'Finish workout':'Continue','','data-primary'))}</section>`;
+}
+function doneHTML(){
+  let ok=0,t=0;Object.values(S.res).forEach(r=>{ok+=r.ok;t+=r.total});const pct=t?Math.round(ok/t*100):0;
+  const rows=STEPS.map(s=>{const r=S.res[s.k]||{ok:0,total:0},p=r.total?Math.round(r.ok/r.total*100):0;return `<div class="rowbar"><span>${s.t}</span><span class="track"><i style="width:${p}%"></i></span><span class="val">${r.ok}/${r.total}</span></div>`}).join('');
+  const missed=S.missed.length?`<div class="label">Coming back in your next session</div><div class="chips">${S.missed.map(m=>`<span class="chip e">${esc(m)} · ${esc(VMAP[m].pp)}</span>`).join('')}</div>`:`<p class="muted" style="margin-top:1rem">No verbs missed this time.</p>`;
+  return `<section class="card center"><div class="eyebrow" style="justify-content:center">Workout complete</div><h2>${fmt(S.elapsed)} of practice</h2><div class="bigscore">${pct}<small>%</small></div><p class="muted">${streakN()} day streak · ${hist.sessions} sessions in total</p></section>
+  <section class="card"><div class="label" style="margin-top:0">By round</div><div class="rows">${rows}</div>${missed}<div class="label">For tomorrow</div><p>${TIPS[hist.sessions%TIPS.length]}</p>${actions(btn('home','Back to start','','data-primary'))}</section>`;
+}
+
+/* ---------- actions ---------- */
+function act(a,d){
+  const k=S&&view==='session'?STEPS[Math.min(S.step,6)].k:null;
+  switch(a){
+    case 'mode':homeMode=d.m;render();break;
+    case 'start':confirmDiscard=false;build(homeMode);break;
+    case 'resume':S.status='running';view='session';confirmDiscard=false;persist();render();break;
+    case 'askdiscard':confirmDiscard=true;render();break;
+    case 'discard':S=null;confirmDiscard=false;persist();render();break;
+    case 'pause':S.status='paused';persist();render();break;
+    case 'unpause':S.status='running';persist();render();break;
+    case 'exit':if(S){S.status='paused'}view='home';persist();render();window.scrollTo(0,0);break;
+    case 'home':S=null;view='home';persist();render();window.scrollTo(0,0);break;
+    case 'hear':speakText(d.say);break;
+    case 'reveal':S.sub.rev=1;persist();render();break;
+    case 'rate':{
+      if(S.sub.done)break;S.sub.done=1;const ok=d.ok==='1';score(k,ok);
+      if(k==='say')mark(S.plan.say[S.i].v,ok);
+      if(k==='sent')mark(SENTS[S.plan.sent[S.i]].inf,ok);
+      nextItem();break;}
+    case 'pick':{
+      if(S.sub.pick)break;S.sub.pick=d.c;const v=VMAP[S.plan.aux[S.i]],right=v.aux==='avoir'?'avoir':'etre',ok=d.c===right;
+      score('aux',ok);mark(v.inf,ok);persist();render();break;}
+    case 'check':case 'giveup':{
+      if(S.sub.res)break;
+      const el=$('#ans'),val=(el?el.value:S.sub.text||'').trim();S.sub.text=val;
+      let res;
+      if(a==='giveup')res='skip';
+      else if(!val){S.sub.empty=1;render();break}
+      else if(k==='type'){const it=S.plan.type[S.i];res=judge(val,forms(VMAP[it.v],it.s).ok)}
+      else res=judge(val,FIX[S.plan.fix[S.i]][1]);
+      S.sub.res=res;
+      const ok=res==='ok'||res==='accent';score(k,ok);
+      if(k==='type')mark(S.plan.type[S.i].v,ok);
+      persist();render();break;}
+    case 'override':{
+      if(S.sub.res==='no'){S.sub.res='ok';const r=S.res.fix;if(r)r.ok++;persist();render()}break;}
+    case 'next':nextItem();break;
+    case 'nextstep':nextStep();break;
+    case 'toggleEN':S.sub.en=!S.sub.en;persist();render();break;
+    case 'dur':S.sub.secs=+d.s;persist();render();break;
+    case 'startTalk':S.sub.stage='talk';S.sub.left=S.sub.secs||90;persist();render();break;
+    case 'doneTalk':S.sub.stage='review';persist();render();break;
+    case 'again':S.sub={secs:S.sub.secs,stage:'prep'};persist();render();break;
+    case 'speakNext':{
+      const n=(S.sub.chk||[]).filter(Boolean).length;score('speak',n>=3);nextItem();break;}
+  }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset)});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!S||!t.dataset||!t.dataset.bind)return;
+  if(t.dataset.bind==='text'){S.sub.text=t.value;if(S.sub.empty){S.sub.empty=0;const w=stage.querySelector('.warn');if(w)w.remove()}}
+  else if(t.dataset.bind==='t'){(S.sub.t=S.sub.t||[])[+t.dataset.i]=t.value}
+  persistSoon();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!S||!t.dataset||t.dataset.bind!=='chk')return;
+  (S.sub.chk=S.sub.chk||[])[+t.dataset.i]=t.checked;persist();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey||view!=='session'||!S)return;
+  const t=e.target,tn=t.tagName;if(tn==='BUTTON'||tn==='A'||tn==='TEXTAREA'||tn==='SUMMARY')return;
+  const p=S.status==='paused'?$('#resumeBtn'):stage.querySelector('[data-primary]');
+  if(p){e.preventDefault();p.click()}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&view==='session'&&S&&S.status==='running'){S.status='paused';persist();render()}
+});
+window.addEventListener('pagehide',persist);
+
+/* ---------- clock ---------- */
+setInterval(()=>{
+  if(view!=='session'||!S||S.status!=='running')return;
+  S.elapsed++;const c=$('#clock');if(c)c.textContent=fmt(S.elapsed);
+  if(S.phase==='item'&&STEPS[S.step].k==='speak'&&S.sub.stage==='talk'){
+    S.sub.left--;
+    const tot=S.sub.secs||90,C=2*Math.PI*54,l=$('#speakLeft'),r=$('#ringfg');
+    if(l)l.textContent=fmt(Math.max(0,S.sub.left));if(r)r.setAttribute('stroke-dashoffset',(C*(1-Math.max(0,S.sub.left)/tot)).toFixed(1));
+    if(S.sub.left<=0){S.sub.stage='review';beep();persist();render();return}
+  }
+  if(S.elapsed%5===0)persist();
+},1000);
+
+render();
+})();
+</script>
+
+</body></html>
