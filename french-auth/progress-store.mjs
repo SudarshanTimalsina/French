@@ -23,7 +23,7 @@ export function parseBackup(input) {
 }
 export function makeProgressStore({storage,uid,remote,onState=()=>{}}) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('Unsupported account ID.');
-  let closed=false, timer, inFlight, retry=false, hydrated=false;
+  let closed=false, timer, inFlight, retry=false, hydrated=false, pulling=null;
   const seen=new Map(), prefix='french:account:v1:'+uid+':';
   const scope=key=>prefix+key;
   const load=key=>{
@@ -60,20 +60,38 @@ export function makeProgressStore({storage,uid,remote,onState=()=>{}}) {
     }
   };
   async function restore(signal) {
-    const data=await remote.read();
-    if(closed||signal?.aborted)return;
-    for(const key of PROGRESS_KEYS) {
-      const a=load(key), cloud=valid(data[key])?data[key]:null;
-      // A cleared record is represented in Firestore by the JSON literal 'null'.
-      const v=a.base===a.value?cloud:rebaseProgress(key,a.base,cloud,a.value);
-      if(v!==a.value||cloud!==a.base)save(key,{base:cloud,value:v});
+    const job=Symbol('progress pull');
+    const release=()=>{
+      if(pulling!==job)return;
+      pulling=null;
+      if(hydrated&&dirty().length)queue(200);
+    };
+    pulling=job;
+    clearTimeout(timer);
+    signal?.addEventListener('abort',release,{once:true});
+    try {
+      if(inFlight)await inFlight;
+      if(closed||signal?.aborted||pulling!==job)return false;
+      const data=await remote.read();
+      if(closed||signal?.aborted||pulling!==job)return false;
+      let changed=false;
+      for(const key of PROGRESS_KEYS) {
+        const a=load(key), cloud=valid(data[key])?data[key]:null;
+        // A cleared record is represented in Firestore by the JSON literal 'null'.
+        const v=a.base===a.value?cloud:rebaseProgress(key,a.base,cloud,a.value);
+        if(v!==a.value||cloud!==a.base)save(key,{base:cloud,value:v});
+        changed ||= v!==a.value;
+      }
+      hydrated=true;onState(dirty().length?'pending':'synced');
+      return changed;
+    } finally {
+      signal?.removeEventListener('abort',release);
+      release();
     }
-    hydrated=true;onState(dirty().length?'pending':'synced');
-    if(dirty().length)queue(200);
   }
   function offline() { if(closed)return;hydrated=true;onState('offline'); }
   async function flush() {
-    if(closed)return false;
+    if(closed||pulling)return false;
     if(inFlight){retry=true;return inFlight;}
     const keys=dirty();
     if(!keys.length)return true;

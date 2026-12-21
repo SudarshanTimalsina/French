@@ -78,3 +78,39 @@ test('a pending fetch cannot overwrite the visible offline cache after abort',as
     assert.deepEqual(JSON.parse(store.local.getItem(key)).drafts,{local:'don’t overwrite'});
   }finally{store.close();}
 });
+test('a reconnect pulls known progress from another device without any local edits',async()=>{
+  const service=remote(), a=makeProgressStore({storage:local(),uid:'one',remote:service});
+  let online=false, read=service.read, writes=0, update=service.update;
+  const status=[];
+  const b=makeProgressStore({storage:local(),uid:'one',remote:{
+    read:()=>online?read():Promise.reject(new Error('offline')),
+    update:(...args)=>{writes++;return update(...args);}
+  },onState:x=>status.push(x)});
+  try{
+    await a.restore();
+    a.local.setItem(key,json({a:{draft:'Saved on another device'}}));
+    assert.equal(await a.flush(),true);
+    await assert.rejects(b.restore(),/offline/);
+    b.offline();
+    assert.equal(b.local.getItem(key),null);
+    assert.equal(b.hasPending(),false);
+    online=true;
+    assert.equal(await b.restore(),true);
+    assert.equal(await b.flush(),true);
+    assert.equal(writes,0);
+    assert.equal(JSON.parse(b.local.getItem(key)).a.draft,'Saved on another device');
+    assert.deepEqual(status,['offline','synced']);
+  }finally{a.close();b.close();}
+});
+test('timed-out pulls release queued writes even if the old request never settles',async()=>{
+  const service=remote();service.read=()=>new Promise(()=>{});
+  const store=makeProgressStore({storage:local(),uid:'one',remote:service});
+  try{
+    const abort=new AbortController();
+    void store.restore(abort.signal);
+    abort.abort();store.offline();
+    store.local.setItem(key,json({a:{draft:'Keep this'}}));
+    assert.equal(await store.flush(),true);
+    assert.equal(JSON.parse(service.records[key]).a.draft,'Keep this');
+  }finally{store.close();}
+});

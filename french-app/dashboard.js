@@ -54,7 +54,8 @@
       show(mode,done+drafts,done?done+(done===1?" prompt practised":" prompts practised")+(drafts?" · "+drafts+(drafts===1?" draft":" drafts"):""):drafts===1?"draft in progress":"drafts in progress",done+drafts>0);
     }
     document.getElementById("progress-section").hidden=visible===0;
-    text("device-progress",dailyCount?dailyCount+" question"+(dailyCount===1?"":"s")+" answered today · on this device":"On this device");
+    const scope=window.frenchProgressStorage?"Your account":"On this device";
+    text("device-progress",dailyCount?dailyCount+" question"+(dailyCount===1?"":"s")+" answered today · "+scope.toLowerCase():scope);
   }
-  addEventListener("pageshow",update);addEventListener("storage",update);update();
+  addEventListener("pageshow",update);addEventListener("storage",update);addEventListener("french-progress-restored",update);update();
 })();

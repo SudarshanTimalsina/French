@@ -45,8 +45,17 @@ const sectionMessages={
   synced:'Progress synced',
   offline:'Cloud sync unavailable. New progress is saved in this browser and will retry when you reconnect.'
 };
-let current=null, unlocked=false, authSignOut=null, active=false, syncNote=null;
+let current=null, unlocked=false, authSignOut=null, active=false, syncNote=null, syncReload=null;
 function syncState(status){if(syncNote)syncNote.textContent=sectionMessages[status];}
+const isDashboard=()=>location.pathname===root.pathname || location.pathname.endsWith('/index.html');
+async function restoreWithTimeout(store){
+  const abort=new AbortController();
+  const deadline=setTimeout(()=>abort.abort(),8500);
+  try{
+    return await Promise.race([store.restore(abort.signal),
+      new Promise((_,reject)=>abort.signal.addEventListener('abort',()=>reject(new Error('Sync timed out')),{once:true}))]);
+  } finally {clearTimeout(deadline);}
+}
 async function exchangeScripts() {
   const scripts=[...document.querySelectorAll('script[type="application/x-french-lesson"]')];
   for(const old of scripts){
@@ -61,8 +70,7 @@ async function exchangeScripts() {
 }
 async function forceSync() { if(current) await current.flush(); }
 function renderAccount(user, store, synced) {
-  const isDashboard=location.pathname===root.pathname || location.pathname.endsWith('/index.html');
-  if(window.top!==window && !isDashboard)return;
+  if(window.top!==window && !isDashboard())return;
   const shell=document.createElement('details');shell.className='account-tools';
   const summary=document.createElement('summary');summary.textContent='Your account';
   shell.id='your-account';
@@ -78,7 +86,11 @@ function renderAccount(user, store, synced) {
     try{await authSignOut();}catch{signOut.disabled=false;syncNote.textContent='Couldn’t sign out. Try again.';}
   };
   actions.append(signOut);
-  if(isDashboard){
+  syncReload=document.createElement('button');
+  syncReload.type='button';syncReload.textContent='Reload to show synced progress';syncReload.hidden=true;
+  syncReload.onclick=()=>location.reload();
+  actions.append(syncReload);
+  if(isDashboard()){
     const heading=document.querySelector('h1');
     const name=(user.displayName||'').trim().split(/\s+/)[0].slice(0,48);
     if(heading && name)heading.textContent='Bonjour, '+name+' !';
@@ -119,7 +131,7 @@ function renderAccount(user, store, synced) {
   }
   shell.append(summary,syncNote,actions);
   const spot=document.querySelector('main');
-  if(isDashboard && spot?.firstElementChild)spot.firstElementChild.after(shell);
+  if(isDashboard() && spot?.firstElementChild)spot.firstElementChild.after(shell);
   else if(spot)spot.append(shell);
   else if(document.querySelector('.site-header'))document.querySelector('.site-header').after(shell);
 }
@@ -179,14 +191,26 @@ async function init(){
       const store=makeProgressStore({storage:window.localStorage,uid:user.uid,remote,onState:syncState});
       store.uid=user.uid;
       current=store;
-      let synced=true;
-      const abort = new AbortController();
-      const deadline=setTimeout(()=>abort.abort(),8500);
-      try{
-        await Promise.race([store.restore(abort.signal),
-          new Promise((_,reject)=>abort.signal.addEventListener('abort',()=>reject(new Error('Sync timed out')),{once:true}))]);
-      }catch{synced=false;store.offline();}
-      finally{clearTimeout(deadline);}
+      let synced=true, reconnecting=false;
+      try{await restoreWithTimeout(store);}
+      catch{synced=false;store.offline();}
+      async function reconnect(){
+        if(current!==store||reconnecting)return;
+        if(synced){await forceSync();return;}
+        reconnecting=true;
+        try{
+          const changed=await restoreWithTimeout(store);
+          if(current!==store)return;
+          synced=true;
+          if(changed){
+            // Refresh the dashboard counters without interrupting open lessons or timers.
+            if(isDashboard())dispatchEvent(new Event('french-progress-restored'));
+            else if(syncReload)syncReload.hidden=false;
+          }
+          await forceSync();
+        }catch{store.offline();}
+        finally{reconnecting=false;}
+      }
       if(current!==store)return;
       window.frenchProgressStorage=store.local;
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
@@ -195,9 +219,10 @@ async function init(){
       renderAccount(user,store,synced);
       document.documentElement.setAttribute('data-account-ready','');
       unlocked=true;
-      addEventListener('online',forceSync);
+      addEventListener('online',reconnect);
       addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void forceSync();});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void forceSync();
+        else if(!synced && navigator.onLine)void reconnect();});
       // Saving uses transactions on demand; no listener is left running on every page.
       if(store.hasPending())void forceSync();
     }catch{
