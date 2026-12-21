@@ -27,8 +27,11 @@
     }
     const tcfDays=Object.values(read("french-tcf-prep-v1").opened||{}).filter(Array.isArray);
     const studyDays=tcfDays.filter(list=>new Set(list.filter(i=>[0,1,2].includes(Number(i))).map(Number)).size===3).length;
+    const latestTcf=Object.values(read("french-tcf-study-v2").days||{});
+    const newTasks=latestTcf.reduce((n,d)=>n+Object.values(d?.tasks||{}).filter(x=>x===true).length,0);
     const tcfTasks=tcfDays.reduce((n,list)=>n+list.length,0);
-    show("tcf-course",studyDays||tcfTasks,studyDays?"study days opened":tcfTasks===1?"task opened":"tasks opened",tcfTasks>0);
+    if(newTasks)show("tcf-course",newTasks,newTasks===1?"task completed":"tasks completed",true);
+    else show("tcf-course",studyDays||tcfTasks,studyDays?"study days opened":tcfTasks===1?"task opened":"tasks opened",tcfTasks>0);
     const course=window.LearnProgress.read(),completed=window.LearnProgress.count(course);
     const doneTasks=Object.values(course.days).reduce((n,x)=>n+(Array.isArray(x?.done)?x.done.length:0),0);
     const openedResources=Object.values(course.days).reduce((n,x)=>n+Object.values(x?.opened||{}).reduce((j,l)=>j+(Array.isArray(l)?l.length:0),0),0);

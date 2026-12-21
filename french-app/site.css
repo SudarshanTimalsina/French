@@ -137,3 +137,13 @@ body.grammar-child[data-page="daily"] .tabs {position:static;margin-top:0;backgr
 body.grammar-child[data-page="daily"] #guided-review summary {cursor:pointer;font-weight:700}
 body.grammar-child[data-page="daily"] #guided-review[open] summary {margin-bottom:12px}
 body.grammar-child[data-page="daily"] #guided-review > .box {margin-bottom:10px}
+
+#course-day .course-task h4{margin:12px 0 3px}
+#course-day .course-task ul{margin:6px 0;padding-left:22px}
+#course-day .course-task details{margin:10px 0}
+#course-day .course-task summary{cursor:pointer;font-weight:700}
+#course-day .course-task p{margin-top:5px}
+#course-day .course-task .site-actions{margin-top:8px}
+.course-picker{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.course-picker label{display:grid;gap:5px;min-width:min(160px,100%);font-weight:700}
+.course-picker select{font:inherit;color:var(--site-ink);background:var(--site-paper);border:1px solid var(--site-line);border-radius:9px;min-height:44px;padding:6px 10px}

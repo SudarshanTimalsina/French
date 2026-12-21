@@ -700,6 +700,21 @@ function xResult(){
   return root;
 }
 
+const studyQuery=new URLSearchParams(location.search);
+const planNumber=/^(?:[1-9]|[1-3][0-9]|40)$/.test(studyQuery.get("test")||"")?Number(studyQuery.get("test")):null;
+const planDay=/^cycle[123]-(?:[1-9]|[12][0-9]|30)$/.test(studyQuery.get("return")||"")?studyQuery.get("return"):null;
+const planUrl=planDay?"tcf.html#"+planDay:"tcf.html";
+function vStudyTest(){
+  const root=el("section");
+  const ids=TESTS[planNumber];
+  root.append(el("p",{},el("a",{href:planUrl},"← Back to Practice for TCF")),el("h2",{},"TCF Listening · Test "+planNumber));
+  if(!ids||ids.length!==39){root.append(el("p",{},"This numbered test is not available in the bank."));return root}
+  root.append(el("p",{class:"lead"},ids.length+" questions"));
+  root.append(el("p",{class:"lead"},"This preview does not include the audio or some of the question pictures. You can review the text and available transcripts, but this is not a scored listening exam."),
+    el("button",{class:"btn pri",onclick:()=>start({kind:"study",title:testLabel(planNumber)+" · transcript review",test:planNumber,ids,pos:false,study:true,feedback:false})},"Review questions and transcripts"));
+  return root;
+}
+
 /* ---------- shell ---------- */
 function render(){
   const inExam=!!E&&!S&&E.screen!=="result"&&view==="exam";
@@ -709,7 +724,7 @@ function render(){
   if(!S&&!(E&&view==="exam"&&E.screen==="q"))auUI=null;
   const app=$("#app");app.replaceChildren();
   if(!Q.length)return;
-  app.append(S?vSession():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():vUnique());
+  app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():vUnique());
 }
 async function exportP(e){const b=e.currentTarget;try{await navigator.clipboard.writeText(JSON.stringify(P));b.textContent="Copied"}catch(x){b.textContent="Copy failed"}setTimeout(()=>b.textContent="Copy backup",1500)}
 function importP(e){
@@ -732,7 +747,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key===" "){e.preventDefault();AU.paused?AU.play().catch(()=>{}):AU.pause()}
 });
 (async function boot(){
-  const h=location.hash.slice(1);if(["home","tests","levels","unique","exam"].includes(h))view=h;
+  const h=location.hash.slice(1);if(["home","tests","levels","unique","exam"].includes(h))view=h;else if(planNumber)view="study-test";
   const l=lsLoad();if(l)P=l;
   try{const r=parseFloat(localStorage.getItem(LSR));if(r)setRS(r);AP=localStorage.getItem(LSA)!=="0"}catch(e){}
   try{Q=await (await fetch("lisdata.json")).json()}catch(e){$("#app").textContent="Could not load the questions. Reload the page.";return}
