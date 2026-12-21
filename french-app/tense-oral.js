@@ -49,7 +49,7 @@
   function clockLeft(c){return c.end===null?c.left:Math.max(0,c.end-Date.now())}
   function stopTicker(){clearInterval(tickId);tickId=null}
   function pauseClock(c){if(c&&c.end!==null){c.left=clockLeft(c);c.end=null}}
-  
+
   function play(text,status){
     if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){status.textContent="French audio is unavailable in this browser.";return;}
     const voice=speechSynthesis.getVoices().find(v=>/^fr(?:-|_)/i.test(v.lang));

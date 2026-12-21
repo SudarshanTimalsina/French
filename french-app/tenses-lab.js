@@ -281,6 +281,10 @@
     render();
   }
   for(const b of tabs.querySelectorAll("button[data-mode]"))b.addEventListener("click",()=>changeMode(b.dataset.mode));
+  addEventListener("hashchange",()=>{
+    const next=location.hash==="#speak"?"speak":location.hash==="#drills"?"drills":null;
+    if(next&&mode!==next)changeMode(next);
+  });
   addEventListener("tense-oral-progress",paintSummary);
   addEventListener("storage",paintSummary);
   addEventListener("pagehide",()=>{stopTimer();window.TenseOral.leave();});
