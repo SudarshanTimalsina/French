@@ -1,13 +1,12 @@
 <!doctype html><html lang="fr" data-theme="light"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="stylesheet" href="site.css">
-</head><body class="french-site" data-page="daily">
-<header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
+</head><body class="french-site grammar-child" data-page="daily">
 <title>Conjugaison Éclair</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: sticky tab bar over one working column. "Aujourd'hui" is the home screen (stage, today's plan, one start button); the drill card with its draining timer bar is the single loud element. */
+/* Compact tabs for the speaking exercises. */
 :root{
   --bg:#F3F5F9; --surface:#FFFFFF; --surface2:#E9EDF6; --fg:#121A2B; --muted:#5A667D; --line:#D9DFEA;
   --accent:#2340C8; --accent-fg:#FFFFFF;
@@ -200,60 +199,11 @@ body.muted .hear{display:none}
 .box[hidden],.stack[hidden],.card[hidden]{display:none}
 </style>
 
-<div class="wrap">
-  <header>
-    <h1>Conjugaison Éclair</h1>
-    <p class="lede">Connaître la règle ne suffit pas à parler vite. Ici, tu travailles la vitesse à laquelle tu retrouves la bonne forme, avec les verbes les plus utiles en premier.</p>
-  </header>
+<div class="wrap" data-grammar-content>
   <nav class="tabs" aria-label="Sections">
-    <a href="#aujourdhui">Aujourd'hui</a><a href="#tableau">Tableau</a><a href="#traduction">Traduction</a><a href="#eclair">Entraîner</a><a href="#recit">Récit</a>
+    <a href="#recit">Récit</a><a href="#eclair">Entraîner</a><a href="#tableau">Tableau</a><a href="#traduction">Traduction</a>
     <button class="btn small mute" id="muteBtn" type="button" aria-pressed="false">Son activé</button>
   </nav>
-
-  <!-- AUJOURD'HUI -->
-  <section class="panel" id="aujourdhui">
-    <div class="box">
-      <div class="stagehead">
-        <div>
-          <div class="lbl" id="stNum">Étape 1 sur 9</div>
-          <div class="big" id="stDesc">Verbes 1 à 10</div>
-        </div>
-        <div class="row">
-          <button class="btn small" id="stPrev" type="button">Étape précédente</button>
-          <button class="btn small" id="stNext" type="button">Étape suivante</button>
-        </div>
-      </div>
-      <div class="prog" aria-hidden="true"><i id="stBar"></i></div>
-      <p class="gloss" id="stTxt"></p>
-    </div>
-
-    <div class="box">
-      <h2>Ta séance du jour</h2>
-      <div class="todo">
-        <div class="stat"><b id="tDue">0</b><span>À réviser</span></div>
-        <div class="stat"><b id="tNew">0</b><span>Nouvelles cartes</span></div>
-        <div class="stat"><b id="tQ">0</b><span>Questions</span></div>
-      </div>
-      <ol class="steps">
-        <li><b>Répétition espacée.</b> Les cartes à réviser passent en premier, puis les nouvelles, mélangées. Une carte est un verbe dans un temps, avec les six pronoms.
-          <div class="act"><button class="btn primary" id="startBtn" type="button">Commencer la séance</button><span class="gloss" id="startMsg"></span></div></li>
-        <li><b>Lire à voix haute.</b> Ouvre le Tableau sur le verbe qui te pose le plus de problèmes, cache les formes et dis chaque ligne.
-          <div class="act"><button class="btn" id="tabBtn" type="button">Ouvrir le Tableau</button></div></li>
-        <li><b>Parler 90 secondes.</b> Enregistre-toi sur ce sujet, puis réécoute et note où tu as hésité.
-          <div class="act"><span class="topic" id="topic"></span><button class="btn small" id="topicBtn" type="button">Autre sujet</button></div></li>
-      </ol>
-    </div>
-
-    <div class="settings">
-      <h2>Réglages de la séance</h2>
-      <div class="row">
-        <div class="field"><label for="selSize">Questions par séance</label>
-          <select id="selSize"><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="60">60</option></select></div>
-        <div class="field"><label for="selNew">Nouvelles cartes par jour</label>
-          <select id="selNew"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option></select></div>
-      </div>
-    </div>
-  </section>
 
   <!-- TABLEAU -->
   <section class="panel" id="tableau" hidden>
@@ -305,6 +255,49 @@ body.muted .hear{display:none}
 
   <!-- ENTRAÎNER -->
   <section class="panel" id="eclair" hidden>
+    <details class="box" id="guided-review"><summary>Révision guidée et progression</summary>
+    <div class="box">
+      <div class="stagehead">
+        <div>
+          <div class="lbl" id="stNum">Étape 1 sur 9</div>
+          <div class="big" id="stDesc">Verbes 1 à 10</div>
+        </div>
+        <div class="row">
+          <button class="btn small" id="stPrev" type="button">Étape précédente</button>
+          <button class="btn small" id="stNext" type="button">Étape suivante</button>
+        </div>
+      </div>
+      <div class="prog" aria-hidden="true"><i id="stBar"></i></div>
+      <p class="gloss" id="stTxt"></p>
+    </div>
+
+    <div class="box">
+      <h2>Révision guidée</h2>
+      <div class="todo">
+        <div class="stat"><b id="tDue">0</b><span>À réviser</span></div>
+        <div class="stat"><b id="tNew">0</b><span>Nouvelles cartes</span></div>
+        <div class="stat"><b id="tQ">0</b><span>Questions</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>Répétition espacée.</b> Les cartes à réviser passent en premier, puis les nouvelles, mélangées. Une carte est un verbe dans un temps, avec les six pronoms.
+          <div class="act"><button class="btn primary" id="startBtn" type="button">Commencer la révision</button><span class="gloss" id="startMsg"></span></div></li>
+        <li><b>Lire à voix haute.</b> Ouvre le Tableau sur le verbe qui te pose le plus de problèmes, cache les formes et dis chaque ligne.
+          <div class="act"><button class="btn" id="tabBtn" type="button">Ouvrir le Tableau</button></div></li>
+        <li><b>Parler 90 secondes.</b> Enregistre-toi sur ce sujet, puis réécoute et note où tu as hésité.
+          <div class="act"><span class="topic" id="topic"></span><button class="btn small" id="topicBtn" type="button">Autre sujet</button></div></li>
+      </ol>
+    </div>
+
+    <div class="settings">
+      <h2>Réglages de la séance</h2>
+      <div class="row">
+        <div class="field"><label for="selSize">Questions par séance</label>
+          <select id="selSize"><option value="20">20</option><option value="30">30</option><option value="40">40</option><option value="60">60</option></select></div>
+        <div class="field"><label for="selNew">Nouvelles cartes par jour</label>
+          <select id="selNew"><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option></select></div>
+      </div>
+    </div>
+    </details>
     <div class="sessbar" id="sessBar" hidden>
       <span id="sessInfo">Séance du jour</span>
       <button class="btn small" id="sessStop" type="button">Terminer la séance</button>
@@ -334,7 +327,7 @@ body.muted .hear{display:none}
       <div class="todo" id="sumStats"></div>
       <p id="sumMsg"></p>
       <div class="row">
-        <button class="btn primary" id="sumHome" type="button">Retour à Aujourd'hui</button>
+        <button class="btn primary" id="sumHome" type="button">Ouvrir la révision guidée</button>
         <button class="btn" id="sumFree" type="button">Continuer en entraînement libre</button>
       </div>
     </div>
@@ -713,7 +706,7 @@ function initTable(){
   buildTenseChips(); renderObjs(); renderTable();
 }
 
-/* ---------- Aujourd'hui ---------- */
+/* ---------- Révision guidée ---------- */
 var TOPICS={
   pres:'Présente-toi et décris ta routine.',
   pc:'Raconte ce que tu as fait hier.',
@@ -747,7 +740,7 @@ function renderToday(){
   btn.disabled=bq.q.length===0;
   if(D.sess){btn.disabled=false; btn.textContent='Reprendre la séance'; msg.textContent='';}
   else{
-    btn.textContent='Commencer la séance';
+    btn.textContent='Commencer la révision';
     if(bq.q.length===0){
       var soon=null, now=Date.now();
       stageCards(si).forEach(function(k){var c=CARDS[k]; if(c&&c.d>now&&(soon===null||c.d<soon)) soon=c.d;});
@@ -757,9 +750,10 @@ function renderToday(){
   if(!D.topic) pickTopic(); else $('#topic').textContent=D.topic;
 }
 function startSession(){
-  if(D.sess){location.hash='#eclair'; route(); return;}
+  if(D.sess){$('#guided-review').open=false; location.hash='#eclair'; route(); return;}
   var bq=buildQueue(CARDS,D.stage,D.size,newAllowed(),Date.now(),Math.random);
   if(!bq.q.length) return;
+  $('#guided-review').open=false;
   addNewToday(bq.newN);
   D.sess={q:bq.q,sid:Date.now(),res:{n:0,c:0,ms:0,fast:0},total:bq.q.length,start:Date.now()};
   D.cur=null; D.answered=true; D.sum=false; D.weak=false;
@@ -782,7 +776,7 @@ function endSession(){
   var m=[];
   if(unlocked) m.push('Nouvelle étape débloquée : étape '+(D.stage+1)+' sur '+STAGES.length+'.');
   if(soon) m.push('Prochaine révision '+fmtWhen(soon-now)+'.');
-  m.push('Passe maintenant à la lecture à voix haute et aux 90 secondes de parole dans Aujourd\'hui.');
+  m.push('Pour lire à voix haute, ouvre Tableau. Pour parler plus longtemps, essaie Récit.');
   $('#sumMsg').textContent=m.join(' ');
   route();
 }
@@ -803,6 +797,7 @@ function freePool(){
 }
 function updateView(){
   $('#drill').hidden=D.sum; $('#sum').hidden=!D.sum;
+  $('#guided-review').hidden=Boolean(D.sess||D.sum);
   $('#sessBar').hidden=!D.sess; $('#freePick').hidden=!!D.sess;
 }
 function sessInfo(){
@@ -951,7 +946,7 @@ function initDrill(){
   $('#ans').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); submit();}});
   $('#weakBtn').addEventListener('click',function(){D.weak=!D.weak; renderStats(); if(!D.sess) next();});
   $('#sessStop').addEventListener('click',endSession);
-  $('#sumHome').addEventListener('click',function(){D.sum=false; location.hash='#aujourdhui'; route();});
+  $('#sumHome').addEventListener('click',function(){D.sum=false; D.cur=null; route(); $('#guided-review').open=true; $('#guided-review').scrollIntoView({block:'nearest'});});
   $('#sumFree').addEventListener('click',function(){D.sum=false; D.cur=null; route();});
   var armed=false;
   $('#clearBtn').addEventListener('click',function(){
@@ -1689,18 +1684,18 @@ function initMute(){
 }
 
 /* ---------- Routing ---------- */
-var ROUTES=['aujourdhui','tableau','traduction','eclair','recit'];
+var ROUTES=['tableau','traduction','eclair','recit'];
 function route(){
-  var h=(location.hash||'#aujourdhui').slice(1);
-  var id=ROUTES.indexOf(h)>=0?h:'aujourdhui';
+  var h=(location.hash||'#recit').slice(1);
+  var id=ROUTES.indexOf(h)>=0?h:'recit';
   $$('.panel').forEach(function(p){p.hidden=p.id!==id;});
   $$('.tabs a').forEach(function(a){a.setAttribute('aria-current',a.getAttribute('href')==='#'+id?'page':'false');});
   if(id!=='eclair') cancelAnimationFrame(D.raf);
   if(id!=='recit') clearInterval(R.tmr);
-  if(id==='aujourdhui') renderToday();
   if(id==='recit'&&R.mode==='home') renderRecitHome();
   if(id==='traduction') renderX();
   if(id==='eclair'){
+    if(!D.sess) renderToday();
     updateView();
     if(D.sum) return;
     if(D.cur&&!D.answered){startTimer(); if(D.mode!=='say') $('#ans').focus();}

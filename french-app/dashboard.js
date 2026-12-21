@@ -38,7 +38,11 @@
     text("resume-study",completed===210?"Review the course":courseStarted?"Resume Learn French":"Start Learn French");
     const tense=read("french-tenses-v1");
     const work=Object.values(tense.byTense||{}).reduce((s,v)=>({attempts:s.attempts+positive(v?.attempted)+positive(v?.choices),spoken:s.spoken+positive(v?.spoken)}),{attempts:0,spoken:0});
-    show("tense",work.attempts||work.spoken,work.attempts?(work.attempts===1?"answer submitted":"answers submitted")+(work.spoken?" · "+work.spoken+" speaking "+(work.spoken===1?"round":"rounds"):""):"speaking rounds",work.attempts+work.spoken>0);
+    const conjugations=positive(read("french-conj-practice-v1").attempts);
+    const fluency=Object.values(read("ce.cards2")).reduce((n,c)=>n+positive(c?.a),0);
+    const stories=Object.values(read("ce.rec")).reduce((n,c)=>n+positive(c?.n),0);
+    const answers=work.attempts+conjugations+fluency, oral=work.spoken+stories;
+    show("tense",answers||oral,answers?(answers===1?"answer submitted":"answers submitted")+(oral?" · "+oral+" speaking "+(oral===1?"activity":"activities"):""):(oral===1?"speaking activity":"speaking activities"),answers+oral>0);
     for(const mode of ["writing","speaking"]){
       const rows=Object.values(read("french-tcf-"+mode+"-v1")).filter(x=>x&&typeof x==="object");
       const done=rows.filter(x=>x.done===true).length;

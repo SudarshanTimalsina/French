@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practice French Tenses · French Practice</title><link rel="stylesheet" href="site.css"><script defer src="tense-verbs.js"></script><script defer src="tense-lessons.js"></script><script defer src="tenses-core.js"></script><script defer src="tenses-lab.js"></script></head>
 <body class="french-site"><header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html" aria-current="page">Grammar</a></nav></div></header><main id="main" class="site-main">
-<section class="site-hero tense-hero"><p class="site-tag">Grammar workspace</p><h1>Practice French Tenses</h1><p class="site-intro">Learn when a form fits, retrieve it from memory, then use it out loud. Start with everyday forms and move into advanced or literary French when you’re ready.</p><div class="course-summary" id="tense-summary" aria-live="polite" hidden></div></section>
+<section class="site-hero tense-hero"><p class="site-tag">Grammar workspace</p><h1>Practice French Tenses</h1><p class="site-intro">Learn when a form fits, retrieve it from memory, then use it out loud. Read a lesson, run a timed conjugation drill, or practise speaking with guided stories and flashcards.</p><div class="course-summary" id="tense-summary" aria-live="polite" hidden></div></section>
 <section class="site-group tense-controls" aria-label="Choose what to practise">
 <div class="tense-picker"><label for="tense-select">Choose a tense or form</label><select id="tense-select"></select></div>
 <div class="tense-tabs" id="tense-tabs" aria-label="Practice modes">
@@ -10,6 +10,8 @@
 <button type="button" data-mode="choose" aria-pressed="false">Choose the tense</button>
 <button type="button" data-mode="speak" aria-pressed="false">Speak</button>
 </div></section>
-<section id="tense-panel" class="site-group"></section><div class="sr-only" id="tense-status" role="status"></div>
+<section id="tense-panel" class="site-group"></section>
+<section id="tense-conjugate" class="site-group tense-integrated" aria-label="Conjugation practice" hidden><iframe id="conjugation-frame" title="Conjugation practice" data-src="Conj.html"></iframe></section>
+<section id="tense-speak" class="site-group tense-integrated" aria-label="Speaking practice" hidden><iframe id="speaking-frame" title="Speaking and fluency practice" data-src="daily.html#recit"></iframe></section><div class="sr-only" id="tense-status" role="status"></div>
 <p class="site-note">Your results are saved in this browser. Speaking is self-checked; this page doesn’t record or grade your voice.</p>
 </main></body></html>

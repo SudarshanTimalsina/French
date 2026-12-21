@@ -6,6 +6,29 @@
   const button=(label,run,cls="site-cta secondary")=>{const b=make("button",{type:"button",class:cls},label);b.addEventListener("click",run);return b};
   const paragraph=(text,cls="")=>make("p",cls?{class:cls}:{},text);
   const french=(tag,s,cls="")=>make(tag,{lang:"fr",...(cls?{class:cls}:{})},s);
+  const embedded={conjugate:$("tense-conjugate"),speak:$("tense-speak")};
+  const resize=new Map();
+  function fit(frame) {
+    const doc=frame.contentDocument, content=doc?.querySelector("[data-grammar-content]");
+    if(!content||frame.closest("[hidden]"))return;
+    const height=Math.ceil(content.getBoundingClientRect().height)+12;
+    if(height>28)frame.style.height=height+"px";
+  }
+  for(const region of Object.values(embedded)){
+    const frame=region.querySelector("iframe");
+    frame.addEventListener("load",()=>{
+      resize.get(frame)?.disconnect();
+      const content=frame.contentDocument?.querySelector("[data-grammar-content]");
+      if(!content)return;
+      if(typeof ResizeObserver==="function"){
+        const observer=new ResizeObserver(()=>fit(frame));
+        observer.observe(content);resize.set(frame,observer);
+      }
+      fit(frame);
+    });
+  }
+  addEventListener("resize",()=>Object.values(embedded).forEach(r=>fit(r.querySelector("iframe"))));
+  function loadLocal(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
   const lessonBy=Object.fromEntries(TenseLessons.map(o=>[o.id,o]));
   const state=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return {byTense:s?.byTense||{},mistakes:s?.mistakes||{},last:s?.last}}catch{return {byTense:{},mistakes:{},last:null}}})();
   let id=lessonBy[state.last]?state.last:"present",mode="learn",filter="common",reference="parler",current=null,answer=null,review=false,choice=null,chosen=null,look=false;
@@ -19,10 +42,16 @@
   }
   function paintSummary(){
     const dest=$("tense-summary"),p=totals();
-    dest.hidden=!(p.attempts||p.spoken);
+    const drills=Number(loadLocal("french-conj-practice-v1").attempts)||0;
+    const fluency=Object.values(loadLocal("ce.cards2")).reduce((n,card)=>n+(Number(card?.a)||0),0);
+    const stories=Object.values(loadLocal("ce.rec")).reduce((n,card)=>n+(Number(card?.n)||0),0);
+    dest.hidden=!(p.attempts||p.spoken||drills||fluency||stories);
     const stats=[];
     if(p.attempts)stats.push(make("span",{},natural.format(p.attempts)+" answered · "+Math.round(100*p.correct/p.attempts)+"% correct"));
     if(p.spoken)stats.push(make("span",{},natural.format(p.spoken)+" spoken round"+(p.spoken===1?"":"s")));
+    if(drills)stats.push(make("span",{},natural.format(drills)+" conjugation "+(drills===1?"answer":"answers")));
+    if(fluency)stats.push(make("span",{},natural.format(fluency)+" fluency "+(fluency===1?"answer":"answers")));
+    if(stories)stats.push(make("span",{},natural.format(stories)+" story "+(stories===1?"prompt":"prompts")+" practised"));
     if(p.review)stats.push(make("span",{},p.review+" to revisit"));
     dest.replaceChildren(...stats);
   }
@@ -156,7 +185,17 @@
   function render(args={}){
     if(!args.keepReference)reference=reference||"parler";
     for(const b of tabs.querySelectorAll("button[data-mode]"))b.setAttribute("aria-pressed",String(b.dataset.mode===mode));
-    panel.replaceChildren(({learn,conjugate,choose,speak})[mode]());
+    const isEmbedded=Boolean(embedded[mode]);
+    panel.hidden=isEmbedded;pick.closest(".tense-picker").hidden=isEmbedded;
+    for(const [key,region] of Object.entries(embedded)){
+      region.hidden=key!==mode;
+      if(!region.hidden){
+        const frame=region.querySelector("iframe");
+        if(!frame.hasAttribute("src"))frame.setAttribute("src",frame.dataset.src);
+        else fit(frame);
+      }
+    }
+    if(!isEmbedded)panel.replaceChildren(({learn,choose})[mode]());
     paintSummary();
   }
   for(const level of ["Everyday","Advanced","Literary"]){
@@ -166,6 +205,7 @@
   }
   pick.addEventListener("change",()=>{id=pick.value;filter="common";current=null;answer=null;review=false;choice=null;chosen=null;spoken=false;look=false;stopTimer();render();});
   for(const b of tabs.querySelectorAll("button[data-mode]"))b.addEventListener("click",()=>{if(b.dataset.mode!==mode){stopTimer();mode=b.dataset.mode;}render();});
+  addEventListener("storage",paintSummary);
   addEventListener("pagehide",stopTimer);
   render();
 })();

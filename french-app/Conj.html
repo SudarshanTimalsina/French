@@ -93,35 +93,12 @@
 </style>
 <link rel="stylesheet" href="site.css">
 </head>
-<body class="french-site" data-page="conj">
-<header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
-
-<!-- ================= HOME ================= -->
-<main class="page screen active" id="screen-home">
-  <p class="eyebrow">Cahier de Conjugaison</p>
-  <h1 class="title">Conjugue-moi ça.</h1>
-  <p class="subtitle">Your own French verb notebook. Pick a way to practice — start with graded, timed drills, or wait for multiple choice.</p>
-
-  <div class="stamp-row">
-    <button class="stamp" id="btn-mc" disabled>
-      <span class="badge-soon">Coming Soon</span>
-      <span class="num">01</span>
-      <span class="name">Multiple Choice</span>
-      <span class="desc">Pick the right form out of four. Coming later.</span>
-    </button>
-    <button class="stamp" id="btn-graded">
-      <span class="num">02</span>
-      <span class="name">Graded Practice</span>
-      <span class="desc">Write the conjugation yourself, get scored.</span>
-    </button>
-  </div>
-</main>
-
-<!-- ================= SETTINGS ================= -->
-<main class="page screen" id="screen-settings">
-  <button class="back-link" id="settings-back">&larr; Home</button>
+<body class="french-site grammar-child" data-page="conj">
+<div data-grammar-content>
+<!-- Conjugation settings -->
+<main class="page screen active" id="screen-settings">
   <p class="eyebrow">Graded Practice</p>
-  <h1 class="title" style="font-size:34px;">Settings</h1>
+  <h1 class="title" style="font-size:34px;">Conjugation drill</h1>
   <p class="subtitle">Set up your drill, then hit start.</p>
 
   <div class="setting">
@@ -130,7 +107,7 @@
         <p class="setting-label">Show English meaning</p>
         <p class="setting-hint">Show the English meaning next to each infinitive.</p>
       </div>
-      <button class="switch" id="toggle-english" role="switch" aria-checked="false"></button>
+      <button class="switch" id="toggle-english" aria-label="Show English meaning" role="switch" aria-checked="false"></button>
     </div>
   </div>
 
@@ -140,7 +117,7 @@
         <p class="setting-label">Names instead of pronouns</p>
         <p class="setting-hint">Swap il / elle / ils / elles for a random French first name.</p>
       </div>
-      <button class="switch" id="toggle-names" role="switch" aria-checked="false"></button>
+      <button class="switch" id="toggle-names" aria-label="Names instead of pronouns" role="switch" aria-checked="false"></button>
     </div>
   </div>
 
@@ -170,10 +147,10 @@
         <p class="setting-label">Timer</p>
         <p class="setting-hint">Give yourself a time limit for the session.</p>
       </div>
-      <button class="switch" id="toggle-timer" role="switch" aria-checked="false"></button>
+      <button class="switch" id="toggle-timer" aria-label="Timer" role="switch" aria-checked="false"></button>
     </div>
     <div class="timer-input-row hidden" id="timer-input-row">
-      <input type="number" id="timer-minutes" min="1" max="180" value="10" />
+      <input type="number" id="timer-minutes" aria-label="Minutes" min="1" max="180" value="10" />
       <span class="setting-hint">minutes</span>
     </div>
   </div>
@@ -206,7 +183,7 @@
   </div>
 
   <div class="answer-row">
-    <input type="text" id="answer-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…" />
+    <input type="text" id="answer-input" aria-label="Conjugation answer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…" />
     <button class="btn btn-ghost" id="btn-skip">Skip</button>
     <button class="btn btn-primary" id="btn-check">Check</button>
   </div>
@@ -227,10 +204,10 @@
   <div class="end-actions">
     <button class="btn btn-primary" id="btn-replay">Replay</button>
     <button class="btn btn-ghost" id="btn-new-settings">New Settings</button>
-    <button class="btn btn-ghost" id="btn-home">Home</button>
   </div>
 </main>
 
+</div>
 <script src="verbs.js"></script>
 <script>
 (function(){
@@ -244,9 +221,6 @@
     document.getElementById(id).classList.add("active");
   }
 
-  document.getElementById("btn-graded").addEventListener("click", function(){ showScreen("screen-settings"); });
-  document.getElementById("settings-back").addEventListener("click", function(){ showScreen("screen-home"); });
-  document.getElementById("btn-home").addEventListener("click", function(){ showScreen("screen-home"); });
   document.getElementById("btn-new-settings").addEventListener("click", function(){ showScreen("screen-settings"); });
 
   /* ---------------------------------------------------------------------
@@ -475,6 +449,13 @@
     session.checked = true;
     session.attempted++;
     if (isCorrect) session.score++;
+    if (given) {
+      try {
+        var progress = JSON.parse(localStorage.getItem('french-conj-practice-v1')||'{}') || {};
+        progress.attempts = (Number(progress.attempts)||0)+1;
+        localStorage.setItem('french-conj-practice-v1',JSON.stringify(progress));
+      } catch (e) {}
+    }
     updateStatsBar();
 
     input.readOnly = true;
