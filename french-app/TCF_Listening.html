@@ -236,15 +236,15 @@ body.exam .wrap{max-width:1120px}
 </style>
 <link rel="stylesheet" href="site.css"><link rel="stylesheet" href="tcf-listening-archive.css"><script src="tcf-listening-archive.js"></script><script defer src="tcf-comprehension-samples.js"></script>
 </head>
-<body class="french-site" data-page="tcf_listening">
+<body class="french-site" data-page="tcf_listening"><a class="site-skip" href="#app">Skip to practice content</a>
 <header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html" aria-current="page">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
 <header class="top"><div class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">♪</span><span>Écoute TCF <small id="count"></small></span></div>
   <nav id="nav" aria-label="Sections">
-    <button data-v="home">Home</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Unique questions</button><button data-v="exam">Exam</button>
+    <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Question bank</button><button data-v="exam">Timed exam</button>
   </nav>
 </div></header>
-<main class="wrap" id="app"><div class="loading">Loading questions…</div></main>
+<main class="wrap" id="app" tabindex="-1"><div class="loading">Loading questions…</div></main>
 
 <script>
 "use strict";
@@ -269,12 +269,6 @@ const target=()=>P.s.target||523, goal=()=>P.s.goal||20;
 const LS="tcf-listening-v1",LSX="tcf-listening-exam-v1",LSR="tcf-listening-rs",LSA="tcf-listening-ap";
 function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.q){j.t=j.t||{};j.x=j.x||{};j.d=j.d||{};j.s=j.s||{};return j}}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(P))}catch(e){}}
-function merge(a,b){const o={q:{},t:{},x:{},d:{},s:{...(b.s||{}),...(a.s||{})}},TS={q:2,t:2,x:4};
-  for(const k of ["q","t","x"]){const ks=new Set([...Object.keys(a[k]||{}),...Object.keys(b[k]||{})]);
-    for(const id of ks){const x=(a[k]||{})[id],y=(b[k]||{})[id];o[k][id]=!x?y:!y?x:((x[TS[k]]||0)>=(y[TS[k]]||0)?x:y)}}
-  for(const k of new Set([...Object.keys(a.d||{}),...Object.keys(b.d||{})]))o.d[k]=Math.max((a.d||{})[k]||0,(b.d||{})[k]||0);
-  return o}
-const syncState="Saved on this device";
 function queueSave(){lsSave()}
 const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function record(id,ok){const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
@@ -314,7 +308,7 @@ AU.addEventListener("error",()=>{
   const q=BY[auQ];if(!q)return;
   if(auObject){auErr="This local recording could not be played: "+auName;auUI&&auUI();}
   else if(auIdx<q.au.length-1){auIdx++;auName=q.au[auIdx];AU.src=AUDIO_DIR+auName;AU.load();AU.play().catch(()=>{});}
-  else{auErr="No audio is hosted for this question. Connect your listening archive from the Listening home tab.";auUI&&auUI();}
+  else{auErr="No recording is available here. To use your own recordings, open Listening overview and add your files.";auUI&&auUI();}
 
 });
 function audioCard(q){
@@ -399,7 +393,7 @@ function resultCard({title,ids,ans,pos,secs}){
 /* ---------- views ---------- */
 function overall(){
   const s=stats(Q.map(q=>q.n));
-  return el("div",{class:"overall"},el("div",{class:"nums"},`${s.ok+s.no} / ${s.n} unique done · ${s.ok} right · ${s.no} wrong`),meter(s),el("span",{class:"sync",id:"sync"},syncState));
+  return el("div",{class:"overall"},el("div",{class:"nums"},`${s.ok+s.no} / ${s.n} unique done · ${s.ok} right · ${s.no} wrong`),meter(s));
 }
 function bestPts(){let b=null;for(const x of Object.values(P.x))if(x[5]!=null)b=Math.max(b??0,x[5]);for(const x of Object.values(P.t))if(x[3]!=null)b=Math.max(b??0,x[3]);return b}
 function vHome(){
@@ -415,7 +409,7 @@ function vHome(){
   if(best!=null)scale.append(el("div",{class:"mark you",style:`left:${Math.min(best,699)/7}%;${Math.abs(best-tp)<45?"top:-58px":""}`},el("b",{},"Best "+best)));
   hero.append(scale);
   hero.append(el("p",{style:"margin:0;font-weight:700"},best==null?"Take a full test or an exam to see your estimated listening score on this scale.":`Best estimate: ${best} points · NCLC ${nclc(best)} · CEFR ${cefr(best)}. ${best>=tp?"Goal reached. Aim for consistency now.":`${tp-best} points to go.`}`),
-    el("p",{class:"lead",style:"margin:4px 0 0;font-size:13px"},"Scale 0 to 699. Points per question are a community estimate, not official."));
+    el("p",{class:"lead",style:"margin:4px 0 0;font-size:13px"},"Scores and NCLC levels are practice estimates, not official results."));
   root.append(hero);
   const s=stats(Q.map(q=>q.n)),acc=s.ok+s.no?Math.round(s.ok/(s.ok+s.no)*100):0,today=P.d[dayKey()]||0;
   root.append(el("div",{class:"tiles"},
@@ -437,7 +431,6 @@ function vHome(){
     next?el("button",{class:"btn pri",onclick:()=>start({kind:"unique",title:"Unique questions",ids:Q.slice(Q.indexOf(next)).map(q=>q.n),feedback:true})},`Continue at #${next.n}`):null,
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} mistakes`):null,
     el("button",{class:"btn",onclick:()=>{view="exam";render()}},"Take an exam")));
-  root.append(el("div",{class:"foot"},"Progress is saved in this browser.",el("button",{class:"btn sm",onclick:exportP},"Copy backup"),el("button",{class:"btn sm",onclick:importP},"Import backup")));
   if(window.tcfComprehensionSamples)root.append(window.tcfComprehensionSamples("listening"));
   return root;
 }
@@ -445,7 +438,7 @@ const tM={mode:"practice"};
 function vTests(){
   const root=el("section");
   root.append(archivePanel());
-  root.append(el("h2",{},"Full tests"),el("p",{class:"lead"},"Each test follows the real order: 39 questions from A1 to C2, scored out of 699. The extra set has 20 more. For the timed version use the Exam tab."),overall());
+  root.append(el("h2",{},"Full tests"),el("p",{class:"lead"},"Practise 39 questions from A1 to C2 at your own pace, or choose Timed exam to simulate test day."),overall());
   root.append(el("div",{class:"opts"},modeSel(tM)));
   const g=el("div",{class:"grid"});
   for(const t of Object.keys(TESTS).map(Number).sort((a,b)=>a-b)){
@@ -459,7 +452,7 @@ function vTests(){
 const lvSel={set:new Set(["A1"]),filter:"new",count:20,shuffle:true,mode:"practice",pics:false};
 function vLevels(){
   const root=el("section");
-  root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Draws from the unique questions only, so you never see the same one twice in a session. Each level carries its own points: A1 3, A2 9, B1 15, B2 21, C1 27, C2 33."),overall());
+  root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Choose a level and practise without repeating questions in the same session."),overall());
   const g=el("div",{class:"lvgrid"});
   for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),s=stats(ids);
     g.append(el("div",{class:"lvcard",style:lc(l)},el("div",{class:"h"},el("b",{},l),el("span",{},`${s.ok+s.no}/${s.n}`)),meter(s),
@@ -488,7 +481,7 @@ function vLevels(){
 const uF={lv:"all",status:"all",mode:"practice"};
 function vUnique(){
   const root=el("section");
-  root.append(el("h2",{},`${Q.length} unique questions`),el("p",{class:"lead"},"Every distinct question once, numbered in the order it first appears in the tests. Tap a number to open it. Right answers turn green, wrong ones red."),overall());
+  root.append(el("h2",{},`${Q.length} unique questions`),el("p",{class:"lead"},"Choose any question to practise. Green marks correct answers; red marks questions to revisit."),overall());
   const f=Q.filter(q=>uF.lv==="all"||q.l===uF.lv),nextQ=f.find(q=>st(q.n)==="new");
   const lvS=el("select",{id:"u-lv",onchange:e=>{uF.lv=e.target.value;render()}},...["all",...LV].map(v=>el("option",{value:v,selected:uF.lv===v},v==="all"?"All levels":v)));
   const stS=el("select",{id:"u-st",onchange:e=>{uF.status=e.target.value;render()}},...[["all","All"],["new","Not done"],["ok","Right"],["no","Wrong"]].map(([v,t])=>el("option",{value:v,selected:uF.status===v},t)));
@@ -765,13 +758,14 @@ function archivePanel(test){
     el("span",{id:"archive-status",tabindex:-1,class:"archive-badge","data-ready":n>0,role:"status"},n? n.toLocaleString()+" / "+goal.toLocaleString()+" recordings connected":"No recordings connected"+(test?" for this test":"")),
     el("div",{class:"archive-actions"},
       ...input("Choose extracted folder",{webkitdirectory:true,multiple:true}),
-      ...input("Choose JSON",{accept:".json,application/json"}),
+      ...input("Choose question file",{accept:".json,application/json"}),
       ...input("Choose audio files",{accept:".mp3,.ogg,audio/mpeg,audio/ogg",multiple:true}),
-      (listeningArchive.active||hasFiles)?el("button",{class:"btn",onclick:()=>{listeningArchive.clear();auStop();render();document.getElementById("archive-status")?.focus()}},"Disconnect"):null),
+      (listeningArchive.active||hasFiles)?el("button",{class:"btn",onclick:()=>{listeningArchive.clear();auStop();render();document.getElementById("archive-status")?.focus()}},"Disconnect recordings"):null),
     notice?el("p",{class:"archive-notice","data-error":error,role:error?"alert":null},notice):null,
-    el("details",{},el("summary",{},"How to connect the archive"),
+    !n?el("p",{class:"archive-notice"},el("a",{href:"TCF_Exam_Lab.html#listening"},"Try listening without files")):null,
+    el("details",{},el("summary",{},"How to add your recordings"),
       el("ol",{},el("li",{},"Unzip the five audio archives into folders inside one parent folder."),
-        el("li",{},"Put ",el("code",{},"tcf_listening_questions.json")," in the parent folder and choose that folder. Or select the JSON and audio separately."),
+        el("li",{},"Put ",el("code",{},"tcf_listening_questions.json")," in the parent folder and choose that folder. You can also choose the question file and audio files separately."),
         el("li",{},"Open a numbered test. Picture questions may still need the image from the original test."))));
 }
 /* ---------- shell ---------- */
@@ -784,13 +778,6 @@ function render(){
   const app=$("#app");app.replaceChildren();
   if(!Q.length)return;
   app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():vUnique());
-}
-async function exportP(e){const b=e.currentTarget;try{await navigator.clipboard.writeText(JSON.stringify(P));b.textContent="Copied"}catch(x){b.textContent="Copy failed"}setTimeout(()=>b.textContent="Copy backup",1500)}
-function importP(e){
-  const f=e.currentTarget.parentNode;if(f.querySelector("textarea"))return;
-  const ta=el("textarea",{id:"restore",rows:3,placeholder:"Paste backup here",style:"width:100%;font-size:12px;border:2px solid var(--line);border-radius:10px;padding:6px"});
-  const ok=el("button",{class:"btn sm",onclick:()=>{try{const j=JSON.parse(ta.value);if(!j.q)throw 0;P=merge(P,{d:{},s:{},t:{},x:{},...j});queueSave();render()}catch(x){ta.value="";ta.placeholder="Not a valid backup"}}},"Merge");
-  f.append(ta,ok);
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;auStop();S=null;if(E&&E.screen==="result")E=null;try{history.replaceState(null,"","#"+view)}catch(e){}render();window.scrollTo(0,0)}));
 document.addEventListener("keydown",e=>{
@@ -824,5 +811,5 @@ window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
   render();
 })();
 </script>
-</body>
+<footer class="site-footer"><span>French Practice</span><a href="Help.html">Help &amp; privacy</a></footer><script src="site-accessibility.js"></script></body>
 </html>

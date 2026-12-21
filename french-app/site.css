@@ -169,3 +169,15 @@ body.grammar-child[data-page="daily"] #guided-review > .box {margin-bottom:10px}
 .oral-model .site-cta{justify-self:start}
 .oral-verb-list{columns:2;column-gap:22px}
 @media(max-width:460px){.oral-verb-list{columns:1}}
+
+/* Launch polish: keyboard shortcuts to content, useful links, and tap targets. */
+.site-skip{position:fixed;top:8px;left:12px;z-index:9999;padding:10px 14px;background:#fff;color:var(--site-blue-deep);border:2px solid currentColor;border-radius:10px;transform:translateY(-160%)}
+.site-skip:focus{transform:none}
+.site-footer{max-width:1080px;margin:6px auto 0;padding:14px 0 20px;border-top:1px solid var(--site-line);display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;color:var(--site-muted);font:400 .92rem/1.45 var(--site-body)}
+.site-footer a,.help-faq a{color:var(--site-blue-deep);text-underline-offset:.2em}
+.help-faq details{border:1px solid var(--site-line);border-radius:var(--site-radius);padding:12px 16px;margin:10px 0;background:var(--site-paper)}
+.help-faq summary{min-height:36px;align-content:center;font-weight:700;cursor:pointer}
+.help-faq p{max-width:68ch;line-height:1.55;margin:6px 0}
+@media(max-width:650px){.site-nav a,.site-cta{min-height:44px}.site-nav{row-gap:1px}}
+@media(prefers-reduced-motion:reduce){.site-card,.site-cta,.progress-card{transition:none!important}}
+.exam .site-footer,.exam .site-skip{display:none}

@@ -15,9 +15,9 @@
   const push=()=>{try{localStorage.setItem(key,JSON.stringify(state));return true}catch{status.textContent="Progress couldn’t be saved in this browser.";return false}};
   const resume=()=>{const saved=data.findIndex(d=>dKey(d)===state.resume);if(saved>=0)return saved;
     const i=data.findIndex(d=>d.tasks.length&&!isDone(d)&&new Set(old[dKey(d)]||[]).size<3);return i<0?0:i};
-  function navigate(i,{focus=true}={}){
+  function navigate(i,{focus="study-current-title"}={}){
     current=Math.max(0,Math.min(i,data.length-1));history.replaceState(null,"","#"+dKey(data[current]));render();
-    if(focus)$("study-current-title").focus();
+    if(focus)$(focus)?.focus({preventScroll:focus!=="study-current-title"});
   }
   function finish(t,r,defer=false,skip=false){
     const d=data[current], p=entry(d);
@@ -32,7 +32,7 @@
     else{render();if(saved)status.textContent="Progress saved."}
   }
   function hideVideo(){$("course-video").hidden=true;$("course-player").replaceChildren()}
-  $("close-course-video").addEventListener("click",hideVideo);
+  $("close-course-video").addEventListener("click",()=>{hideVideo();$("study-current-title")?.focus();});
   function resources(nodes,t){
     const actions=make("div",{class:"site-actions"});
     nodes.forEach((r,i)=>{
@@ -69,13 +69,13 @@
     const d=data[current], k=dKey(d), seen=state.days[k];
     const completed=data.filter(isDone).length, total=data.filter(x=>x.tasks.length).length;
     summary.replaceChildren(make("span",{},completed+" of "+total+" study days finished"),make("progress",{max:total,value:completed,"aria-label":"Study days completed"}));
-    if(old[k]?.length&&!seen)summary.append(make("span",{},"You opened tasks on this day in the earlier version."));
+    if(old[k]?.length&&!seen)summary.append(make("span",{},"You previously opened tasks on this day."));
     const controls=make("div",{class:"course-picker"}), cycle=make("select",{id:"study-cycle"}),day=make("select",{id:"study-day"});
     for(const c of [...new Set(data.map(v=>v.id))])cycle.append(make("option",{value:c},data.find(v=>v.id===c).title));
     for(const x of data.filter(x=>x.id===d.id))day.append(make("option",{value:x.day},"Day "+x.day));
     cycle.value=d.id;day.value=d.day;
-    cycle.addEventListener("change",()=>{hideVideo();navigate(data.findIndex(x=>x.id===cycle.value),{focus:false})});
-    day.addEventListener("change",()=>{hideVideo();navigate(data.findIndex(x=>x.id===d.id&&x.day===Number(day.value)),{focus:false})});
+    cycle.addEventListener("change",()=>{hideVideo();navigate(data.findIndex(x=>x.id===cycle.value),{focus:"study-cycle"})});
+    day.addEventListener("change",()=>{hideVideo();navigate(data.findIndex(x=>x.id===d.id&&x.day===Number(day.value)),{focus:"study-day"})});
     const cl=make("label",{for:"study-cycle"},"Cycle"),dl=make("label",{for:"study-day"},"Day");cl.append(cycle);dl.append(day);controls.append(cl,dl);
     const actions=make("div",{class:"site-actions"});
     const other=(i)=>{hideVideo();navigate(i)};
@@ -83,7 +83,7 @@
     prev.disabled=current===0;next.disabled=current===data.length-1;
     actions.append(prev,next,button("Resume",()=>other(resume())),button("Go to beginning",()=>other(0)));
     root.replaceChildren(controls,actions,make("h2",{id:"study-current-title",tabindex:"-1"},d.title+" · Day "+d.day));
-    if(d.type==="empty")root.append(make("p",{class:"site-note"},"The original plan has no lesson for this day. Continue to the next day."));
+    if(d.type==="empty")root.append(make("p",{class:"site-note"},"No lesson today. Review a previous task or continue to the next day."));
     if(d.type==="review")root.append(make("p",{class:"site-note"},d.tasks.length?"Self-study review. Use the flashcards below.":"Self-study review day. Revisit a previous lesson or continue when you’re ready."));
     if(d.notes.length){
       const note=make("details",{class:"course-task"});note.append(make("summary",{},"Study notes"));
@@ -96,16 +96,14 @@
       const card=make("li",{class:"course-task","data-opened":String(done)}), heading=make("h3",{},"Task "+t.number+" · "+t.title);
       card.append(heading);
       if(t.test){
-        const info=t.test.assignment==="source-number"?"This uses the test number listed in the original plan.":"The original link did not show a test number. This is the scheduled replacement from this site’s test bank.";
-        card.append(make("p",{},info));
-        if(t.test.kind==="listening")card.append(make("p",{class:"site-note"},"Audio and some pictures are not packaged in this preview. You can review the test, but it isn’t a complete listening exam yet."));
+        if(t.test.kind==="listening")card.append(make("p",{class:"site-note"},"Open the test to connect your audio files or review the questions without audio. Some questions need pictures that aren’t available."));
       }
       blocks(card,t.blocks);
-      if(t.missing?.length)card.append(make("p",{class:"site-note"},"An attachment referenced in the original lesson isn’t included in the repository."));
+      if(t.missing?.length)card.append(make("p",{class:"site-note"},"One or more materials for this task are unavailable."));
       if(t.links.length)card.append(resources(t.links,t));
       const doneActions=make("div",{class:"site-actions"});
       if(!t.test||t.test.kind!=="listening")doneActions.append(button(done?"Completed":"Mark task done",()=>finish(t,null)));
-      else doneActions.append(button(skipped?"Skipped in this preview":"Skip unavailable audio for now",()=>finish(t,null,false,true)));
+      else doneActions.append(button(skipped?"Skipped":"Skip listening for now",()=>finish(t,null,false,true)));
       if(done||skipped)doneActions.querySelector("button")?.setAttribute("disabled","");
       card.append(doneActions);list.append(card);
     }

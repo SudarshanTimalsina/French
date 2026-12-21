@@ -384,7 +384,7 @@ function homeHTML(){
    <div class="label">What you'll do</div>
    <ol class="steplist">${STEPS.map(s=>`<li><div><b>${s.t}</b><small>${s.d}</small></div><em>${s.m[homeMode==='full'?1:0]} min</em></li>`).join('')}</ol>
    ${actions(btn('start',S&&S.status!=='done'?'Start a new session':`Start workout · ${planMin} min`,S&&S.status!=='done'?'ghost':'', S&&S.status!=='done'?'':'data-primary'))}
-   <p class="muted" style="margin-top:1rem;font-size:.92rem">You can pause at any point. Verbs you miss come back more often next time. Progress is stored in this browser.</p></section>
+   <p class="muted" style="margin-top:1rem;font-size:.92rem">You can pause at any point. Verbs you miss come back more often next time.</p></section>
   <details class="card"><summary>Your verb list (${VERBS.length})</summary>${bank('etre','Être verbs','e')}${bank('pron','Pronominal (always être)','e')}${bank('irr','Irregular participles','n')}${bank('reg','Regular verbs','n')}</details>`;
 }
 

@@ -43,7 +43,7 @@
     if(Number.isInteger(start)&&start>0&&start<=86400)src.searchParams.set("start",String(start));
     player.replaceChildren(ui("iframe",{src:src.href,title:r.title||"Video lesson",allow:"encrypted-media; picture-in-picture; fullscreen",allowfullscreen:"",referrerpolicy:"strict-origin-when-cross-origin"}));
     $("course-video-title").textContent=r.title||"Video lesson";$("course-youtube-fallback").href=url.href;
-    video.hidden=false;video.scrollIntoView({block:"nearest",behavior:"smooth"});
+    video.hidden=false;video.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});$("close-course-video").focus({preventScroll:true});
   }
   $("close-course-video").addEventListener("click",()=>{player.replaceChildren();video.hidden=true;block.querySelector("h2")?.focus({preventScroll:true});});
   function validResources(task){
@@ -78,19 +78,20 @@
       const msg=persistence(status);render();say(msg);
     }
   }
-  function change(at){
+  function change(at,focus){
     view={...at};render();say(label(view));
+    (focus?$(focus):block.querySelector("h2"))?.focus({preventScroll:!!focus});
   }
   function picker(){
     const row=ui("div",{class:"learn-picker"});
     const lv=ui("label",{class:"course-chooser"},"Level");
-    const l=ui("select",{"aria-label":"Level"});
+    const l=ui("select",{id:"learn-level","aria-label":"Level"});
     levels.forEach((x,i)=>{const o=ui("option",{value:i+1},"Level "+(i+1));o.selected=i+1===view.level;l.append(o)});
-    l.addEventListener("change",()=>change({level:Number(l.value),day:1}));lv.append(l);
+    l.addEventListener("change",()=>change({level:Number(l.value),day:1},"learn-level"));lv.append(l);
     const dl=ui("label",{class:"course-chooser"},"Day");
-    const ds=ui("select",{"aria-label":"Day"});
+    const ds=ui("select",{id:"learn-day","aria-label":"Day"});
     levels[view.level-1].days.forEach(d=>{const o=ui("option",{value:d.day},"Day "+d.day);o.selected=d.day===view.day;ds.append(o)});
-    ds.addEventListener("change",()=>change({level:view.level,day:Number(ds.value)}));dl.append(ds);
+    ds.addEventListener("change",()=>change({level:view.level,day:Number(ds.value)},"learn-day"));dl.append(ds);
     row.append(lv,dl);return row;
   }
   function render(){
@@ -99,7 +100,7 @@
     resumeButton.textContent="Resume: "+label(state.resume);
     resumeButton.disabled=false;startButton.disabled=false;
     summary.replaceChildren(ui("span",{},total+" of "+days+" study days completed"),ui("progress",{max:days,value:total,"aria-label":"Study days completed"}));
-    if(state.legacyDays)summary.append(ui("small",{class:"course-summary-note"},"Earlier preview: "+state.legacyDays+" study days opened. Your resume point was kept."));
+    if(state.legacyDays)summary.append(ui("small",{class:"course-summary-note"},"Previously opened: "+state.legacyDays+" study days."));
     const title=ui("h2",{tabindex:"-1"},label(view));
     const done=[0,1,2].filter(i=>isDone(s,i)).length;
     const note=ui("p",{class:"course-summary-note"},done+" of 3 tasks complete. You can jump to any day.");

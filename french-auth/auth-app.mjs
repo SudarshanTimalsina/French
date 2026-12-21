@@ -9,7 +9,7 @@ const gate = document.getElementById('account-gate');
 const loginButton = document.getElementById('google-sign-in');
 const pages=new Set(['index.html','Learn_French.html','Practice_Grammar.html','TCF_Reading.html',
     'TCF_Listening.html','TCF_Writing.html','TCF_Speaking.html','tcf.html','TCF_Exam_Lab.html',
-    'Conj.html','daily.html','Passe.html','shadow.html']);
+    'Conj.html','daily.html','Passe.html','shadow.html','Help.html']);
 const root=new URL('.',import.meta.url);
 const safeReturn=raw=>{
   try{
@@ -65,6 +65,7 @@ function renderAccount(user, store, synced) {
   if(window.top!==window && !isDashboard)return;
   const shell=document.createElement('details');shell.className='account-tools';
   const summary=document.createElement('summary');summary.textContent='Your account';
+  shell.id='your-account';
   syncNote=document.createElement('p');syncNote.className='account-note';syncNote.setAttribute('aria-live','polite');syncState(synced?'synced':'offline');
   const actions=document.createElement('div');actions.className='account-tools-actions';
   const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';
@@ -81,6 +82,7 @@ function renderAccount(user, store, synced) {
     const heading=document.querySelector('h1');
     const name=(user.displayName||'').trim().split(/\s+/)[0].slice(0,48);
     if(heading && name)heading.textContent='Bonjour, '+name+' !';
+    const mode=document.getElementById('device-progress');if(mode)mode.textContent='Your account';
     shell.open=true;
     const native=window.localStorage;
     const backup=exportProgress(native).sections;

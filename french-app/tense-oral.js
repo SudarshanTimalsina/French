@@ -94,7 +94,7 @@
     actions.append(btn("Mark done and get a new prompt",()=>advance(true),"primary-oral"),btn("Skip prompt",()=>advance(false)),timer,start,ticker);
     const tip=make("details",{class:"tense-worked"});
     tip.append(make("summary",{},"What to check after speaking"),info(tense.use),info(tense.cue));
-    view.append(actions,tip,info("Prompts are shuffled per tense. The browser remembers which ones you’ve seen, even after a reload."),status);
+    view.append(actions,tip,info("You won’t see the same prompt again until you’ve worked through this tense’s prompts."),status);
     return view;
   }
   const groupOptions=[["mixed","All useful verbs"],["common","Common verbs with avoir"],["etre","The 16 traditional être verbs"],["reflexive","Reflexive and pronominal verbs"]];

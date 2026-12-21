@@ -51,16 +51,16 @@
       const li = document.createElement("li"), button = setText("button",item.title);
       button.lang = "fr";
       button.type = "button";
-      if(worked[item.id]){const badge=setText("span","Worked sample available");badge.lang="en";button.append(badge);}
+      if(worked[item.id]){const badge=setText("span","Sample answer available");badge.lang="en";button.append(badge);}
       const saved = state[item.id];
       if (saved?.done || saved?.draft?.trim()) {
-        const label = setText("span",saved.done ? "Practised" : "Draft on this device"); label.lang = "en"; button.append(label);
+        const label = setText("span",saved.done ? "Practised" : "Draft saved"); label.lang = "en"; button.append(label);
       }
       button.addEventListener("click",() => open(item,i));
       li.append(button); frag.append(li);
     });
     $("questions").replaceChildren(frag);
-    $("list-count").textContent = found + (listMode==="worked" ? (found===1?" worked sample":" worked samples") : (found===1?" question":" questions"));
+    $("list-count").textContent = !found && q ? "No questions match your search. Try a different word." : found + (listMode==="worked" ? (found===1?" worked sample":" worked samples") : (found===1?" question":" questions"));
   }
   function busy() {
     return waiting || Boolean(media);
@@ -114,7 +114,7 @@
       example.append(setText("summary","Show worked sample"),setText("p",speaking?"A sample response, not an official script or a timing target. Try the question yourself first.":"A sample response, not an official answer. Write your own version first."),model,setText("strong","What to notice"),tip);
       answerBox.append(example);
     }
-    $("complete").textContent = state[item.id]?.done ? "Marked practised" : "Mark practised";
+    $("complete").textContent = state[item.id]?.done ? "Practice complete" : "Mark as practised";
     $("complete").disabled = state[item.id]?.done === true;
     message("");
     if (speaking) {
@@ -158,7 +158,7 @@
     if (!current) return;
     if (!speaking && !$("answer").value.trim()) { message("Write a response before marking this question practised."); $("answer").focus(); return; }
     if (save(current.id,{done:true})) {
-      $("complete").textContent="Marked practised"; $("complete").disabled=true; message("Practice saved on this device."); renderList();
+      $("complete").textContent="Practice complete"; $("complete").disabled=true; message("Practice saved."); renderList();
     } else message("This browser couldn’t save your progress.");
   });
   function updateWords() {
@@ -170,7 +170,7 @@
     if (!current) return;
     updateWords();
     const result = save(current.id,{draft:$("answer").value});
-    if (result) { if ($("exercise-status").textContent !== "Draft saved in this browser.") message("Draft saved in this browser."); }
+    if (result) { if ($("exercise-status").textContent !== "Draft saved.") message("Draft saved."); }
     else message("This browser couldn’t save your draft. Copy your response before leaving.");
   });
   function database() {
@@ -209,6 +209,7 @@
   async function startRecording() {
     if (!current || busy()) return;
     const id=current.id;
+    if (!$("playback").hidden && !confirm("Replace your current take? It will be kept until the new recording saves.")) return;
     let stream, recorder, chunks=[], failed=false;
     waiting=true; $("record").disabled=true; $("delete").disabled=true;
     message("Waiting for microphone permission…");
@@ -236,7 +237,7 @@
           const tracked=save(id,{done:true});
           if (current?.id===id) {
             showAudio(blob);
-            if (tracked) { $("complete").textContent="Marked practised"; $("complete").disabled=true; }
+            if (tracked) { $("complete").textContent="Practice complete"; $("complete").disabled=true; }
             message("Recording saved in this browser. Play it back below.");
             renderList();
           }

@@ -74,7 +74,7 @@
         actions(button("Start 60-minute mock",()=>{
           const id=writingSetId||sets[0].id;writingTask=0;
           state.writing={id,until:Date.now()+3600000,answers:["","",""],task:0,finished:false};save();render();$("lab-section-title")?.focus();
-        },true)),p("Drafts are saved in this browser. The clock keeps running if you reload or leave this section."));
+        },true)),p("Your draft saves as you type. The clock keeps running if you reload or leave this section."));
       return n;
     }
     const set=sets.find(s=>s.id===active.id);
@@ -117,7 +117,7 @@
       n.append(actions(button("Finish mock",()=>{
         const missing=active.answers.filter(x=>!x.trim()).length;
         if(confirm(missing?'Finish with '+missing+' blank '+(missing===1?'task?':'tasks?'):'Finish this mock? Your drafts will become read-only.'))finishWriting("Writing mock finished.");
-      })),p(count===0?"You can move between tasks at any time.":"Your draft is stored only in this browser."));
+      })),p(count===0?"You can move between tasks at any time.":"Your draft is saved."));
     }
     return n;
   }

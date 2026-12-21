@@ -36,7 +36,7 @@
     const doneTasks=Object.values(course.days).reduce((n,x)=>n+(Array.isArray(x?.done)?x.done.length:0),0);
     const openedResources=Object.values(course.days).reduce((n,x)=>n+Object.values(x?.opened||{}).reduce((j,l)=>j+(Array.isArray(l)?l.length:0),0),0);
     const courseStarted=completed||doneTasks||openedResources||course.legacyDays;
-    const label=completed?"study days completed":doneTasks?(doneTasks===1?"task done":"tasks done"):openedResources?(openedResources===1?"resource opened":"resources opened"):"days opened in the earlier version";
+    const label=completed?"study days completed":doneTasks?(doneTasks===1?"task done":"tasks done"):openedResources?(openedResources===1?"resource opened":"resources opened"):"study days opened";
     show("course",completed||doneTasks||openedResources||course.legacyDays,label,courseStarted>0);
     text("resume-study",completed===210?"Review the course":courseStarted?"Resume Learn French":"Start Learn French");
     const tense=read("french-tenses-v1");
