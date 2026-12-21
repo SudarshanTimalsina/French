@@ -215,7 +215,7 @@ body.exam .wrap{max-width:1120px}
 
 </style>
 
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css"><script defer src="tcf-comprehension-samples.js"></script>
 </head>
 <body class="french-site" data-page="tcf_reading">
 <header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html" aria-current="page">Reading</a><a href="TCF_Listening.html">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
@@ -372,6 +372,7 @@ function vHome(){
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} mistakes`):null,
     el("button",{class:"btn",onclick:()=>{view="exam";render()}},"Take an exam")));
   root.append(el("div",{class:"foot"},"Progress is saved in this browser.",el("button",{class:"btn sm",onclick:exportP},"Copy backup"),el("button",{class:"btn sm",onclick:importP},"Import backup")));
+  if(window.tcfComprehensionSamples)root.append(window.tcfComprehensionSamples("reading"));
   return root;
 }
 const tM={mode:"practice"};
@@ -669,6 +670,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="ArrowRight"&&S.i<S.ids.length-1){S.i++;render()}
   else if(e.key==="ArrowLeft"&&S.i>0){S.i--;render()}
 });
+window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
 (async function boot(){
   const h=location.hash.slice(1);if(["home","tests","levels","unique","exam"].includes(h))view=h;else if(planNumber)view="study-test";
   const l=lsLoad();if(l)P=l;

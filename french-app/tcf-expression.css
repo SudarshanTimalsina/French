@@ -20,3 +20,6 @@
 .expr-timer strong {font-size:1.6rem;font-variant-numeric:tabular-nums;color:#19365b}
 .expr-panel audio {display:block;max-width:100%;margin:1rem 0 .5rem}
 [hidden] {display:none!important}
+.expr-guide,.expr-worked{margin-top:1rem;padding:.85rem;border:1px solid #dbe9f9;background:#f1f7ff;border-radius:.75rem}
+.expr-guide summary,.expr-worked summary{cursor:pointer;font-weight:700;color:#19365b}
+.expr-model{white-space:pre-wrap;line-height:1.64;background:white;border-radius:.5rem;padding:.8rem}

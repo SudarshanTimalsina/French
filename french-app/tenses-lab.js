@@ -30,15 +30,16 @@
   addEventListener("resize",()=>Object.values(embedded).forEach(r=>fit(r.querySelector("iframe"))));
   function loadLocal(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
   const lessonBy=Object.fromEntries(TenseLessons.map(o=>[o.id,o]));
-  const state=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return {byTense:s?.byTense||{},mistakes:s?.mistakes||{},last:s?.last}}catch{return {byTense:{},mistakes:{},last:null}}})();
+  const state=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return {byTense:s?.byTense||{},mistakes:s?.mistakes||{},choiceMisses:s?.choiceMisses||{},last:s?.last}}catch{return {byTense:{},mistakes:{},choiceMisses:{},last:null}}})();
   let id=lessonBy[state.last]?state.last:"present",mode="learn",filter="common",reference="parler",current=null,answer=null,review=false,choice=null,chosen=null,look=false;
   let seconds=45,until=0,timer=null,spoken=false;
+  let choiceScope="selected";const seenChoices=new Map();
   const natural=new Intl.NumberFormat();
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{$("tense-status").textContent="This browser blocked local saving."}}
   function record(name){const key=id;const r=state.byTense[key]||(state.byTense[key]={attempted:0,correct:0,choices:0,choiceCorrect:0,spoken:0});r[name]=(r[name]||0)+1;state.last=key;save();}
   function totals(){
     const rows=Object.values(state.byTense);
-    return {attempts:rows.reduce((n,v)=>n+(v.attempted||0)+(v.choices||0),0), correct:rows.reduce((n,v)=>n+(v.correct||0)+(v.choiceCorrect||0),0), spoken:rows.reduce((n,v)=>n+(v.spoken||0),0), review:Object.keys(state.mistakes).length};
+    return {attempts:rows.reduce((n,v)=>n+(v.attempted||0)+(v.choices||0),0), correct:rows.reduce((n,v)=>n+(v.correct||0)+(v.choiceCorrect||0),0), spoken:rows.reduce((n,v)=>n+(v.spoken||0),0), review:Object.keys(state.mistakes).length+Object.keys(state.choiceMisses).length};
   }
   function paintSummary(){
     const dest=$("tense-summary"),p=totals();
@@ -81,6 +82,16 @@
   function learn(){
     const note=lessonBy[id],l=section(note.name);
     l.append(paragraph(note.level+" French","tense-kicker"),make("h3",{},"When to use it"),paragraph(note.use),make("h3",{},"How to form it"),paragraph(note.form),french("blockquote",note.example,"tense-example"),button("Listen to the example",()=>sayFr(note.example)),make("h3",{},"Watch for this"),paragraph(note.cue));
+    const examples=choiceItems.filter(e=>e.tense===id&&e.detail);
+    if(examples.length){
+      const model=make("details",{class:"tense-worked"});model.append(make("summary",{},"More worked examples"));
+      for(const e of examples){
+        const card=make("article",{class:"tense-case"});
+        card.append(make("h4",{},e.title||"In context"),paragraph(e.prompt),french("blockquote",completedExample(e),"tense-example"),paragraph(e.options[e.answer].why,"tense-kicker"));
+        model.append(card);
+      }
+      l.append(model,button("Practise this form",()=>{choiceScope="selected";choice=null;mode="choose";render();$("context-prompt")?.focus()}));
+    }
     const list=choicesForTense();if(!list.length)return l;
     const v=list.find(v=>v.inf===reference)||list.find(v=>v.inf==="parler")||list[0];reference=v.inf;
     const details=make("details",{});details.append(make("summary",{},"Show the forms"));
@@ -150,18 +161,72 @@
     ["gerondif","Explain the method you use to learn vocabulary.","J’apprends du vocabulaire en écoutant des podcasts.","J’apprends du vocabulaire après le déjeuner.","J’apprends du vocabulaire, mais je n’écoute pas de podcasts.","En écoutant tells us how you learn."],
     ["infinitif-passe","Put closing the door before taking the bus.","Après avoir fermé la porte, j’ai pris le bus.","Avant de fermer la porte, j’ai pris le bus.","J’ai pris le bus avant de fermer la porte.","Après avoir fermé marks completion before the next action."]
   ];
-  function choosePrompt(){let a=meaning.filter(x=>x[0]===id);if(!a.length)a=meaning.filter(x=>x[0]!==choice?.data?.[0]);const data=a[Math.floor(Math.random()*a.length)];const order=[2,3,4];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}choice={data,order};chosen=null;}
+  const choiceItems=[
+    ...meaning.map((m,i)=>({id:"legacy-"+i,tense:m[0],prompt:m[1],options:m.slice(2,5).map((text,k)=>({text,why:k===0?m[5]:""})),answer:0})),
+    ...(Array.isArray(window.TenseChoiceExtra)?window.TenseChoiceExtra:[]).filter(e=>lessonBy[e.tense]&&e.options?.length===3&&[0,1,2].includes(e.answer)).map((e,i)=>({...e,id:e.id||"context-"+i,detail:true}))
+  ];
+  function completedExample(e){
+    const answer=e.options[e.answer].text;
+    const quoted=e.prompt.match(/«\s*([^»]+)»/);
+    return quoted?.[1]?.includes("___")?quoted[1].trim().replace("___",()=>answer):answer;
+  }
+  function choicePool(){
+    if(choiceScope==="missed")return choiceItems.filter(q=>state.choiceMisses[q.id]);
+    if(choiceScope==="selected")return choiceItems.filter(q=>q.tense===id);
+    if(choiceScope==="all")return choiceItems;
+    return choiceItems.filter(q=>lessonBy[q.tense].level===choiceScope);
+  }
+  function choosePrompt(){
+    const pool=choicePool(), previous=choice?.data.id;chosen=null;
+    if(!pool.length){choice=null;return;}
+    const key=choiceScope==="selected"?id:choiceScope;
+    const seen=seenChoices.get(key)||new Set();seenChoices.set(key,seen);
+    let next=pool.filter(e=>!seen.has(e.id));
+    if(!next.length){seen.clear();next=pool.filter(e=>e.id!==previous);}
+    if(!next.length)next=pool;
+    const data=next[Math.trunc(Math.random()*next.length)];
+    seen.add(data.id);
+    const order=[0,1,2];
+    for(let i=order.length-1;i>0;i--){const j=Math.trunc(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+    choice={data,order};
+  }
   function choose(){
     if(!choice)choosePrompt();
-    const l=section("Choose the tense in context"),x=choice.data;
-    l.append(paragraph("Compare the meaning of complete sentences, not just their endings.","tense-kicker"));
-    if(x[0]!==id)l.append(paragraph("Mixed practice · "+lessonBy[x[0]].name,"tense-kicker"));
-    l.append(make("h3",{},x[1]));
+    const l=section("Choose the tense in context"), span=make("div",{class:"tense-actions"});
+    span.append(pickRef([["selected","Selected tense"],["Everyday","Mix everyday tenses"],["Advanced","Mix advanced forms"],["Literary","Mix literary forms"],["all","Mix all forms"],["missed","Review missed questions"]],x=>{choiceScope=x;choice=null;render();$("context-prompt")?.focus()},choiceScope,"Practice set"));
+    l.append(span);
+    const count=choicePool().length;
+    l.append(paragraph(count+(count===1?" scenario":" scenarios")+" in this set. Choose the sentence that fits the situation.","tense-kicker"));
+    if(!choice){l.append(paragraph(choiceScope==="missed"?"No missed context questions to review.":"No scenarios in this set yet."));return l}
+    const x=choice.data, options=make("div",{class:"tense-choice-grid"});
+    if(x.title)l.append(paragraph(x.title,"tense-kicker"));
+    l.append(make("h3",{id:"context-prompt",tabindex:"-1"},x.prompt));
     for(const k of choice.order){
-      const b=button(x[k],()=>{if(chosen!==null)return;chosen=k;const key=lessonBy[x[0]]?x[0]:id;const r=state.byTense[key]||(state.byTense[key]={});r.choices=(r.choices||0)+1;if(k===2)r.choiceCorrect=(r.choiceCorrect||0)+1;state.last=id;save();render();});
-      b.lang="fr";if(chosen!==null){b.disabled=true;if(k===2)b.setAttribute("data-correct","true");}l.append(b);
+      const b=button(x.options[k].text,()=>{
+        if(chosen!==null)return;
+        chosen=k;
+        const r=state.byTense[x.tense]||(state.byTense[x.tense]={});
+        r.choices=(r.choices||0)+1;
+        if(k===x.answer){r.choiceCorrect=(r.choiceCorrect||0)+1;delete state.choiceMisses[x.id];}
+        else state.choiceMisses[x.id]=true;
+        state.last=id;save();render();$("context-feedback")?.focus();
+      });
+      b.lang="fr";if(chosen!==null){b.disabled=true;if(k===x.answer)b.dataset.correct="true";else if(k===chosen)b.dataset.chosen="true";}
+      options.append(b);
     }
-    if(chosen!==null)l.append(make("div",{class:"tense-feedback","data-kind":chosen===2?"correct":"incorrect",role:"status"},(chosen===2?"Correct. ":"Not quite. ")+x[5]),button("Next context",()=>{choosePrompt();render()},"site-cta"));
+    l.append(options);
+    if(chosen!==null){
+      const correct=chosen===x.answer, a=x.options[x.answer];
+      const feedback=make("section",{id:"context-feedback",class:"tense-feedback","data-kind":correct?"correct":"incorrect",tabindex:"-1"});
+      feedback.append(make("h3",{},correct?"Correct":"Not quite"),french("p",completedExample(x)),paragraph(a.why));
+      if(x.detail){
+        const why=make("details");why.append(make("summary",{},"Why the other choices don’t fit"));
+        for(const k of choice.order.filter(k=>k!==x.answer))why.append(french("strong",x.options[k].text),paragraph(x.options[k].why));
+        feedback.append(why);
+      }
+      l.append(feedback);
+    }
+    l.append(button(chosen===null?"Skip to a different scenario":"Next context",()=>{choosePrompt();render();$("context-prompt")?.focus()},chosen!==null?"site-cta":"site-cta secondary"));
     return l;
   }
   const clock=()=>{const n=until?Math.max(0,Math.ceil((until-Date.now())/1000)):seconds;return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};

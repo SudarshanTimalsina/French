@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   const mode = document.body.dataset.expression;
   const bank = window.TcfBank || {};
+  const worked = window.TcfWorked || {};
   const speaking = mode === "speaking";
   const key = "french-tcf-" + mode + "-v1";
   const stages = speaking ? [
@@ -17,6 +18,16 @@
   let task = 1, current, media, waiting = false, leaving = false, objectUrl, recordingId, dbPromise, timerId, timerEnd, phase, remaining;
   let state = read();
   const used = {};
+  let listMode = "all";
+  const guides=speaking?[
+    ["Answer the question directly first. Then add one detail, a reason, or a concrete example.","Practise answering aloud without preparing a script.","French starter: En ce moment, je… Ce que j’apprécie surtout, c’est…"],
+    ["Briefly explain why you’re asking, then ask about details that affect your decision.","Listen to each reply before following up. Finish by confirming one detail or saying what you’ll do.","French starter: Si j’ai bien compris… Et dans ce cas, est-ce que… ?"],
+    ["State your position, develop two reasons, and support at least one with a concrete example.","Acknowledge a reasonable objection, then explain why your conclusion still follows.","French starter: À mon avis… Cela dit… C’est pour cette raison que…"]
+  ]:[
+    ["Before drafting, identify who you’re writing to and underline each thing the prompt asks for.","Use a greeting and closing that fit the relationship. Re-read to check you covered every requested detail.","French starter: Je t’écris pour… / Je me permets de vous écrire au sujet de…"],
+    ["Give the audience enough context: who, where, and when. Then tell what happened in a useful order.","Explain what you thought or learned, with a concrete example instead of only saying it was good or bad.","French starter: Au début… Ce qui m’a le plus marqué, c’est…"],
+    ["In the first part, name the common issue and contrast the two documents in your own words.","In the second part, take a clear position. Give reasons and a concrete example without copying the documents.","French starter: Le premier document insiste sur…, tandis que le second met en avant…"]
+  ];
   function read() {
     try { const value = JSON.parse(localStorage.getItem(key)); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; } catch { return {}; }
   }
@@ -34,11 +45,13 @@
     let found = 0;
     const frag = document.createDocumentFragment();
     source.forEach((item,i) => {
+      if (listMode==="worked"&&!worked[item.id]) return;
       if (q && !normalize([item.title,item.prompt,...(item.documents||[]).map(d=>d.text||d)].join(" ")).includes(q)) return;
       found++;
       const li = document.createElement("li"), button = setText("button",item.title);
       button.lang = "fr";
       button.type = "button";
+      if(worked[item.id]){const badge=setText("span","Worked sample available");badge.lang="en";button.append(badge);}
       const saved = state[item.id];
       if (saved?.done || saved?.draft?.trim()) {
         const label = setText("span",saved.done ? "Practised" : "Draft on this device"); label.lang = "en"; button.append(label);
@@ -47,7 +60,7 @@
       li.append(button); frag.append(li);
     });
     $("questions").replaceChildren(frag);
-    $("list-count").textContent = found + (found === 1 ? " question" : " questions");
+    $("list-count").textContent = found + (listMode==="worked" ? (found===1?" worked sample":" worked samples") : (found===1?" question":" questions"));
   }
   function busy() {
     return waiting || Boolean(media);
@@ -64,6 +77,8 @@
     if (speaking) { resetTimer(); showAudio(null); }
     $("workspace").hidden = true;
     $("question-search").value = "";
+    $("task-guide-content").replaceChildren(...guides[task-1].map(step=>setText("p",step)));
+    $("worked").disabled=!(bank[task]||[]).some(p=>worked[p.id]);
     document.querySelectorAll("[data-task]").forEach(b => b.setAttribute("aria-pressed",String(+b.dataset.task === task)));
     const [label,min,max] = stages[task-1];
     const size = (bank[task] || []).length;
@@ -90,6 +105,15 @@
       const guide=setText("p",spans.map(x=>x.title+" : "+x.minWords+"–"+x.maxWords+" mots").join(" · "));
       guide.className="expr-meta"; docs.append(guide);
     }
+    const answerBox=$("worked-response"), sample=worked[item.id];
+    answerBox.replaceChildren();
+    if(sample){
+      const example=document.createElement("details");example.className="expr-worked";
+      const model=setText("p",sample.response);model.lang="fr";model.className="expr-model";
+      const tip=setText("p",sample.tip);tip.className="expr-meta";
+      example.append(setText("summary","Show worked sample"),setText("p",speaking?"A sample response, not an official script or a timing target. Try the question yourself first.":"A sample response, not an official answer. Write your own version first."),model,setText("strong","What to notice"),tip);
+      answerBox.append(example);
+    }
     $("complete").textContent = state[item.id]?.done ? "Marked practised" : "Mark practised";
     $("complete").disabled = state[item.id]?.done === true;
     message("");
@@ -111,11 +135,15 @@
     }
   }
   document.querySelectorAll("[data-task]").forEach(b => b.addEventListener("click",() => select(+b.dataset.task)));
-  $("browse").addEventListener("click",() => {
-    const list = $("bank-list"); list.hidden = !list.hidden;
-    $("browse").setAttribute("aria-expanded",String(!list.hidden));
-    if (!list.hidden) { renderList(); $("question-search").focus(); }
-  });
+  function showList(view){
+    const list=$("bank-list");list.hidden=!list.hidden&&listMode===view;listMode=view;
+    $("browse").setAttribute("aria-expanded",String(!list.hidden&&view==="all"));
+    $("worked").setAttribute("aria-expanded",String(!list.hidden&&view==="worked"));
+    $("list-heading").textContent=view==="worked"?"Worked samples":"All questions";
+    if(!list.hidden){$("question-search").value="";renderList();$("question-search").focus();}
+  }
+  $("browse").addEventListener("click",()=>showList("all"));
+  $("worked").addEventListener("click",()=>showList("worked"));
   $("question-search").addEventListener("input",renderList);
   $("random").addEventListener("click",() => {
     if (locked()) return;
