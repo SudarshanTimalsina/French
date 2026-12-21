@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Écoute TCF</title>
+<meta name="description" content="French listening practice for the TCF Canada exam: 40 full tests, practice by CEFR level, 905 unique numbered questions with audio, transcripts and explanations, a progress dashboard with a 0 to 699 score scale and a 35-minute exam mode where each recording plays once.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+/* Layout: sticky white header with tabs; content column 760px (1120px in exam).
+   Reading aids: 66ch passage measure, 1.7 line height, serif passages (Literata), hyperlegible UI (Atkinson), level colour-coding.
+   Single bright light theme by design: white surfaces, electric blue brand, coral + sun accents. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --tint:#f5f7ff; --surface:#ffffff; --fg:#15172e; --muted:#566079; --line:#e2e7f5;
+  --brand:#2f5bff; --brand-ink:#1b3fd1; --brand-soft:#e8eeff; --coral:#ff5d73; --sun:#ffc933; --sun-soft:#fff3c4;
+  --ok:#0e9f6e; --ok-soft:#dcf7ec; --bad:#e5484d; --bad-soft:#ffe6e8;
+  --a1:#10b981; --a2:#06b6d4; --b1:#2f5bff; --b2:#7c4dff; --c1:#e83e8c; --c2:#ff8a1f;
+  --head:"Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;
+  --sans:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --read:"Literata",Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --rs:19px;
+  --shadow:0 1px 2px rgba(31,45,120,.06),0 6px 18px rgba(31,45,120,.07);
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+.wrap{max-width:760px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:10}
+.bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:21px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--brand),var(--b2),var(--coral),var(--sun),var(--brand));display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
+.brand small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;background:none;padding:7px 13px;border-radius:99px;color:var(--muted);font-weight:700;font-size:14px;white-space:nowrap}
+nav button:hover{background:var(--tint)}
+nav button[aria-current="page"]{background:var(--brand);color:#fff}
+h1,h2,h3{font-family:var(--head);font-weight:700;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:30px;margin:26px 0 4px;line-height:1.15}
+h3.sec{font-size:19px;margin:28px 0 10px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:62ch}
+.sync{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.overall{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:12px 16px;background:var(--tint);border-radius:14px;flex-wrap:wrap}
+.overall .nums{font-size:14px;font-weight:700}
+.meter{flex:none;width:100%;height:10px;background:#e7eaf6;border-radius:99px;overflow:hidden;display:flex;min-width:100px}
+.overall .meter{flex:1 1 140px;width:auto}
+.meter i{display:block;height:100%}
+.tile .meter{margin-top:8px}
+.meter .g{background:var(--ok)}.meter .r{background:var(--bad)}
+.btn{border:2px solid var(--line);background:#fff;padding:8px 16px;border-radius:12px;font-weight:700}
+.btn:hover{border-color:var(--brand);color:var(--brand-ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 0 var(--brand-ink)}
+.btn.pri:hover{color:#fff;transform:translateY(-1px)}
+.btn.pri:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-ink)}
+.btn.sm{padding:4px 11px;font-size:13px;border-radius:9px;box-shadow:none!important}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+/* hero + score scale */
+.hero{background:linear-gradient(135deg,#eef2ff 0%,#fff 55%,#fff6dd 100%);border:1px solid var(--line);border-radius:20px;padding:20px 20px 16px;margin-top:20px;box-shadow:var(--shadow)}
+.hero h2{margin:0 0 6px;font-size:28px}
+.scale{position:relative;margin:34px 6px 34px;height:16px;border-radius:99px;display:flex;overflow:visible}
+.scale i{flex:1;display:block;position:relative}
+.scale i:first-child{border-radius:99px 0 0 99px}.scale i:last-child{border-radius:0 99px 99px 0}
+.scale i span{position:absolute;top:22px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:var(--muted)}
+.mark{position:absolute;top:-30px;transform:translateX(-50%);font-size:11px;font-weight:700;text-align:center;white-space:nowrap}
+.mark b{display:block;padding:2px 8px;border-radius:99px;color:#fff;font-size:12px}
+.mark::after{content:"";display:block;width:2px;height:22px;background:currentColor;margin:0 auto}
+.mark.you{color:var(--brand-ink)}.mark.you b{background:var(--brand)}
+.mark.goal{color:#b4570a}.mark.goal b{background:var(--c2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.tile{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+.tile .n{font-family:var(--head);font-size:34px;font-weight:700;line-height:1.05}
+.tile .l{font-size:13px;color:var(--muted);font-weight:700}
+.tile.sun{background:var(--sun-soft);border-color:#f3dd8d}
+.tile.mint{background:var(--ok-soft);border-color:#a9e8cf}
+.tile.blue{background:var(--brand-soft);border-color:#c4d2ff}
+.tile.pink{background:#ffe9ee;border-color:#ffc4d0}
+.goalbar{height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:6px}.goalbar i{display:block;height:100%;background:var(--c2);border-radius:99px}
+.lrows{display:grid;gap:10px}
+.lrow{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center}
+.lrow .lb{font-family:var(--head);font-weight:700;color:#fff;background:var(--lc);border-radius:10px;text-align:center;padding:5px 0;font-size:15px}
+.lrow .info{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+select,input[type=number]{font:inherit;font-weight:700;background:#fff;color:var(--fg);border:2px solid var(--line);border-radius:10px;padding:5px 10px}
+details.why{margin-top:26px;border:1px dashed var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:14px}
+details.why summary{cursor:pointer;font-weight:700;color:var(--fg)}
+details.why li{margin:6px 0}
+/* tests grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.tcard{text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:var(--shadow);transition:transform .12s,border-color .12s}
+.tcard:hover{border-color:var(--brand);transform:translateY(-2px)}
+.tcard b{font-family:var(--head);font-size:19px}
+.tcard .sub{font-size:12px;color:var(--muted)}
+.tcard .score{font-size:12px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;margin:16px 0;padding:14px 16px;background:var(--tint);border-radius:14px;align-items:center}
+label.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:14px}
+input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:2px solid var(--lc,var(--line));background:#fff;border-radius:99px;padding:5px 16px;font-weight:700;color:var(--lc,var(--fg))}
+.chip[aria-pressed="true"]{background:var(--lc);color:#fff}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
+.lvcard{background:#fff;border:2px solid color-mix(in srgb,var(--lc) 35%,white);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.lvcard .h{display:flex;justify-content:space-between;align-items:baseline}
+.lvcard .h b{font-family:var(--head);font-size:26px;color:var(--lc)}
+.lvcard .h span{font-size:12px;color:var(--muted);font-weight:700}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:7px}
+.cell{font-weight:700;font-size:13px;padding:7px 0 5px;border-radius:10px;border:2px solid color-mix(in srgb,var(--lc) 30%,white);background:#fff;text-align:center;font-variant-numeric:tabular-nums}
+.cell:hover{border-color:var(--lc)}
+.cell.ok{background:var(--ok-soft);border-color:var(--ok);color:#066b47}
+.cell.no{background:var(--bad-soft);border-color:var(--bad);color:#a3262b}
+.cell small{display:block;font-size:10px;opacity:.8;line-height:1;color:var(--lc)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap;font-weight:700}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:2px solid var(--line);background:#fff}
+.legend .l1::before{background:var(--ok-soft);border-color:var(--ok)}.legend .l2::before{background:var(--bad-soft);border-color:var(--bad)}
+/* question view */
+.qhead{display:flex;align-items:center;gap:8px 12px;margin:16px 0 10px;flex-wrap:wrap}
+.qhead .t{font-size:14px;color:var(--muted);font-weight:700}
+.qhead .id{font-size:13px;font-weight:700;padding:2px 9px;border-radius:8px;background:var(--tint);font-variant-numeric:tabular-nums}
+.lv{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--lc);color:#fff}
+.pts{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--sun);color:#4a3600}
+.spacer{margin-left:auto}
+.pbar{height:6px;background:#e7eaf6;border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--lc,var(--brand));border-radius:99px;transition:width .25s}
+.passage{background:#fffef8;border:1px solid #f0e9c8;border-left:6px solid var(--lc,var(--brand));border-radius:14px;padding:18px 22px;margin:14px 0;font-family:var(--read);font-size:var(--rs);line-height:1.7;white-space:pre-line;overflow-wrap:anywhere;max-width:70ch;color:#1b1d33}
+.passage mark{background:linear-gradient(transparent 12%,#ffe066 12%,#ffe066 92%,transparent 92%);color:inherit;padding:0 2px;border-radius:3px}
+.question{font-family:var(--read);font-size:calc(var(--rs) + 2px);font-weight:600;margin:18px 0 10px;line-height:1.4}
+.en{color:var(--muted);font-size:14px;font-style:italic;font-family:var(--sans);font-weight:400;margin-top:2px}
+.choice{display:flex;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:9px;align-items:flex-start;font-size:17px;transition:transform .1s,border-color .1s}
+.choice:hover:not([disabled]){border-color:var(--brand);transform:translateX(3px)}
+.choice .k{font-weight:700;width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--brand-ink);display:grid;place-items:center;flex:none;font-size:14px}
+.choice .tx{min-width:0;overflow-wrap:anywhere}
+.choice.sel{border-color:var(--brand);background:var(--brand-soft)}
+.choice.sel .k{background:var(--brand);color:#fff}
+.choice.right{border-color:var(--ok);background:var(--ok-soft)}.choice.right .k{background:var(--ok);color:#fff}
+.choice.wrong{border-color:var(--bad);background:var(--bad-soft)}.choice.wrong .k{background:var(--bad);color:#fff}
+.choice[disabled]{cursor:default}
+.actions{display:flex;gap:10px;align-items:center;margin:16px 0;flex-wrap:wrap}
+.explain{background:var(--tint);border-radius:14px;padding:14px 18px;margin-top:14px}
+.explain h3{font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--brand-ink);margin:0 0 6px;font-weight:700}
+.explain p{margin:0 0 12px;white-space:pre-line;max-width:68ch}
+.vocab{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;font-size:15px;margin:0}
+.vocab dt{font-family:var(--read);font-weight:600}.vocab dd{margin:0;color:var(--muted)}
+.verdict{font-weight:700;padding:9px 14px;border-radius:12px;margin-top:6px}
+.verdict.ok{background:var(--ok-soft);color:#066b47}.verdict.no{background:var(--bad-soft);color:#a3262b}
+.meta{font-size:12px;color:var(--muted);margin-top:10px}
+.qnav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.qnav button{width:34px;height:32px;border:2px solid var(--line);background:#fff;border-radius:9px;font-weight:700;font-size:12px;padding:0}
+.qnav button.done{background:var(--brand-soft);border-color:var(--brand)}
+.qnav button.cur{outline:3px solid var(--sun);outline-offset:1px}
+.qnav button.ok{background:var(--ok-soft);border-color:var(--ok);color:#066b47}.qnav button.no{background:var(--bad-soft);border-color:var(--bad);color:#a3262b}
+.sizer{display:inline-flex;gap:2px}
+/* results */
+.result{text-align:center;padding:24px 18px;background:linear-gradient(160deg,#eef2ff,#fff 55%,#fff6dd);border:1px solid var(--line);border-radius:22px;margin-top:20px;box-shadow:var(--shadow)}
+.ring{position:relative;width:200px;height:200px;margin:8px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-content:center;font-family:var(--head)}
+.ring .num b{font-size:50px;line-height:1;font-variant-numeric:tabular-nums}
+.ring .num span{font-size:13px;color:var(--muted);font-weight:700}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.badge{font-weight:700;padding:5px 14px;border-radius:99px;background:var(--brand);color:#fff}
+.badge.alt{background:var(--sun);color:#4a3600}.badge.good{background:var(--ok);color:#fff}
+.bylv{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:18px 0;text-align:left}
+.bylv div{border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--lc) 12%,white);border:1px solid color-mix(in srgb,var(--lc) 35%,white)}
+.bylv b{display:block;font-size:17px;font-family:var(--head);color:var(--lc)}
+.losses{text-align:left;margin:10px auto;max-width:520px;font-size:14px}
+.losses span{display:inline-block;margin:3px 6px 3px 0;padding:2px 9px;border-radius:99px;background:var(--bad-soft);color:#a3262b;font-weight:700}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+.foot{margin-top:36px;font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-16px;width:10px;height:14px;border-radius:2px;animation:fall var(--d) cubic-bezier(.3,.6,.5,1) forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r));opacity:.9}}
+@media (max-width:520px){.passage{padding:14px 16px}h2{font-size:26px}.brand small{display:none}.choice{font-size:16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.confetti{display:none}}
+/* exam mode: neutral institutional look, French labels, two-pane (document | question) */
+:root{--xbar:#1b2a6b;--xbg:#eef1f8;--flag:#e8590c}
+body.exam{background:var(--xbg)}
+body.exam .wrap{max-width:1120px}
+.xbar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;background:var(--xbar);color:#fff;padding:10px max(16px,env(safe-area-inset-left,0px));margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));position:sticky;top:env(safe-area-inset-top,0px);z-index:6}
+.xbar .xt{font-weight:700}.xbar .xt small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.xbar .xq{margin:0 auto;font-size:14px;font-weight:700}
+.xbar .xtimer{font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;background:rgba(255,255,255,.14);border:0;color:inherit;padding:4px 12px;border-radius:8px}
+.xbar .xtimer.low{background:var(--coral)}
+.xbar .btn{background:transparent;color:inherit;border-color:rgba(255,255,255,.55)}
+.xbar .btn:hover{background:rgba(255,255,255,.16);color:#fff}
+.xcols{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media (min-width:900px){.xcols{grid-template-columns:1.1fr 1fr;align-items:start}}
+.xpanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0;box-shadow:var(--shadow)}
+.xpanel h3{font-family:var(--sans);font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700;margin:0 0 10px}
+.xpanel .passage{border:0;border-left:0;padding:0;margin:0;background:none;max-width:none}
+.xpanel .question{margin-top:0}
+.xopt{display:flex;gap:6px;margin-bottom:9px;align-items:stretch}
+.xopt .choice{margin:0;flex:1}
+.xopt .elim{flex:none;width:40px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);font-size:16px;line-height:1}
+.xopt.out .tx{text-decoration:line-through;opacity:.45}
+.flagbtn[aria-pressed="true"]{background:#fff0e5;border-color:var(--flag);color:var(--flag)}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:7px}
+.pal button{height:38px;border:2px solid var(--line);background:#fff;border-radius:10px;font-weight:700;font-size:13px;position:relative;padding:0}
+.pal button.a{background:var(--brand);border-color:var(--brand);color:#fff}
+.pal button.c{outline:3px solid var(--sun);outline-offset:1px}
+.pal button.f::after{content:"";position:absolute;right:-2px;top:-2px;border:8px solid transparent;border-top-color:var(--flag);border-right-color:var(--flag);border-top-right-radius:9px}
+.pallegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px;font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--coral);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:var(--shadow)}
+.summary{max-width:720px;margin:24px auto}
+.sumstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.sumstats div{border-radius:12px;padding:10px;text-align:center;background:var(--tint);font-weight:700;font-size:13px}
+.sumstats b{display:block;font-family:var(--head);font-size:28px}
+.hist{font-size:13px;color:var(--muted);display:grid;gap:4px;margin-top:10px}
+.cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0;padding:14px 16px;background:var(--sun-soft);border:1px solid #f3dd8d;border-radius:14px}
+/* listening: audio card, picture-question note */
+.audio{display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;background:linear-gradient(135deg,#eef2ff,#fff 70%);border:1px solid var(--line);border-left:6px solid var(--lc,var(--brand));border-radius:16px;padding:14px 18px;margin:14px 0;box-shadow:var(--shadow)}
+.play{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 0 var(--brand-ink);padding:0 0 0 3px}
+.play[data-state="playing"]{padding:0;background:var(--coral);box-shadow:0 4px 0 #d83a52}
+.play:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand-ink)}
+.play[disabled]{opacity:.5;cursor:not-allowed}
+.scrub{flex:1 1 160px;min-width:120px;display:flex;flex-direction:column;gap:4px}
+.scrub input[type=range]{width:100%;accent-color:var(--brand);height:22px;margin:0}
+.scrub .tm{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.audio .ctl{display:flex;gap:8px;align-items:center}
+.audio .msg{flex-basis:100%;font-size:13px;font-weight:700;color:var(--bad)}
+.note{background:var(--sun-soft);border:1px solid #f3dd8d;border-radius:12px;padding:10px 14px;font-size:14px;margin:10px 0}
+.hint{color:var(--muted);font-style:italic;font-family:var(--read);font-size:calc(var(--rs) + 1px);margin:16px 0 10px}
+.otag{font-size:11px;font-weight:700;color:var(--muted);background:var(--tint);border-radius:6px;padding:1px 6px;margin-left:6px}
+.xaudio{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--tint);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.xaudio .st{font-weight:700}
+.xaudio .bar2{flex:1 1 140px;height:8px;border-radius:99px;background:#dfe5f7;overflow:hidden}
+.xaudio .bar2 i{display:block;height:100%;background:var(--brand);width:0}
+.transcript{white-space:pre-line;font-family:var(--read);font-size:calc(var(--rs) - 1px);line-height:1.7;max-width:70ch;margin:0 0 12px}
+.transcript mark{background:linear-gradient(transparent 12%,#ffe066 12%,#ffe066 92%,transparent 92%);color:inherit;padding:0 2px;border-radius:3px}
+.explain .transcript.en{font-family:var(--sans);font-style:italic;color:var(--muted);font-size:15px}
+
+</style>
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="french-site" data-page="tcf_listening">
+<header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html" aria-current="page">Listening</a><a href="daily.html">Daily</a><a href="resources.html">Resources</a></nav></div></header>
+<header class="top"><div class="bar">
+  <div class="brand"><span class="logo" aria-hidden="true">♪</span><span>Écoute TCF <small id="count"></small></span></div>
+  <nav id="nav" aria-label="Sections">
+    <button data-v="home">Home</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Unique questions</button><button data-v="exam">Exam</button>
+  </nav>
+</div></header>
+<main class="wrap" id="app"><div class="loading">Loading questions…</div></main>
+
+<script>
+"use strict";
+const AUDIO_DIR="Lis_Audio/";   // all audio files sit directly in this folder, next to index.html
+const LV=["A1","A2","B1","B2","C1","C2"];
+const DIST={A1:4,A2:6,B1:9,B2:11,C1:5,C2:4};            // real split of the 39 listening questions
+/* Points: community-published TCF Canada listening weighting by question position (sums to 699). Official scoring is not published. */
+const POS=[...Array(4).fill(3),...Array(6).fill(9),...Array(9).fill(15),...Array(11).fill(21),...Array(5).fill(27),...Array(4).fill(33)];
+const LP={A1:3,A2:9,B1:15,B2:21,C1:27,C2:33};
+const NCLC_MIN={7:458,8:503,9:523,10:549};                // IRCC listening ranges
+const nclc=p=>p>=549?"10+":p>=523?"9":p>=503?"8":p>=458?"7":p>=398?"6":p>=369?"5":p>=331?"4":"under 4";
+const cefr=p=>p>=600?"C2":p>=500?"C1":p>=400?"B2":p>=300?"B1":p>=200?"A2":p>=101?"A1":"below A1";
+let Q=[],BY={},TESTS={};
+let P={q:{},t:{},x:{},d:{},s:{}};   // q[id]=[tries,lastOk,ts] t[test]=[score,total,ts,pts] x[ts]=[label,score,total,secs,ts,pts] d[day]=n s={target,goal}
+let view="home",S=null,E=null,HL=true,RS=19,RATE=1,AP=true;
+const $=s=>document.querySelector(s);
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const [x,y] of Object.entries(a)){if(x==="class")e.className=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==false&&y!=null)e.setAttribute(x,y===true?"":y)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const lc=l=>`--lc:var(--${l.toLowerCase()})`;
+const target=()=>P.s.target||523, goal=()=>P.s.goal||20;
+
+/* ---------- persistence: browser progress ---------- */
+const LS="tcf-listening-v1",LSX="tcf-listening-exam-v1",LSR="tcf-listening-rs",LSA="tcf-listening-ap";
+function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.q){j.t=j.t||{};j.x=j.x||{};j.d=j.d||{};j.s=j.s||{};return j}}catch(e){}return null}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(P))}catch(e){}}
+function merge(a,b){const o={q:{},t:{},x:{},d:{},s:{...(b.s||{}),...(a.s||{})}},TS={q:2,t:2,x:4};
+  for(const k of ["q","t","x"]){const ks=new Set([...Object.keys(a[k]||{}),...Object.keys(b[k]||{})]);
+    for(const id of ks){const x=(a[k]||{})[id],y=(b[k]||{})[id];o[k][id]=!x?y:!y?x:((x[TS[k]]||0)>=(y[TS[k]]||0)?x:y)}}
+  for(const k of new Set([...Object.keys(a.d||{}),...Object.keys(b.d||{})]))o.d[k]=Math.max((a.d||{})[k]||0,(b.d||{})[k]||0);
+  return o}
+const syncState="Saved on this device";
+function queueSave(){lsSave()}
+const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function record(id,ok){const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
+const st=id=>{const p=P.q[id];return !p?"new":p[1]?"ok":"no"};
+function streak(){let n=0,d=new Date();if(!P.d[dayKey(d)])d.setDate(d.getDate()-1);while(P.d[dayKey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
+function setRS(v){RS=Math.max(15,Math.min(28,v));document.documentElement.style.setProperty("--rs",RS+"px");try{localStorage.setItem(LSR,RS)}catch(e){}}
+
+/* ---------- audio ---------- */
+const AU=new Audio();AU.preload="auto";
+let auQ=null,auIdx=0,auErr="",auUI=null;
+function auLoad(q){
+  if(auQ===q.n)return false;
+  auQ=q.n;auIdx=0;auErr="";AU.pause();AU.src=AUDIO_DIR+q.au[0];AU.defaultPlaybackRate=AU.playbackRate=E&&view==="exam"&&!S?1:RATE;AU.load();return true;
+}
+function auStop(){AU.pause();auQ=null}
+["timeupdate","play","pause","ended","loadedmetadata","durationchange"].forEach(t=>AU.addEventListener(t,()=>auUI&&auUI()));
+AU.addEventListener("error",()=>{
+  const q=BY[auQ];if(!q)return;
+  if(auIdx<q.au.length-1){auIdx++;AU.src=AUDIO_DIR+q.au[auIdx];AU.load();AU.play().catch(()=>{})}
+  else{auErr="Audio file not found: "+AUDIO_DIR+q.au[0];auUI&&auUI()}
+});
+function audioCard(q){
+  const dur=()=>isFinite(AU.duration)?AU.duration:0;
+  const play=el("button",{class:"play","aria-label":"Play or pause",onclick:()=>{if(AU.paused){if(AU.ended)AU.currentTime=0;AU.play().catch(()=>{})}else AU.pause()}});
+  const rng=el("input",{type:"range",min:0,max:1000,value:0,"aria-label":"Audio position",oninput:e=>{if(dur())AU.currentTime=e.target.value/1000*dur()}});
+  const cur=el("span"),tot=el("span"),msg=el("div",{class:"msg",role:"alert"});
+  const speed=el("select",{"aria-label":"Playback speed",onchange:e=>{RATE=+e.target.value;AU.playbackRate=AU.defaultPlaybackRate=RATE}},...[[.75,"0.75×"],[.9,"0.9×"],[1,"1×"],[1.25,"1.25×"]].map(([v,t])=>el("option",{value:v,selected:RATE===v},t)));
+  const back=el("button",{class:"btn sm","aria-label":"Back 5 seconds",onclick:()=>{AU.currentTime=Math.max(0,AU.currentTime-5)}},"↺ 5s");
+  const upd=()=>{const pl=!AU.paused&&!AU.ended;play.dataset.state=pl?"playing":"paused";play.textContent=pl?"❚❚":"▶";
+    cur.textContent=mmss(AU.currentTime);tot.textContent=dur()?mmss(dur()):(q.du||"");
+    if(document.activeElement!==rng)rng.value=dur()?AU.currentTime/dur()*1000:0;msg.textContent=auErr;msg.hidden=!auErr};
+  auUI=upd;upd();
+  return el("div",{class:"audio"},play,el("div",{class:"scrub"},rng,el("div",{class:"tm"},cur,tot)),el("div",{class:"ctl"},back,speed),msg);
+}
+
+/* ---------- helpers ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const stats=ids=>{let ok=0,no=0;for(const id of ids){const s=st(id);if(s==="ok")ok++;else if(s==="no")no++}return{ok,no,n:ids.length,left:ids.length-ok-no}};
+const meter=s=>el("div",{class:"meter",title:`${s.ok} right · ${s.no} wrong · ${s.left} not done`},el("i",{class:"g",style:`width:${s.ok/s.n*100}%`}),el("i",{class:"r",style:`width:${s.no/s.n*100}%`}));
+const testLabel=t=>t==41?"Extra set":"Test "+t;
+const mmss=s=>{s=Math.max(0,s|0);return String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function parseVocab(v){const r=[],re=/\[\s*([^\]]*?)\s*\]/g;let m;while((m=re.exec(v))){const i=m[1].indexOf(",");if(i>0)r.push([m[1].slice(0,i).trim(),m[1].slice(i+1).trim()])}return r}
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+// Evidence highlight: finds the sentence the dataset's "key line" points to inside the transcript.
+function transcriptNodes(q,ev){
+  const text=q.tr||"";if(!ev||!q.k||!text)return [text];
+  const words=q.k.replace(/^\s*(\.\.\.|…)/,"").trim().split(/\s+/).filter(Boolean);
+  for(const n of [words.length,Math.min(words.length,5)]){
+    if(n<2)break;
+    const re=new RegExp(words.slice(0,n).map(w=>esc(w).replace(/['’]/g,"['’]")).join("\\s+"),"i"),m=re.exec(text);
+    if(m){const tail=/[^.!?…]*[.!?…]?["»”]?/y;tail.lastIndex=m.index;const e=tail.exec(text);const end=Math.max(m.index+m[0].length,m.index+(e?e[0].length:0));
+      return [text.slice(0,m.index),el("mark",{},text.slice(m.index,end)),text.slice(end)]}
+  }
+  return [text];
+}
+const MODES=[["practice","Practice: answer, then see the explanation"],["end","Practice: check everything at the end"],["study","Study: answers, transcript and explanations shown"]];
+const modeSel=o=>el("select",{"aria-label":"Mode",onchange:e=>o.mode=e.target.value},...MODES.map(([v,t])=>el("option",{value:v,selected:o.mode===v},t)));
+const modeCfg=o=>({feedback:o.mode==="practice",study:o.mode==="study"});
+const sizer=()=>el("span",{class:"sizer",role:"group","aria-label":"Text size"},el("button",{class:"btn sm","aria-label":"Smaller text",onclick:()=>{setRS(RS-1);render()}},"A−"),el("button",{class:"btn sm","aria-label":"Larger text",onclick:()=>{setRS(RS+1);render()}},"A+"));
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const c=el("div",{class:"confetti","aria-hidden":"true"}),cols=["#2f5bff","#ff5d73","#ffc933","#10b981","#7c4dff","#ff8a1f"];
+  for(let i=0;i<70;i++)c.append(el("i",{style:`left:${Math.random()*100}%;background:${cols[i%6]};--x:${(Math.random()-.5)*240}px;--r:${Math.random()*720}deg;--d:${2.2+Math.random()*1.6}s;animation-delay:${Math.random()*.6}s`}));
+  document.body.append(c);setTimeout(()=>c.remove(),5000);
+}
+function countUp(node,to){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!to){node.textContent=to;return}
+  const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/900);node.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0);
+}
+
+/* ---------- points + result card ---------- */
+const itemPts=(pos,ids,i)=>pos?POS[i]:LP[BY[ids[i]].l];
+function resultCard({title,ids,ans,pos,secs}){
+  const n=ids.length;let earned=0,max=0;const lost=[];
+  const byL={};for(const l of LV)byL[l]={ok:0,n:0,p:0,pm:0};
+  ids.forEach((id,i)=>{const p=itemPts(pos,ids,i),q=BY[id],ok=ans[id]===q.a;max+=p;byL[q.l].n++;byL[q.l].pm+=p;if(ok){earned+=p;byL[q.l].ok++;byL[q.l].p+=p}else lost.push([i,id,p])});
+  const full=pos&&n===39,pct=max?earned/max:0,tp=NCLC_MIN[nclc(target())]||target();
+  const root=el("section",{class:"result"});
+  root.append(el("div",{class:"lead",style:"margin:0"},title));
+  const num=el("b",{},"0"),ring=el("div",{class:"ring"});
+  ring.innerHTML='<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#ff5d73"/></linearGradient></defs><circle cx="100" cy="100" r="84" fill="none" stroke="#e7eaf6" stroke-width="16"/><circle id="rc" cx="100" cy="100" r="84" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 528" style="transition:stroke-dasharray 1s cubic-bezier(.3,.7,.2,1)"/></svg>';
+  ring.append(el("div",{class:"num"},num,el("span",{},`of ${max} points`)));
+  root.append(ring);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=ring.querySelector("#rc");if(c)c.setAttribute("stroke-dasharray",`${(pct*527.8).toFixed(1)} 528`);countUp(num,earned)}));
+  const badges=el("div",{class:"badges"});
+  badges.append(el("span",{class:"badge alt"},`${ids.filter(i=>ans[i]===BY[i].a).length}/${n} right`));
+  if(full){badges.append(el("span",{class:"badge"},"NCLC "+nclc(earned)),el("span",{class:"badge"},"CEFR "+cefr(earned)));
+    badges.append(el("span",{class:"badge "+(earned>=tp?"good":"alt")},earned>=tp?`Goal NCLC ${nclc(target())} reached`:`${tp-earned} points to NCLC ${nclc(target())}`))}
+  if(secs!=null)badges.append(el("span",{class:"badge alt"},mmss(secs)+" used"));
+  root.append(badges);
+  if(!full)root.append(el("p",{class:"lead",style:"margin:4px auto 0;font-size:13px"},"Points use each question's level weight. NCLC and CEFR estimates appear for a complete 39-question test or exam."));
+  const b=el("div",{class:"bylv"});
+  for(const l of LV){const x=byL[l];if(!x.n)continue;b.append(el("div",{style:lc(l)},el("b",{},`${x.ok}/${x.n}`),`${l} · ${x.p}/${x.pm} pts`))}
+  root.append(b);
+  if(lost.length){lost.sort((a,b)=>b[2]-a[2]);
+    root.append(el("div",{class:"losses"},"Biggest point losses: ",...lost.slice(0,6).map(([i,id,p])=>el("span",{},`${pos?"Q"+(i+1):"#"+id} −${p}`))));}
+  if(pct>=.8||(full&&earned>=tp))setTimeout(confetti,500);
+  return {root,earned,max,lost};
+}
+
+/* ---------- views ---------- */
+function overall(){
+  const s=stats(Q.map(q=>q.n));
+  return el("div",{class:"overall"},el("div",{class:"nums"},`${s.ok+s.no} / ${s.n} unique done · ${s.ok} right · ${s.no} wrong`),meter(s),el("span",{class:"sync",id:"sync"},syncState));
+}
+function bestPts(){let b=null;for(const x of Object.values(P.x))if(x[5]!=null)b=Math.max(b??0,x[5]);for(const x of Object.values(P.t))if(x[3]!=null)b=Math.max(b??0,x[3]);return b}
+function vHome(){
+  const root=el("section"),best=bestPts(),tg=target(),tp=NCLC_MIN[nclc(tg)];
+  const hero=el("div",{class:"hero"});
+  hero.append(el("h2",{},`Your road to NCLC ${nclc(tg)}`),
+    el("div",{style:"display:flex;gap:10px;align-items:center;flex-wrap:wrap"},el("label",{for:"tgt",style:"font-weight:700"},"Target"),
+      el("select",{id:"tgt",onchange:e=>{P.s.target=+e.target.value;queueSave();render()}},...[7,8,9,10].map(k=>el("option",{value:NCLC_MIN[k],selected:tp===NCLC_MIN[k]},`NCLC ${k}${k===10?"+":""} · ${NCLC_MIN[k]}+ points`)))));
+  const scale=el("div",{class:"scale","aria-hidden":"true"});
+  [["#cfd5e8",""],["var(--a1)","A1"],["var(--a2)","A2"],["var(--b1)","B1"],["var(--b2)","B2"],["var(--c1)","C1"],["var(--c2)","C2"]].forEach(([c,l])=>scale.append(el("i",{style:`background:${c}`},el("span",{},l))));
+  scale.append(el("div",{class:"mark goal",style:`left:${tp/7}%`},el("b",{},"Goal "+tp)));
+  if(best!=null)scale.append(el("div",{class:"mark you",style:`left:${Math.min(best,699)/7}%;${Math.abs(best-tp)<45?"top:-58px":""}`},el("b",{},"Best "+best)));
+  hero.append(scale);
+  hero.append(el("p",{style:"margin:0;font-weight:700"},best==null?"Take a full test or an exam to see your estimated listening score on this scale.":`Best estimate: ${best} points · NCLC ${nclc(best)} · CEFR ${cefr(best)}. ${best>=tp?"Goal reached. Aim for consistency now.":`${tp-best} points to go.`}`),
+    el("p",{class:"lead",style:"margin:4px 0 0;font-size:13px"},"Scale 0 to 699. Points per question are a community estimate, not official."));
+  root.append(hero);
+  const s=stats(Q.map(q=>q.n)),acc=s.ok+s.no?Math.round(s.ok/(s.ok+s.no)*100):0,today=P.d[dayKey()]||0;
+  root.append(el("div",{class:"tiles"},
+    el("div",{class:"tile mint"},el("span",{class:"n"},`${s.ok+s.no}`),el("span",{class:"l"},`of ${s.n} unique questions done`),meter(s)),
+    el("div",{class:"tile blue"},el("span",{class:"n"},acc+"%"),el("span",{class:"l"},"right on latest attempts")),
+    el("div",{class:"tile pink"},el("span",{class:"n"},streak()),el("span",{class:"l"},"day streak")),
+    el("div",{class:"tile sun"},el("span",{class:"n"},`${today}/${goal()}`),el("span",{class:"l"},"answered today"),el("div",{class:"goalbar"},el("i",{style:`width:${Math.min(100,today/goal()*100)}%`})),
+      el("select",{"aria-label":"Daily goal",style:"margin-top:8px;font-size:12px;padding:2px 6px",onchange:e=>{P.s.goal=+e.target.value;queueSave();render()}},...[10,20,40,80].map(g=>el("option",{value:g,selected:goal()===g},`Goal ${g} a day`))))));
+  const days=[];for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([dayKey(d),d])}
+  root.append(el("h3",{class:"sec"},"Last 4 weeks"),el("div",{style:"display:grid;grid-template-columns:repeat(28,1fr);gap:4px"},...days.map(([k,d])=>{const n=P.d[k]||0,a=n?Math.min(1,.25+n/goal()*.75):0;
+    return el("div",{title:`${d.toLocaleDateString()}: ${n} answered`,style:`aspect-ratio:1;border-radius:5px;background:${n?`color-mix(in srgb,var(--brand) ${Math.round(a*100)}%,white)`:"#eef0f8"}`})})));
+  root.append(el("h3",{class:"sec"},"By level"));
+  const rows=el("div",{class:"lrows"});
+  for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),x=stats(ids);
+    rows.append(el("div",{class:"lrow",style:lc(l)},el("div",{class:"lb"},l),meter(x),el("div",{class:"info"},`${x.ok+x.no}/${x.n} done · ${x.ok+x.no?Math.round(x.ok/(x.ok+x.no)*100):0}% right`)))}
+  root.append(rows);
+  const next=Q.find(q=>st(q.n)==="new"),wrong=Q.filter(q=>st(q.n)==="no").map(q=>q.n);
+  root.append(el("h3",{class:"sec"},"Next step"),el("div",{class:"actions",style:"margin-top:0"},
+    next?el("button",{class:"btn pri",onclick:()=>start({kind:"unique",title:"Unique questions",ids:Q.slice(Q.indexOf(next)).map(q=>q.n),feedback:true})},`Continue at #${next.n}`):null,
+    wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} mistakes`):null,
+    el("button",{class:"btn",onclick:()=>{view="exam";render()}},"Take an exam")));
+  root.append(el("div",{class:"foot"},"Progress is saved in this browser.",el("button",{class:"btn sm",onclick:exportP},"Copy backup"),el("button",{class:"btn sm",onclick:importP},"Import backup")));
+  return root;
+}
+const tM={mode:"practice"};
+function vTests(){
+  const root=el("section");
+  root.append(el("h2",{},"Full tests"),el("p",{class:"lead"},"Each test follows the real order: 39 questions from A1 to C2, scored out of 699. The extra set has 20 more. For the timed version use the Exam tab."),overall());
+  root.append(el("div",{class:"opts"},modeSel(tM)));
+  const g=el("div",{class:"grid"});
+  for(const t of Object.keys(TESTS).map(Number).sort((a,b)=>a-b)){
+    const ids=TESTS[t],s=stats(ids),r=P.t[t];
+    g.append(el("button",{class:"tcard",onclick:()=>start({kind:"test",title:testLabel(t),test:t,ids,pos:ids.length===39,...modeCfg(tM)})},
+      el("b",{},testLabel(t)),el("span",{class:"sub"},ids.length+" questions"),meter(s),
+      el("span",{class:"score",style:r?"color:var(--brand-ink)":"color:var(--muted)"},r?`Last: ${r[0]}/${r[1]}${r[3]!=null?" · "+r[3]+" pts":""}`:"Not taken")));
+  }
+  root.append(g);return root;
+}
+const lvSel={set:new Set(["A1"]),filter:"new",count:20,shuffle:true,mode:"practice",pics:false};
+function vLevels(){
+  const root=el("section");
+  root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Draws from the unique questions only, so you never see the same one twice in a session. Each level carries its own points: A1 3, A2 9, B1 15, B2 21, C1 27, C2 33."),overall());
+  const g=el("div",{class:"lvgrid"});
+  for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),s=stats(ids);
+    g.append(el("div",{class:"lvcard",style:lc(l)},el("div",{class:"h"},el("b",{},l),el("span",{},`${s.ok+s.no}/${s.n}`)),meter(s),
+      el("span",{style:"font-size:12px;color:var(--muted)"},`${s.ok} right · ${s.no} wrong · ${s.left} new`),
+      el("button",{class:"btn sm",onclick:()=>{lvSel.set=new Set([l]);render()}},"Select")));}
+  root.append(g);
+  const chips=el("div",{class:"chips",role:"group","aria-label":"Levels"});
+  for(const l of LV)chips.append(el("button",{class:"chip",style:lc(l),"aria-pressed":lvSel.set.has(l),onclick:e=>{lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);e.currentTarget.setAttribute("aria-pressed",lvSel.set.has(l));upd()}},l));
+  const info=el("span",{class:"lead",style:"margin:0"});
+  const filt=el("select",{id:"lv-filter",onchange:e=>{lvSel.filter=e.target.value;upd()}},
+    ...[["new","Not done yet"],["wrong","Answered wrong"],["all","All"]].map(([v,t])=>el("option",{value:v,selected:lvSel.filter===v},t)));
+  const cnt=el("select",{id:"lv-count",onchange:e=>{lvSel.count=+e.target.value;upd()}},
+    ...[[10,"10 questions"],[20,"20 questions"],[39,"39 questions"],[9999,"All matching"]].map(([v,t])=>el("option",{value:v,selected:lvSel.count===v},t)));
+  const go=el("button",{class:"btn pri",onclick:()=>{const pool=pick();if(!pool.length)return;start({kind:"level",title:[...lvSel.set].sort().join(" + ")+(lvSel.mode==="study"?" study":" practice"),ids:pool,...modeCfg(lvSel)})}},"Start");
+  const match=q=>lvSel.set.has(q.l)&&(lvSel.pics||q.ty!=="I")&&(lvSel.filter==="all"||(lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"));
+  function pick(){let ids=Q.filter(match).map(q=>q.n);
+    if(lvSel.shuffle)ids=shuffle(ids);else ids.sort((a,b)=>a-b);return ids.slice(0,lvSel.count)}
+  function upd(){const n=Q.filter(match).length;
+    info.textContent=lvSel.set.size?`${n} questions match`:"Select at least one level";go.disabled=!n||!lvSel.set.size}
+  root.append(el("div",{class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
+    el("div",{style:"display:flex;gap:12px;flex-wrap:wrap;align-items:center"},filt,cnt,el("label",{class:"chk"},el("input",{type:"checkbox",checked:lvSel.shuffle,onchange:e=>lvSel.shuffle=e.target.checked}),"Shuffle"),modeSel(lvSel),
+      el("label",{class:"chk",title:"The pictures are not part of the data, so these are hard to answer"},el("input",{type:"checkbox",checked:lvSel.pics,onchange:e=>{lvSel.pics=e.target.checked;upd()}}),"Include picture questions")),
+    el("div",{style:"display:flex;gap:14px;align-items:center;flex-wrap:wrap"},go,info)));
+  upd();return root;
+}
+const uF={lv:"all",status:"all",mode:"practice"};
+function vUnique(){
+  const root=el("section");
+  root.append(el("h2",{},`${Q.length} unique questions`),el("p",{class:"lead"},"Every distinct question once, numbered in the order it first appears in the tests. Tap a number to open it. Right answers turn green, wrong ones red."),overall());
+  const f=Q.filter(q=>uF.lv==="all"||q.l===uF.lv),nextQ=f.find(q=>st(q.n)==="new");
+  const lvS=el("select",{id:"u-lv",onchange:e=>{uF.lv=e.target.value;render()}},...["all",...LV].map(v=>el("option",{value:v,selected:uF.lv===v},v==="all"?"All levels":v)));
+  const stS=el("select",{id:"u-st",onchange:e=>{uF.status=e.target.value;render()}},...[["all","All"],["new","Not done"],["ok","Right"],["no","Wrong"]].map(([v,t])=>el("option",{value:v,selected:uF.status===v},t)));
+  const list=f.filter(q=>uF.status==="all"||st(q.n)===uF.status);
+  const go=(ids,at)=>start({kind:"unique",title:"Unique questions",ids,at,...modeCfg(uF)});
+  root.append(el("div",{class:"filters"},lvS,stS,modeSel(uF)),
+    el("div",{class:"filters",style:"margin-top:0"},
+    el("button",{class:"btn pri",disabled:!nextQ,onclick:()=>go(f.slice(f.indexOf(nextQ)).map(q=>q.n))},nextQ?`Continue at #${nextQ.n}`:"All done"),
+    el("button",{class:"btn",disabled:!list.length,onclick:()=>go(list.map(q=>q.n))},`Start filtered (${list.length})`)));
+  root.append(el("div",{class:"legend"},el("span",{},"Not done"),el("span",{class:"l1"},"Right"),el("span",{class:"l2"},"Wrong")));
+  const g=el("div",{class:"ulist",style:"margin-top:12px"});
+  for(const q of list)g.append(el("button",{class:"cell "+st(q.n),style:lc(q.l),title:`#${q.n} · ${q.l}${q.ty==="I"?" · picture":""}`,onclick:()=>go(list.map(x=>x.n),list.indexOf(q))},q.n,el("small",{},q.l+(q.ty==="I"?" ▣":""))));
+  root.append(g);return root;
+}
+
+/* ---------- practice / study session ---------- */
+function start(cfg){
+  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
+  auStop();render();window.scrollTo(0,0);
+}
+function quit(){auStop();S=null;render();window.scrollTo(0,0)}
+function answer(k){
+  if(S.study||S.review)return;
+  const id=S.ids[S.i];if(S.ans[id]!=null&&S.feedback)return;
+  S.ans[id]=k;
+  if(S.feedback){S.shown[id]=true;record(id,k===BY[id].a)}
+  render();
+}
+function finish(){
+  AU.pause();
+  if(!S.feedback)for(const id of S.ids)if(S.ans[id]!=null)record(id,S.ans[id]===BY[id].a);
+  S.done=true;S.review=false;
+  if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
+  render();window.scrollTo(0,0);
+}
+const PIC_NOTE="Picture question: the picture isn't included in the data. You hear four sentences. Choose the one that fits the situation. The explanation describes the picture.";
+function optionBox(q,k,cls,disabled,en,onclick,sel){
+  return el("button",{class:cls,disabled,onclick,"aria-pressed":sel},
+    el("span",{class:"k"},"ABCD"[k]),
+    el("span",{class:"tx"},q.o[k],q.of&&q.of[k]?el("span",{class:"otag"},"English only"):null,en?el("div",{class:"en"},q.oe[k]):null));
+}
+function vSession(){
+  if(S.done&&!S.review)return vResult();
+  const id=S.ids[S.i],q=BY[id],a=S.ans[id],all=S.study||S.review,shown=all||(S.feedback&&S.shown[id]);
+  const root=el("section",{style:lc(q.l)});
+  const answered=S.ids.filter(x=>S.ans[x]!=null).length;
+  const fresh=auLoad(q);
+  root.append(el("div",{class:"qhead"},
+    el("button",{class:"btn sm",onclick:()=>S.done?(S.review=false,render()):quit()},S.done?"Results":"Exit"),
+    el("span",{class:"t"},`${S.title} · ${S.i+1}/${S.ids.length}`),
+    el("span",{class:"id",title:"Unique question number"},"#"+q.n),el("span",{class:"lv"},q.l),el("span",{class:"pts",title:"Points this question is worth"},itemPts(S.pos,S.ids,S.i)+" pts"),
+    el("span",{class:"spacer"}),sizer(),
+    el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:AP,onchange:e=>{AP=e.target.checked;try{localStorage.setItem(LSA,AP?1:0)}catch(x){}}}),"Autoplay"),
+    shown?el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:HL,onchange:e=>{HL=e.target.checked;render()}}),"Highlight evidence"):null,
+    el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:S.en,onchange:e=>{S.en=e.target.checked;render()}}),"English")));
+  root.append(el("div",{class:"pbar"},el("i",{style:`width:${(S.i+1)/S.ids.length*100}%`})));
+  root.append(audioCard(q));
+  if(fresh&&AP)AU.play().catch(()=>{});
+  if(q.ty==="I"&&!shown)root.append(el("div",{class:"note"},PIC_NOTE));
+  if(q.q)root.append(el("div",{class:"question"},q.q,S.en&&q.qe?el("div",{class:"en"},q.qe):null));
+  else root.append(el("div",{class:"hint"},"Listen to the recording. The question is spoken in the audio."));
+  q.o.forEach((o,k)=>{
+    let c="choice";if(shown){if(k===q.a)c+=" right";else if(k===a)c+=" wrong"}else if(k===a)c+=" sel";
+    root.append(optionBox(q,k,c,shown&&(S.feedback||all),S.en,()=>answer(k),k===a));
+  });
+  if(shown){
+    if(a!=null)root.append(el("div",{class:"verdict "+(a===q.a?"ok":"no")},a===q.a?`Correct! +${itemPts(S.pos,S.ids,S.i)} points`:`Not quite. The answer is ${"ABCD"[q.a]}.`));
+    else root.append(el("div",{class:"verdict "+(S.study?"ok":"no")},(S.study?"Answer: ":"Skipped. The answer is ")+"ABCD"[q.a]+(S.study?" · "+q.o[q.a]:"")));
+    const ex=el("div",{class:"explain"},el("h3",{},"Why"),el("p",{},q.ex));
+    if(q.fx)ex.append(el("h3",{},"Step by step"),el("p",{},q.fx));
+    if(q.tr){ex.append(el("h3",{},"Transcript"),el("p",{class:"transcript"},...transcriptNodes(q,HL)));
+      if(S.en&&q.te)ex.append(el("p",{class:"transcript en"},q.te))}
+    const v=parseVocab(q.v);if(v.length)ex.append(el("h3",{},"Vocabulary"),el("dl",{class:"vocab"},...v.flatMap(([a,b])=>[el("dt",{},a),el("dd",{},b)])));
+    root.append(ex);
+  }
+  const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
+  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${q.au[0]}`));
+  const last=S.i===S.ids.length-1;
+  root.append(el("div",{class:"actions"},
+    el("button",{class:"btn",disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),
+    last?(all?null:el("button",{class:"btn pri",onclick:finish},S.feedback?"Finish":`Finish (${answered}/${S.ids.length} answered)`)):
+      el("button",{class:"btn pri",onclick:()=>{S.i++;render();window.scrollTo(0,0)}},"Next →")));
+  if(S.ids.length<=60){const n=el("div",{class:"qnav"});
+    S.ids.forEach((x,i)=>{const r=(S.feedback&&S.shown[x])||S.review;const c=[i===S.i?"cur":"",r&&S.ans[x]!=null?(S.ans[x]===BY[x].a?"ok":"no"):(S.ans[x]!=null&&!S.study?"done":"")].join(" ");
+      n.append(el("button",{class:c,onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":"Question "+(i+1)},i+1))});
+    root.append(n)}
+  return root;
+}
+function vResult(){
+  const {root}=resultCard({title:S.title,ids:S.ids,ans:S.ans,pos:!!S.pos});
+  const wrong=S.ids.filter(i=>S.ans[i]!==BY[i].a);
+  root.append(el("div",{class:"actions",style:"justify-content:center"},
+    el("button",{class:"btn pri",onclick:()=>{S.review=true;S.i=0;render()}},"Review all answers"),
+    wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
+    el("button",{class:"btn",onclick:quit},"Back")));
+  return root;
+}
+
+/* ---------- exam mode (TCF Canada, compréhension orale: 39 questions, 35 min, each recording plays once, no going back) ---------- */
+const EXAM_SECS=35*60;
+let xt=null;
+function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,elim,played,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,elim,played,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
+function randomExam(){
+  const ids=[];
+  for(const l of LV){const pool=Q.filter(q=>q.l===l&&q.ty!=="I").map(q=>q.n),fresh=shuffle(pool.filter(i=>st(i)==="new")),rest=shuffle(pool.filter(i=>st(i)!=="new"));
+    ids.push(...[...fresh,...rest].slice(0,DIST[l]))}
+  return ids;
+}
+function startExam(title,ids,test){
+  auStop();
+  E={ids,title,test,ans:{},elim:{},played:{},i:0,end:Date.now()+EXAM_SECS*1000,startedAt:Date.now(),screen:"q",warned:{},hideTimer:false,confirm:false};
+  runTimer();saveE();render();window.scrollTo(0,0);xAuto();
+}
+function resumeExam(){
+  try{const j=JSON.parse(localStorage.getItem(LSX));if(!j)return;E={...j,screen:"q",warned:{},hideTimer:false,confirm:false,played:j.played||{}};
+    auStop();if(E.end<=Date.now()){xFinish();return}runTimer();render();xAuto()}catch(e){}
+}
+function runTimer(){clearInterval(xt);xt=setInterval(xTick,500)}
+let toastT=null;
+function toast(msg){let t=$("#toast");if(!t){t=el("div",{class:"toast",id:"toast",role:"alert"});document.body.append(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000)}
+function xTick(){
+  if(!E||!(E.screen==="q"||E.screen==="summary")){clearInterval(xt);return}
+  const r=(E.end-Date.now())/1000,t=$("#xtimer");
+  if(t){t.textContent=E.hideTimer?"Afficher le temps":"Temps restant "+mmss(r);t.classList.toggle("low",r<300)}
+  for(const [m,msg] of [[600,"Il vous reste 10 minutes."],[300,"Il vous reste 5 minutes."],[60,"Il vous reste 1 minute."]])
+    if(r<=m&&!E.warned[m]){E.warned[m]=true;if(r>m-30)toast(msg)}
+  if(r<=0)xFinish();
+}
+function xFinish(){
+  clearInterval(xt);auStop();
+  const n=E.ids.length,ans=E.ans,secs=Math.min(EXAM_SECS,Math.round((Date.now()-E.startedAt)/1000));
+  for(const id of E.ids)if(ans[id]!=null)record(id,ans[id]===BY[id].a);
+  let earned=0,score=0;E.ids.forEach((id,i)=>{if(ans[id]===BY[id].a){score++;earned+=POS[i]}});
+  const ts=Date.now();P.x[ts]=[E.title,score,n,secs,ts,earned];if(E.test)P.t[E.test]=[score,n,ts,earned];queueSave();
+  E.screen="result";E.score=score;E.secs=secs;saveE();render();window.scrollTo(0,0);
+}
+function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;saveE();render()}
+function xNext(){auStop();E.i++;E.confirm=false;saveE();render();window.scrollTo(0,0);xAuto()}
+// Each recording plays exactly once. Autoplay is attempted on arrival; if the browser blocks it, the "Lancer l'audio" button starts it.
+function xAuto(){
+  if(!E||E.screen!=="q"||view!=="exam")return;
+  const id=E.ids[E.i];if(E.played[id])return;
+  const q=BY[id];auLoad(q);
+  AU.play().then(()=>{E.played[id]=1;saveE();render()}).catch(()=>{});
+}
+function xManual(){
+  const id=E.ids[E.i];if(E.played[id])return;
+  auLoad(BY[id]);AU.play().then(()=>{E.played[id]=1;saveE();render()}).catch(()=>{});
+}
+function xAudioPanel(q){
+  const id=q.n,box=el("div",{class:"xaudio"}),st_=el("span",{class:"st"}),bar=el("div",{class:"bar2"},el("i")),btn=el("button",{class:"btn pri",onclick:xManual},"Lancer l'audio");
+  const upd=()=>{
+    const playing=auQ===id&&!AU.paused&&!AU.ended,d=isFinite(AU.duration)&&AU.duration?AU.duration:0;
+    const done=E.played[id]&&!playing;
+    btn.hidden=!!E.played[id]||!!auErr;
+    st_.textContent=auErr?"Fichier audio introuvable : "+AUDIO_DIR+q.au[0]:playing?"Écoute en cours…":done?(auQ===id&&AU.ended?"Audio terminé":"Audio déjà diffusé"):"Cliquez pour écouter (une seule écoute)";
+    bar.firstChild.style.width=(auQ===id&&d?AU.currentTime/d*100:(done?100:0))+"%";
+  };
+  auUI=upd;upd();box.append(btn,st_,bar);return box;
+}
+function vExamSetup(){
+  const root=el("section");
+  root.append(el("h2",{},"Exam mode"),el("p",{class:"lead"},"Compréhension orale as on exam day: 39 questions in 35 minutes. Each recording plays once, you can't replay it and you can't go back. Skip a question with Suivant. When you finish you see your points out of 699."),overall());
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(LSX))}catch(e){}
+  if(saved&&saved.ids){const left=Math.max(0,(saved.end-Date.now())/1000);
+    root.append(el("div",{class:"cta"},el("div",{},el("b",{},"Exam in progress: "+saved.title),el("div",{class:"lead",style:"margin:0"},`${Object.values(saved.ans).filter(v=>v!=null).length}/${saved.ids.length} answered · ${left>0?mmss(left)+" left":"time is up"}`)),
+      el("button",{class:"btn pri",onclick:resumeExam},left>0?"Resume":"Submit"),
+      el("button",{class:"btn",onclick:()=>{try{localStorage.removeItem(LSX)}catch(e){}render()}},"Discard")))}
+  root.append(el("div",{class:"note"},"Use headphones and a quiet room. Audio starts by itself when each question opens. If your browser blocks that, press Lancer l'audio."));
+  root.append(el("h3",{class:"sec"},"Start an exam"),
+    el("div",{class:"grid"},
+      el("button",{class:"tcard",style:"border-color:var(--brand)",onclick:()=>startExam("Random exam",randomExam())},
+        el("b",{},"Random exam"),el("span",{class:"sub"},"4 A1 · 6 A2 · 9 B1 · 11 B2 · 5 C1 · 4 C2"),el("span",{class:"score",style:"color:var(--muted)"},"Questions you haven't done come first. Picture questions are left out.")),
+      ...Object.keys(TESTS).map(Number).filter(t=>TESTS[t].length>=39).sort((a,b)=>a-b).map(t=>{const r=P.t[t],s=stats(TESTS[t]);
+        return el("button",{class:"tcard",onclick:()=>startExam(testLabel(t),TESTS[t].slice(),t)},el("b",{},testLabel(t)),el("span",{class:"sub"},"39 questions"),meter(s),
+          el("span",{class:"score",style:r?"color:var(--brand-ink)":"color:var(--muted)"},r?`Last: ${r[0]}/${r[1]}${r[3]!=null?" · "+r[3]+" pts":""}`:"Not taken"))})));
+  const h=Object.keys(P.x).sort((a,b)=>b-a).slice(0,6);
+  if(h.length)root.append(el("h3",{class:"sec"},"Recent exams"),el("div",{class:"hist"},...h.map(k=>{const [t,s,n,secs,,pts]=P.x[k];return el("div",{},`${new Date(+k).toLocaleDateString()} · ${t} · ${s}/${n} right`+(pts!=null?` · ${pts} pts · NCLC ${nclc(pts)}`:"")+` · ${mmss(secs)}`)})));
+  return root;
+}
+function xBar(){
+  const left=(E.end-Date.now())/1000;
+  return el("div",{class:"xbar"},
+    el("div",{class:"xt"},"TCF Canada",el("small",{},"Compréhension orale")),
+    el("div",{class:"xq"},E.screen==="q"?`Question ${E.i+1} sur ${E.ids.length}`:"Récapitulatif"),
+    sizer(),
+    el("button",{class:"xtimer"+(left<300?" low":""),id:"xtimer",title:"Masquer / afficher le temps",onclick:()=>{E.hideTimer=!E.hideTimer;xTick()}},E.hideTimer?"Afficher le temps":"Temps restant "+mmss(left)),
+    E.screen==="q"?el("button",{class:"btn sm",onclick:()=>{AU.pause();E.screen="summary";E.confirm=false;saveE();render()}},"Terminer l'épreuve"):null);
+}
+function palette(){
+  const g=el("div",{class:"pal",role:"group","aria-label":"Liste des questions"});
+  E.ids.forEach((id,i)=>g.append(el("button",{disabled:true,class:[E.ans[id]!=null?"a":"",E.screen==="q"&&i===E.i?"c":""].join(" "),"aria-label":`Question ${i+1}${E.ans[id]!=null?", répondue":""}`},i+1)));
+  return el("div",{class:"xpanel",style:"margin-top:16px"},el("h3",{},"Questions"),g,
+    el("div",{class:"pallegend"},el("span",{style:"color:var(--brand)"},"■ Répondue"),el("span",{},"□ Non répondue")));
+}
+function vExam(){
+  if(!E)return vExamSetup();
+  if(E.screen==="result")return xResult();
+  const root=el("section");root.append(xBar());
+  if(E.screen==="summary")return xSummary(root);
+  const id=E.ids[E.i],q=BY[id],a=E.ans[id],last=E.i===E.ids.length-1;
+  root.append(el("div",{class:"xpanel",style:"margin-top:16px;max-width:760px;margin-inline:auto"},
+    xAudioPanel(q),
+    el("h3",{},"Question "+(E.i+1)),
+    q.ty==="I"?el("div",{class:"note"},"Question sur image : l'image n'est pas disponible dans les données. Choisissez la phrase qui correspond à la situation."):null,
+    q.q?el("div",{class:"question"},q.q):el("div",{class:"hint"},"Écoutez le document sonore. La question est posée dans l'enregistrement."),
+    ...q.o.map((o,k)=>{const out=E.elim[id+"-"+k];
+      return el("div",{class:"xopt"+(out?" out":"")},
+        el("button",{class:"choice"+(k===a?" sel":""),"aria-pressed":k===a,onclick:()=>xSet(k)},el("span",{class:"k"},"ABCD"[k]),el("span",{class:"tx"},o)),
+        el("button",{class:"elim",title:out?"Rétablir la réponse":"Barrer la réponse","aria-label":(out?"Rétablir ":"Barrer ")+"la réponse "+"ABCD"[k],onclick:()=>{E.elim[id+"-"+k]=!out;saveE();render()}},out?"↺":"✕"))}),
+    el("div",{class:"actions"},el("span",{class:"spacer"}),
+      last?el("button",{class:"btn pri",onclick:()=>{AU.pause();E.screen="summary";saveE();render()}},"Terminer"):el("button",{class:"btn pri",onclick:xNext},"Suivant"))));
+  root.append(palette());return root;
+}
+function xSummary(root){
+  const ids=E.ids,un=ids.filter(i=>E.ans[i]==null);
+  const box=el("div",{class:"xpanel summary"},el("h3",{},"Récapitulatif de l'épreuve"),
+    el("div",{class:"sumstats"},el("div",{},el("b",{},ids.length-un.length),"Répondues"),el("div",{},el("b",{style:un.length?"color:var(--bad)":""},un.length),"Sans réponse"),el("div",{},el("b",{},Object.keys(E.played).length),"Écoutées")));
+  if(!E.confirm)box.append(el("div",{class:"actions",style:"margin-top:20px"},
+    el("button",{class:"btn",onclick:()=>{E.screen="q";saveE();render();xAuto()}},"Retourner à la question"),
+    el("button",{class:"btn pri",onclick:()=>{E.confirm=true;render()}},"Terminer l'épreuve")));
+  else box.append(el("div",{class:"cta",style:"margin-top:20px"},el("div",{},el("b",{},"Terminer l'épreuve ?"),el("div",{class:"lead",style:"margin:0"},"Vous ne pourrez plus modifier vos réponses.")),
+    el("button",{class:"btn",onclick:()=>{E.confirm=false;render()}},"Annuler"),el("button",{class:"btn pri",onclick:xFinish},"Oui, terminer")));
+  root.append(box);return root;
+}
+function xResult(){
+  const ans=E.ans,wrong=E.ids.filter(i=>ans[i]!==BY[i].a);
+  const {root}=resultCard({title:E.title+" · exam",ids:E.ids,ans,pos:true,secs:E.secs});
+  root.append(el("div",{class:"actions",style:"justify-content:center"},
+    el("button",{class:"btn pri",onclick:()=>{start({kind:"exam-review",title:E.title+" corrections",ids:E.ids,pos:true,ans:{...ans},study:true,feedback:false});S.review=true}},"Review with transcripts"),
+    wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
+    el("button",{class:"btn",onclick:()=>{E=null;render()}},"Back")));
+  return root;
+}
+
+/* ---------- shell ---------- */
+function render(){
+  const inExam=!!E&&!S&&E.screen!=="result"&&view==="exam";
+  document.body.classList.toggle("exam",inExam);
+  $("header.top").hidden=inExam;
+  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===view?"page":"false"));
+  if(!S&&!(E&&view==="exam"&&E.screen==="q"))auUI=null;
+  const app=$("#app");app.replaceChildren();
+  if(!Q.length)return;
+  app.append(S?vSession():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():vUnique());
+}
+async function exportP(e){const b=e.currentTarget;try{await navigator.clipboard.writeText(JSON.stringify(P));b.textContent="Copied"}catch(x){b.textContent="Copy failed"}setTimeout(()=>b.textContent="Copy backup",1500)}
+function importP(e){
+  const f=e.currentTarget.parentNode;if(f.querySelector("textarea"))return;
+  const ta=el("textarea",{id:"restore",rows:3,placeholder:"Paste backup here",style:"width:100%;font-size:12px;border:2px solid var(--line);border-radius:10px;padding:6px"});
+  const ok=el("button",{class:"btn sm",onclick:()=>{try{const j=JSON.parse(ta.value);if(!j.q)throw 0;P=merge(P,{d:{},s:{},t:{},x:{},...j});queueSave();render()}catch(x){ta.value="";ta.placeholder="Not a valid backup"}}},"Merge");
+  f.append(ta,ok);
+}
+document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;auStop();S=null;if(E&&E.screen==="result")E=null;try{history.replaceState(null,"","#"+view)}catch(e){}render();window.scrollTo(0,0)}));
+document.addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k="abcd".indexOf(e.key.toLowerCase());
+  if(E&&!S&&E.screen==="q"&&view==="exam"){
+    if(k>=0)xSet(k);else if(e.key==="ArrowRight"&&E.i<E.ids.length-1)xNext();
+    return}
+  if(!S||S.done&&!S.review)return;
+  if(k>=0)answer(k);
+  else if(e.key==="ArrowRight"&&S.i<S.ids.length-1){S.i++;render()}
+  else if(e.key==="ArrowLeft"&&S.i>0){S.i--;render()}
+  else if(e.key===" "){e.preventDefault();AU.paused?AU.play().catch(()=>{}):AU.pause()}
+});
+(async function boot(){
+  const h=location.hash.slice(1);if(["home","tests","levels","unique","exam"].includes(h))view=h;
+  const l=lsLoad();if(l)P=l;
+  try{const r=parseFloat(localStorage.getItem(LSR));if(r)setRS(r);AP=localStorage.getItem(LSA)!=="0"}catch(e){}
+  try{Q=await (await fetch("lisdata.json")).json()}catch(e){$("#app").textContent="Could not load the questions. Reload the page.";return}
+  for(const q of Q){BY[q.n]=q;for(const [t,n] of q.ap){(TESTS[t]=TESTS[t]||[])[n-1]=q.n}}
+  for(const t in TESTS)TESTS[t]=TESTS[t].filter(x=>x!=null);
+  $("#count").textContent=`${Q.length} unique questions`;
+  render();
+})();
+</script>
+</body>
+</html>
