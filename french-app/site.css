@@ -161,3 +161,11 @@ body.grammar-child[data-page="daily"] #guided-review > .box {margin-bottom:10px}
 .tcf-mini-workshop details{margin-top:10px;padding:8px 10px;border:1px solid var(--site-line);border-radius:9px}
 .tcf-mini-workshop summary{font-weight:700;cursor:pointer}
 .tcf-mini-workshop p,.tcf-mini-workshop blockquote{margin:8px 0}
+.tense-solo-prompt{font-size:clamp(1.35rem,4.6vw,2.35rem);line-height:1.22;overflow-wrap:anywhere}
+.tense-solo-prompt.compact{font-size:clamp(1.1rem,3.6vw,1.4rem);line-height:1.42}
+.tense-box .primary-oral{background:var(--site-blue);border-color:var(--site-blue);color:white}
+.oral-toolbar progress{flex:1;min-width:62px;max-width:230px;accent-color:var(--site-blue)}
+.oral-model{display:grid;gap:6px}.oral-model strong{font-size:clamp(1.15rem,4.3vw,1.85rem)}
+.oral-model .site-cta{justify-self:start}
+.oral-verb-list{columns:2;column-gap:22px}
+@media(max-width:460px){.oral-verb-list{columns:1}}

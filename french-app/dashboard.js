@@ -44,7 +44,8 @@
     const conjugations=positive(read("french-conj-practice-v1").attempts);
     const fluency=Object.values(read("ce.cards2")).reduce((n,c)=>n+positive(c?.a),0);
     const stories=Object.values(read("ce.rec")).reduce((n,c)=>n+positive(c?.n),0);
-    const answers=work.attempts+conjugations+fluency, oral=work.spoken+stories;
+    const rounds=Object.values(read("french-tense-oral-v1").totals||{}).reduce((a,r)=>({spoken:a.spoken+positive(r?.spoken),drilled:a.drilled+positive(r?.drilled)}),{spoken:0,drilled:0});
+    const answers=work.attempts+conjugations+fluency+rounds.drilled, oral=work.spoken+stories+rounds.spoken;
     show("tense",answers||oral,answers?(answers===1?"answer submitted":"answers submitted")+(oral?" · "+oral+" speaking "+(oral===1?"activity":"activities"):""):(oral===1?"speaking activity":"speaking activities"),answers+oral>0);
     for(const mode of ["writing","speaking"]){
       const rows=Object.values(read("french-tcf-"+mode+"-v1")).filter(x=>x&&typeof x==="object");

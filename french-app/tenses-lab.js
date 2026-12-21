@@ -6,7 +6,7 @@
   const button=(label,run,cls="site-cta secondary")=>{const b=make("button",{type:"button",class:cls},label);b.addEventListener("click",run);return b};
   const paragraph=(text,cls="")=>make("p",cls?{class:cls}:{},text);
   const french=(tag,s,cls="")=>make(tag,{lang:"fr",...(cls?{class:cls}:{})},s);
-  const embedded={conjugate:$("tense-conjugate"),speak:$("tense-speak")};
+  const embedded={conjugate:$("tense-conjugate"),fluency:$("tense-speak")};
   const resize=new Map();
   function fit(frame) {
     const doc=frame.contentDocument, content=doc?.querySelector("[data-grammar-content]");
@@ -31,7 +31,7 @@
   function loadLocal(key){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
   const lessonBy=Object.fromEntries(TenseLessons.map(o=>[o.id,o]));
   const state=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return {byTense:s?.byTense||{},mistakes:s?.mistakes||{},choiceMisses:s?.choiceMisses||{},last:s?.last}}catch{return {byTense:{},mistakes:{},choiceMisses:{},last:null}}})();
-  let id=lessonBy[state.last]?state.last:"present",mode="learn",filter="common",reference="parler",current=null,answer=null,review=false,choice=null,chosen=null,look=false;
+  let id=lessonBy[state.last]?state.last:"present",mode=location.hash==="#speak"?"speak":location.hash==="#drills"?"drills":"learn",filter="common",reference="parler",current=null,answer=null,review=false,choice=null,chosen=null,look=false;
   let seconds=45,until=0,timer=null,spoken=false;
   let choiceScope="selected";const seenChoices=new Map();
   const natural=new Intl.NumberFormat();
@@ -46,10 +46,13 @@
     const drills=Number(loadLocal("french-conj-practice-v1").attempts)||0;
     const fluency=Object.values(loadLocal("ce.cards2")).reduce((n,card)=>n+(Number(card?.a)||0),0);
     const stories=Object.values(loadLocal("ce.rec")).reduce((n,card)=>n+(Number(card?.n)||0),0);
-    dest.hidden=!(p.attempts||p.spoken||drills||fluency||stories);
+    const oral=Object.values(window.TenseOral.read().totals).reduce((a,r)=>({spoken:a.spoken+(Number(r?.spoken)||0),drilled:a.drilled+(Number(r?.drilled)||0)}),{spoken:0,drilled:0});
+    dest.hidden=!(p.attempts||p.spoken||drills||fluency||stories||oral.spoken||oral.drilled);
     const stats=[];
     if(p.attempts)stats.push(make("span",{},natural.format(p.attempts)+" answered · "+Math.round(100*p.correct/p.attempts)+"% correct"));
-    if(p.spoken)stats.push(make("span",{},natural.format(p.spoken)+" spoken round"+(p.spoken===1?"":"s")));
+    const spokenCount=p.spoken+oral.spoken;
+    if(spokenCount)stats.push(make("span",{},natural.format(spokenCount)+" spoken round"+(spokenCount===1?"":"s")));
+    if(oral.drilled)stats.push(make("span",{},natural.format(oral.drilled)+" quick-drill "+(oral.drilled===1?"answer":"answers")));
     if(drills)stats.push(make("span",{},natural.format(drills)+" conjugation "+(drills===1?"answer":"answers")));
     if(fluency)stats.push(make("span",{},natural.format(fluency)+" fluency "+(fluency===1?"answer":"answers")));
     if(stories)stats.push(make("span",{},natural.format(stories)+" story "+(stories===1?"prompt":"prompts")+" practised"));
@@ -82,6 +85,9 @@
   function learn(){
     const note=lessonBy[id],l=section(note.name);
     l.append(paragraph(note.level+" French","tense-kicker"),make("h3",{},"When to use it"),paragraph(note.use),make("h3",{},"How to form it"),paragraph(note.form),french("blockquote",note.example,"tense-example"),button("Listen to the example",()=>sayFr(note.example)),make("h3",{},"Watch for this"),paragraph(note.cue));
+    const oralActions=make("div",{class:"tense-actions"});
+    oralActions.append(button("Quick drills for this tense",()=>changeMode("drills")),button("Speak on your own",()=>changeMode("speak")));
+    l.append(oralActions);
     const examples=choiceItems.filter(e=>e.tense===id&&e.detail);
     if(examples.length){
       const model=make("details",{class:"tense-worked"});model.append(make("summary",{},"More worked examples"));
@@ -260,7 +266,7 @@
         else fit(frame);
       }
     }
-    if(!isEmbedded)panel.replaceChildren(({learn,choose})[mode]());
+    if(!isEmbedded)panel.replaceChildren(({learn,choose,speak:()=>window.TenseOral.promptPanel(id,render),drills:()=>window.TenseOral.drillsPanel(id,render)})[mode]());
     paintSummary();
   }
   for(const level of ["Everyday","Advanced","Literary"]){
@@ -268,9 +274,15 @@
     for(const t of TenseLessons.filter(v=>v.level===level)){const o=make("option",{value:t.id},t.name);o.selected=t.id===id;group.append(o);}
     pick.append(group);
   }
-  pick.addEventListener("change",()=>{id=pick.value;filter="common";current=null;answer=null;review=false;choice=null;chosen=null;spoken=false;look=false;stopTimer();render();});
-  for(const b of tabs.querySelectorAll("button[data-mode]"))b.addEventListener("click",()=>{if(b.dataset.mode!==mode){stopTimer();mode=b.dataset.mode;}render();});
+  pick.addEventListener("change",()=>{window.TenseOral.leave();id=pick.value;state.last=id;save();filter="common";current=null;answer=null;review=false;choice=null;chosen=null;spoken=false;look=false;stopTimer();render();});
+  function changeMode(next){
+    if(next!==mode){stopTimer();window.TenseOral.leave();mode=next;}
+    history.replaceState(null,"",location.pathname+location.search+((mode==="speak"||mode==="drills")?"#"+mode:""));
+    render();
+  }
+  for(const b of tabs.querySelectorAll("button[data-mode]"))b.addEventListener("click",()=>changeMode(b.dataset.mode));
+  addEventListener("tense-oral-progress",paintSummary);
   addEventListener("storage",paintSummary);
-  addEventListener("pagehide",stopTimer);
+  addEventListener("pagehide",()=>{stopTimer();window.TenseOral.leave();});
   render();
 })();
