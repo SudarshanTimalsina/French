@@ -1,0 +1,171 @@
+(() => {
+  "use strict";
+  const C=window.FrenchTenses, KEY="french-tenses-v1";
+  const $=id=>document.getElementById(id), panel=$("tense-panel"),tabs=$("tense-tabs"),pick=$("tense-select");
+  const make=(tag,attrs={},text)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e};
+  const button=(label,run,cls="site-cta secondary")=>{const b=make("button",{type:"button",class:cls},label);b.addEventListener("click",run);return b};
+  const paragraph=(text,cls="")=>make("p",cls?{class:cls}:{},text);
+  const french=(tag,s,cls="")=>make(tag,{lang:"fr",...(cls?{class:cls}:{})},s);
+  const lessonBy=Object.fromEntries(TenseLessons.map(o=>[o.id,o]));
+  const state=(()=>{try{const s=JSON.parse(localStorage.getItem(KEY)||"null");return {byTense:s?.byTense||{},mistakes:s?.mistakes||{},last:s?.last}}catch{return {byTense:{},mistakes:{},last:null}}})();
+  let id=lessonBy[state.last]?state.last:"present",mode="learn",filter="common",reference="parler",current=null,answer=null,review=false,choice=null,chosen=null,look=false;
+  let seconds=45,until=0,timer=null,spoken=false;
+  const natural=new Intl.NumberFormat();
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{$("tense-status").textContent="This browser blocked local saving."}}
+  function record(name){const key=id;const r=state.byTense[key]||(state.byTense[key]={attempted:0,correct:0,choices:0,choiceCorrect:0,spoken:0});r[name]=(r[name]||0)+1;state.last=key;save();}
+  function totals(){
+    const rows=Object.values(state.byTense);
+    return {attempts:rows.reduce((n,v)=>n+(v.attempted||0)+(v.choices||0),0), correct:rows.reduce((n,v)=>n+(v.correct||0)+(v.choiceCorrect||0),0), spoken:rows.reduce((n,v)=>n+(v.spoken||0),0), review:Object.keys(state.mistakes).length};
+  }
+  function paintSummary(){
+    const dest=$("tense-summary"),p=totals();
+    dest.hidden=!(p.attempts||p.spoken);
+    const stats=[];
+    if(p.attempts)stats.push(make("span",{},natural.format(p.attempts)+" answered · "+Math.round(100*p.correct/p.attempts)+"% correct"));
+    if(p.spoken)stats.push(make("span",{},natural.format(p.spoken)+" spoken round"+(p.spoken===1?"":"s")));
+    if(p.review)stats.push(make("span",{},p.review+" to revisit"));
+    dest.replaceChildren(...stats);
+  }
+  function sayFr(text){
+    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){$("tense-status").textContent="Audio playback is unavailable in this browser.";return;}
+    const u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.rate=.88;
+    const voice=speechSynthesis.getVoices().find(v=>/^fr[-_]/i.test(v.lang));
+    if(voice)u.voice=voice;speechSynthesis.cancel();speechSynthesis.speak(u);
+  }
+  function choicesForTense(){return C.pool(id).filter(v=>C.peopleFor(id).some(p=>C.variants(id,v,p).length));}
+  function goodPair(v,p){const a=C.variants(id,v,p);return a.length?{v,p,answers:a,key:[id,v.inf,p?.id||"-"].join("|")}:null;}
+  function pickQuestion(){
+    let available=choicesForTense();const last=current?.key;
+    if(filter==="common")available=available.slice(0,18);
+    else if(filter!=="any")available=available.filter(v=>v.inf===filter);
+    let pairs=available.flatMap(v=>C.peopleFor(id).map(p=>goodPair(v,p)).filter(Boolean));
+    if(review) pairs=pairs.filter(p=>state.mistakes[p.key]);
+    if(pairs.length>1)pairs=pairs.filter(p=>p.key!==last);
+    current=pairs.length?pairs[Math.floor(Math.random()*pairs.length)]:null;answer=null;
+  }
+  function section(label){const e=make("section",{class:"tense-box"});e.append(make("h2",{},label));return e;}
+  function pickRef(list,change,value,description){
+    const s=make("select",{class:"tense-select","aria-label":description});
+    for(const [key,label] of list){const o=make("option",{value:key},label);o.selected=key===value;s.append(o);}
+    s.addEventListener("change",()=>change(s.value));return s;
+  }
+  function learn(){
+    const note=lessonBy[id],l=section(note.name);
+    l.append(paragraph(note.level+" French","tense-kicker"),make("h3",{},"When to use it"),paragraph(note.use),make("h3",{},"How to form it"),paragraph(note.form),french("blockquote",note.example,"tense-example"),button("Listen to the example",()=>sayFr(note.example)),make("h3",{},"Watch for this"),paragraph(note.cue));
+    const list=choicesForTense();if(!list.length)return l;
+    const v=list.find(v=>v.inf===reference)||list.find(v=>v.inf==="parler")||list[0];reference=v.inf;
+    const details=make("details",{});details.append(make("summary",{},"Show the forms"));
+    const formset=make("div",{class:"tense-box"});formset.append(pickRef(list.map(v=>[v.inf,v.inf+" · "+v.en]),x=>{reference=x;render({keepReference:true});},reference,"Reference verb"));
+    const dl=make("dl",{class:"tense-forms"});
+    for(const p of C.peopleFor(id)){
+      const a=C.variants(id,v,p);
+      if(a.length)dl.append(french("dt",p?.tag||"Form"),french("dd",a.map(x=>x.full).join(" / ")));
+    }
+    formset.append(dl);details.append(formset);l.append(details);return l;
+  }
+  function conjugate(){
+    const l=section(lessonBy[id].level==="Literary"?"Recognize and form it":"Conjugate from memory");
+    const list=choicesForTense();
+    const actions=make("div",{class:"tense-actions"});
+    const chooser=pickRef([["common","Common verbs"],["any","All available verbs"],...list.map(v=>[v.inf,v.inf])],x=>{filter=x;review=false;pickQuestion();render();},filter,"Choose verb");
+    actions.append(chooser,button(review?"Leave mistake review":"Review my mistakes",()=>{review=!review;filter="any";pickQuestion();render();}));
+    l.append(actions);
+    if(review)l.append(paragraph("Only past mistakes from this tense appear in this round.","tense-kicker"));
+    if(!current)pickQuestion();
+    if(!current){l.append(paragraph(review?"No answers to review for this tense.":"No verified forms for this selection."));return l;}
+    const {v,p,answers,key}=current;
+    const sample=answers[0],prefix=sample.full.slice(0,sample.full.length-sample.form.length).trim();
+    const prompt=make("p",{class:"tense-example"});prompt.append(french("strong",v.inf),document.createTextNode(" · "+v.en+" · "),french("strong",prefix?prefix+" ___":"___"));
+    l.append(prompt,paragraph("Type the form that replaces the blank. You can include the subject if you want.","tense-kicker"));
+    if(!p&&v.aux==="être"&&["infinitif-passe","participe-compose","gerondif-passe"].includes(id))l.append(paragraph("Use masculine singular agreement for this example.","tense-kicker"));
+    if(C.altAux.has(v.inf))l.append(paragraph("Use the verb without a direct object for this prompt.","tense-kicker"));
+    const f=make("form",{class:"tense-actions"});
+    const i=make("input",{id:"tense-answer",class:"tense-field",type:"text",placeholder:"Type the French form",autocomplete:"off",spellcheck:"false","aria-label":"Your conjugation"});
+    const check=make("button",{type:"submit",class:"site-cta"},"Check");
+    if(answer){i.value=answer.typed;i.disabled=true;check.disabled=true;}
+    f.append(i,check);
+    f.addEventListener("submit",e=>{
+      e.preventDefault();const typed=i.value.trim();if(answer||!typed)return;
+      const result=C.judge(typed,answers);answer={typed,result};record("attempted");
+      if(result==="correct"){record("correct");delete state.mistakes[key];}
+      else state.mistakes[key]=true;
+      save();render();document.getElementById("tense-next")?.focus();
+    });
+    l.append(f);
+    if(answer){
+      const lead=answer.result==="correct"?"Correct.":answer.result==="accents"?"Almost. Check the accents.":"Not quite. Compare your answer with the model.";
+      const msg=make("div",{class:"tense-feedback","data-kind":answer.result,role:"status"},lead+"\n"+answers.map(x=>x.full).join(" / "));
+      const controls=make("div",{class:"tense-actions"});
+      const next=button("Next question",()=>{pickQuestion();render();document.getElementById("tense-answer")?.focus();},"site-cta");next.id="tense-next";
+      controls.append(next,button("Listen to the model",()=>sayFr(sample.full)));
+      l.append(msg,controls);
+    }
+    return l;
+  }
+  // Original, self-contained contexts. Each French choice changes the specific grammatical cue.
+  const meaning=[
+    ["present","Describe a habit you still have.","Je prends le bus tous les jours.","Je prenais le bus tous les jours quand j’étais étudiant.","Je prendrai le bus si ma voiture tombe en panne.","Tous les jours plus the current time frame calls for the present."],
+    ["passe-recent","You arrived seconds ago. Which says you have just arrived?","Je viens d’arriver.","Je vais arriver.","J’arrivais tous les soirs à huit heures.","Venir de + infinitive describes a just-completed event."],
+    ["passe-compose","You heard a ring once while cooking. Which gives the interruption?","Le téléphone a sonné pendant que je cuisinais.","Le téléphone sonnait tous les jours à midi.","Le téléphone avait sonné avant que je ne commence à cuisiner.","A sonné marks the single event inside the longer background action."],
+    ["imparfait","Set the scene: it was raining when you left.","Il pleuvait quand je suis sortie.","Il avait plu avant mon départ.","Il pleuvra demain.","Pleuvait describes what was in progress at the reference point."],
+    ["plus-que-parfait","Dinner was already ready before you got home.","Paul avait préparé le dîner quand je suis rentrée.","Paul préparait le dîner quand je suis rentrée.","Paul a préparé le dîner après mon retour.","Avait préparé explicitly places the completed action before the arrival."],
+    ["futur-proche","Use the near-future construction to react to the dark clouds.","Il va pleuvoir.","Il vient de pleuvoir.","Il pleuvait.","Va + infinitive links the prediction to what is happening now."],
+    ["futur-simple","Give a promise in the simple future.","Je t’appellerai demain.","Je t’appellerais si j’avais ton numéro.","Je t’ai appelé hier.","Appellerai is future. Appellerais is conditional."],
+    ["futur-anterieur","By noon tomorrow, the report will already be sent.","Demain, à midi, j’aurai déjà envoyé le rapport.","Demain, à midi, je serai en train d’envoyer le rapport.","Demain, à midi, je commencerai le rapport.","Aurai envoyé marks completion by the future deadline."],
+    ["conditionnel-present","You don’t have time now. What would you do if you did?","Si j’avais le temps, je viendrais.","Si j’ai le temps demain, je viendrai.","Si j’avais eu le temps hier, je serais venu.","Si + imparfait sets up an imagined present situation; the result uses the conditionnel présent."],
+    ["conditionnel-passe","You missed yesterday’s event. State an unreal past alternative.","Si j’avais su, je serais venu plus tôt.","Si je le sais demain, je viendrai plus tôt.","Si je pouvais venir demain, je viendrais plus tôt.","The unreal past result uses serais venu after si + plus-que-parfait."],
+    ["subjonctif-present","Give a requirement with il faut que and the verb être.","Il faut que tu sois à l’heure.","Il faut que tu es à l’heure.","Il faut que tu es été à l’heure.","Il faut que takes the subjunctive; sois is its present form for tu."],
+    ["subjonctif-passe","Say you’re glad this person has already finished.","Je suis contente que tu aies terminé.","Je souhaite que tu termines demain.","Je sais que tu as terminé.","Contente que sets the mood, and the completed action takes the past subjunctive."],
+    ["imperatif-present","Give more than one visitor a straightforward command to wait.","Attendez ici.","Vous attendez ici tous les jours.","Vous attendriez ici si la porte était ouverte.","The imperative uses the vous verb form without the subject."],
+    ["passe-simple","Which sentence uses the literary simple past?","Elle ouvrit la lettre et sourit.","Elle a ouvert la lettre et a souri.","Elle ouvrait souvent le courrier.","Ouvrit and sourit are passé simple forms; the first sentence uses the literary tense without auxiliaries."],
+    ["gerondif","Explain the method you use to learn vocabulary.","J’apprends du vocabulaire en écoutant des podcasts.","J’apprends du vocabulaire après le déjeuner.","J’apprends du vocabulaire, mais je n’écoute pas de podcasts.","En écoutant tells us how you learn."],
+    ["infinitif-passe","Put closing the door before taking the bus.","Après avoir fermé la porte, j’ai pris le bus.","Avant de fermer la porte, j’ai pris le bus.","J’ai pris le bus avant de fermer la porte.","Après avoir fermé marks completion before the next action."]
+  ];
+  function choosePrompt(){let a=meaning.filter(x=>x[0]===id);if(!a.length)a=meaning.filter(x=>x[0]!==choice?.data?.[0]);const data=a[Math.floor(Math.random()*a.length)];const order=[2,3,4];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}choice={data,order};chosen=null;}
+  function choose(){
+    if(!choice)choosePrompt();
+    const l=section("Choose the tense in context"),x=choice.data;
+    l.append(paragraph("Compare the meaning of complete sentences, not just their endings.","tense-kicker"));
+    if(x[0]!==id)l.append(paragraph("Mixed practice · "+lessonBy[x[0]].name,"tense-kicker"));
+    l.append(make("h3",{},x[1]));
+    for(const k of choice.order){
+      const b=button(x[k],()=>{if(chosen!==null)return;chosen=k;const key=lessonBy[x[0]]?x[0]:id;const r=state.byTense[key]||(state.byTense[key]={});r.choices=(r.choices||0)+1;if(k===2)r.choiceCorrect=(r.choiceCorrect||0)+1;state.last=id;save();render();});
+      b.lang="fr";if(chosen!==null){b.disabled=true;if(k===2)b.setAttribute("data-correct","true");}l.append(b);
+    }
+    if(chosen!==null)l.append(make("div",{class:"tense-feedback","data-kind":chosen===2?"correct":"incorrect",role:"status"},(chosen===2?"Correct. ":"Not quite. ")+x[5]),button("Next context",()=>{choosePrompt();render()},"site-cta"));
+    return l;
+  }
+  const clock=()=>{const n=until?Math.max(0,Math.ceil((until-Date.now())/1000)):seconds;return Math.floor(n/60)+":"+String(n%60).padStart(2,"0")};
+  function stopTimer(){if(timer)clearInterval(timer);timer=null;until=0;}
+  function tick(){const e=$("tense-clock");if(e)e.textContent=clock();if(until&&Date.now()>=until){clearInterval(timer);timer=null;$("tense-status").textContent="Time is up. Review the model when you are ready.";}}
+  function speak(){
+    const note=lessonBy[id], literary=note.level==="Literary";
+    const l=section(literary?"Read, then retell it":"Speak from a prompt");
+    l.append(paragraph(literary?"Recognize the literary form, then retell it in everyday spoken French.":"Speak before you look at the model. Use two or more complete sentences.","tense-kicker"),
+      make("h3",{},note.scenario),make("div",{class:"tense-timer",id:"tense-clock","aria-label":"Time left"},clock()));
+    const actions=make("div",{class:"tense-actions"});
+    actions.append(pickRef([[30,"30 seconds"],[45,"45 seconds"],[60,"1 minute"],[90,"90 seconds"]],x=>{stopTimer();seconds=Number(x);render();},seconds,"Speaking time"));
+    actions.append(button("Start timer",()=>{stopTimer();until=Date.now()+seconds*1000;timer=setInterval(tick,200);tick();},"site-cta"));
+    actions.append(button(look?"Hide the example":"Show the example",()=>{look=!look;render();}));
+    const finish=button(spoken?"Spoken round saved":"Mark spoken practice done",()=>{if(spoken)return;spoken=true;stopTimer();record("spoken");render();});
+    finish.disabled=spoken;actions.append(finish);l.append(actions);
+    if(look)l.append(french("blockquote",note.example,"tense-example"),button("Listen to the example",()=>sayFr(note.example)),paragraph("Self-check: Did you express the timing clearly? Check the verb ending and, for a compound form, the auxiliary and agreement.","tense-kicker"));
+    if(spoken)l.append(paragraph("Nice work. Try saying it again without looking, or choose a different tense.","tense-kicker"),button("Practise this prompt again",()=>{spoken=false;look=false;stopTimer();render();}));
+    return l;
+  }
+  function render(args={}){
+    if(!args.keepReference)reference=reference||"parler";
+    for(const b of tabs.querySelectorAll("button[data-mode]"))b.setAttribute("aria-pressed",String(b.dataset.mode===mode));
+    panel.replaceChildren(({learn,conjugate,choose,speak})[mode]());
+    paintSummary();
+  }
+  for(const level of ["Everyday","Advanced","Literary"]){
+    const group=make("optgroup",{label:level});
+    for(const t of TenseLessons.filter(v=>v.level===level)){const o=make("option",{value:t.id},t.name);o.selected=t.id===id;group.append(o);}
+    pick.append(group);
+  }
+  pick.addEventListener("change",()=>{id=pick.value;filter="common";current=null;answer=null;review=false;choice=null;chosen=null;spoken=false;look=false;stopTimer();render();});
+  for(const b of tabs.querySelectorAll("button[data-mode]"))b.addEventListener("click",()=>{if(b.dataset.mode!==mode){stopTimer();mode=b.dataset.mode;}render();});
+  addEventListener("pagehide",stopTimer);
+  render();
+})();
