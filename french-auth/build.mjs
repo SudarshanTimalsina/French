@@ -1,0 +1,66 @@
+import { cp, lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
+import { dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const project = await realpath(resolve(here, '..'));
+const source = await realpath(resolve(project, 'french-app'));
+const output = resolve(process.argv[2] || '');
+const configPath = process.argv[3];
+if (!configPath || output === project || output === source || output.startsWith(source + sep)) {
+  throw new Error('Usage: node french-auth/build.mjs <new-output-directory> <firebase-public-config.json>');
+}
+try { await lstat(output); throw new Error('The output path already exists; use a new directory.'); }
+catch (e) { if (e.code !== 'ENOENT') throw e; }
+const cfg = JSON.parse(await readFile(configPath, 'utf8'));
+const keys = ['apiKey', 'authDomain', 'projectId', 'appId'];
+const config = {};
+for (const k of keys) {
+  if (typeof cfg[k] !== 'string' || !cfg[k].trim()) throw new Error('Missing public Firebase config field: '+k);
+  config[k] = cfg[k].trim();
+}
+if (!/^[a-z0-9-]+$/.test(config.projectId) ||
+    !/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(config.authDomain) ||
+    !/^[\w-]+$/.test(config.apiKey) ||
+    !/^\d+:\d+:web:[0-9a-f]+$/i.test(config.appId)) {
+  throw new Error('Use the web app configuration copied from Firebase.');
+}
+const html = (await readdir(source)).filter(name => name.endsWith('.html'));
+await mkdir(dirname(output),{recursive:true});
+await cp(source,output,{recursive:true,errorOnExist:true,force:false});
+for (const file of ['auth.css','auth-app.mjs','progress-store.mjs','progress-merge.mjs','login.html']) {
+  await cp(resolve(here,file),resolve(output,file),{errorOnExist:true,force:false});
+}
+await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+JSON.stringify(config)+';\n',{flag:'wx'});
+for (const name of html) {
+  const path = resolve(output,name);
+  let page = await readFile(path,'utf8');
+  // These curated static sources have classic scripts only. On authenticated pages
+  // they run in original parser order, after cloud state is available.
+  page = page.replace(/(<script\b)([^>]*)(>[\s\S]*?<\/script>)/gi,(_,open,attrs,tail)=>{
+    if (/\btype\s*=/i.test(attrs)) throw new Error('Review non-classic script on '+name);
+    return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
+  });
+  page = page.replace(/<\/head>/i,
+    '<link rel="stylesheet" href="auth.css"><script type="module" src="auth-app.mjs"></script></head>');
+  page = page.replace(/<html\b/i, '<html data-account-guard');
+  // Keep a helpful message visible even while the authenticated page is hidden.
+  page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');
+  if (!page.includes('id="account-gate"')) throw new Error('No body on '+name);
+  await writeFile(path,page);
+}
+for (const name of await readdir(source)) {
+  if (!name.endsWith('.js')) continue;
+  const path = resolve(output,name);
+  const original = await readFile(path,'utf8');
+  if (/\blocalStorage\b/.test(original) || name==='tcf-expression.js') {
+    let page=original.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
+    // Existing recordings remain in their original browser-only database until explicitly imported.
+    if(name==='tcf-expression.js'){
+      page=page.replace('indexedDB.open("french-tcf-speaking-local",1)',
+        'indexedDB.open(window.frenchRecordingDatabase || "french-tcf-speaking-local",1)');
+    }
+    await writeFile(path,page);
+  }
+}
+console.log('Prepared authenticated build with '+html.length+' guarded pages at '+output);

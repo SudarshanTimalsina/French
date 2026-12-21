@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function validSection(section) {
+      return section.matches('^[a-z0-9][a-z0-9_-]{0,63}$');
+    }
+
+    function validProgress() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['value', 'updatedAt', 'v'])
+        && d.keys().hasOnly(['value', 'updatedAt', 'v'])
+        && d.v is int && d.v == 1
+        && d.updatedAt is timestamp && d.updatedAt == request.time
+        && d.value is string
+        && d.value.size() > 0 && d.value.size() <= 200000;
+    }
+
+    match /users/{uid}/progress/{section} {
+      allow get, list: if owner(uid);
+      allow create, update: if owner(uid) && validSection(section) && validProgress();
+      // No client deletion or access to any other documents.
+    }
+  }
+}

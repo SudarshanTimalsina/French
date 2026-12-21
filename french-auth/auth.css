@@ -1,0 +1,19 @@
+[data-account-guard]:not([data-account-ready]) body > :not(#account-gate):not(script):not(style){display:none!important}
+[data-account-ready] #account-gate{display:none}
+#account-gate{padding:max(20px,5vh) 5vw;font:inherit;color:#294056}
+.account-login{display:grid;place-items:center;min-height:100svh;padding:24px;background:radial-gradient(ellipse at top,#edf3fb,#f7f8fa 70%)}
+.account-card{max-width:450px;width:100%;background:white;border:1px solid #e0e8ef;border-radius:24px;padding:clamp(24px,7vw,44px);box-shadow:0 16px 35px #27456312;color:#19334b}
+.account-card h1{font-size:clamp(36px,8vw,54px);margin:8px 0;line-height:1.14}
+.account-card p{line-height:1.55}
+.account-logo{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#1c4365;color:white;font-size:29px;font-weight:750}
+.account-kicker{font-size:13px;letter-spacing:.1em;font-weight:750;color:#325778}
+.account-primary,.account-tools button,.account-tools label.account-button{min-height:44px;border:1px solid #b3c7d9;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;background:white;color:#1c4365;font-weight:700}
+.account-primary{margin:12px 0 6px;width:100%;background:#1c4365;color:white;border-color:#1c4365}
+.account-primary:disabled{cursor:wait;opacity:.65}
+.account-note{font-size:14px;color:#476276}
+.account-tools{margin:14px auto 20px;padding:14px 17px;max-width:100%;border:1px solid #dce7f0;border-radius:15px;background:#f5f9fd;color:#294056}
+.account-tools summary{cursor:pointer;font-weight:700}
+.account-tools .account-tools-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.account-tools button:disabled{opacity:.6;cursor:not-allowed}
+.account-tools p{margin:7px 0;line-height:1.45}
+.account-tools .account-button:focus-within,.account-primary:focus-visible{outline:3px solid #5188bc;outline-offset:3px}

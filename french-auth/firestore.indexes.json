@@ -1,0 +1,8 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "progress", "fieldPath": "value", "indexes": [] },
+    { "collectionGroup": "progress", "fieldPath": "updatedAt", "indexes": [] },
+    { "collectionGroup": "progress", "fieldPath": "v", "indexes": [] }
+  ]
+}
