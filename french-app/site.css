@@ -55,3 +55,40 @@ body.french-site[data-page="passe"] {--bg:var(--site-paper);--card:var(--site-pa
 .site-note {color:var(--site-muted);font-size:.88rem;margin:22px 0 0}
 @media(max-width:690px){.site-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.site-header__inner{gap:7px 14px}}
 @media(max-width:430px){.site-grid{grid-template-columns:1fr}.site-nav a{padding-inline:9px}.site-main{padding-top:22px}}
+
+/* Dashboard and structured self-study */
+.stats-heading {display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px}
+.stats-heading h2 {margin:0}
+.stats-heading > span {color:var(--site-muted);font-size:.86rem}
+.progress-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.progress-card {background:var(--site-tint);border:1px solid var(--site-line);border-radius:var(--site-radius);padding:13px;display:flex;flex-direction:column;gap:4px;color:var(--site-ink);text-decoration:none}
+.progress-card > span {font-weight:700;font-size:.88rem}
+.progress-card > strong {font:700 clamp(1.65rem,5vw,2.2rem)/1 var(--site-head);font-variant-numeric:tabular-nums}
+.progress-card > small {color:var(--site-muted);font-size:.8rem;line-height:1.25}
+.progress-card:hover {border-color:var(--site-blue)}
+.tint-blue {background:#eef2ff}.tint-peach {background:#fff6dd}.tint-mint {background:#edf9f2}
+.course-hero {padding-block:clamp(20px,4vw,38px)}
+.course-summary {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--site-muted);font-weight:700;font-size:.9rem}
+.course-summary progress {flex:1 1 130px;max-width:220px;height:12px;accent-color:var(--site-blue)}
+.course-controls {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+.course-chooser {display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--site-muted)}
+.course-chooser select {max-width:100%;padding:6px 10px;background:#fff;border:1px solid var(--site-line);border-radius:9px;font:inherit;color:var(--site-ink)}
+.course-tasks {display:grid;gap:10px;list-style:none;padding:0;margin:12px 0}
+.course-task {padding:15px;border:1px solid var(--site-line);border-radius:var(--site-radius);background:var(--site-paper);box-shadow:var(--site-shadow);display:grid;gap:8px}
+.course-task[data-opened="true"] {border-color:#aed6b9;background:#f6fcf7}
+.course-task h3,.course-task p {margin:0}
+.course-task > p {color:var(--site-muted)}
+.course-task-meta {font-size:.8rem;color:var(--site-muted);display:flex;gap:10px;flex-wrap:wrap}
+.course-task-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:3px}
+.course-task-actions a {text-decoration:none}
+.course-player {background:#15172e;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+.course-player iframe {border:0;width:100%;height:100%;display:block}
+.course-summary-note {color:var(--site-muted);margin:8px 0}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:430px){.progress-grid{gap:6px}.progress-card{padding:10px 8px}.site-nav{gap:2px}.site-nav a{padding-inline:7px}.course-task .site-cta{min-height:44px}}
+.progress-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.tint-lavender {background:#f4edff}
+@media(max-width:620px){.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.course-extras {font-size:.9rem;color:var(--site-muted)}
+.course-extras summary {cursor:pointer;font-weight:700}
+.course-extras .course-task-actions {margin-top:9px}
