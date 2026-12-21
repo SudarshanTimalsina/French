@@ -1,0 +1,20 @@
+.listening-archive{
+  margin:0 0 20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);border-radius:21px;
+  background:linear-gradient(115deg,#eef2ff 0%,#f8faff 52%,#fff 100%);
+  box-shadow:var(--shadow);color:var(--ink);display:grid;gap:12px
+}
+.listening-archive h2{font-size:clamp(24px,4vw,34px);margin:0;line-height:1.15}
+.listening-archive p{margin:0;max-width:64ch;line-height:1.55}
+.listening-archive .archive-kicker{color:var(--brand-ink);font-weight:750;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.listening-archive .archive-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.listening-archive .archive-actions .btn{min-height:44px}
+.listening-archive .archive-badge{display:inline-block;justify-self:start;color:#263865;background:#e3e9fc;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:700}
+.listening-archive .archive-badge[data-ready]{color:#135936;background:#d9f3e5}
+.listening-archive .archive-notice{font-size:14px;color:var(--muted)}
+.listening-archive .archive-notice[data-error]{color:var(--bad);font-weight:700}
+.listening-archive summary{cursor:pointer;font-weight:700}
+.listening-archive details ol{margin:8px 0 0;padding-left:22px}
+.listening-archive details li{padding:3px 0}
+.listening-archive code{overflow-wrap:anywhere}
+.archive-audio-name{display:block;margin:0 0 8px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:540px){.listening-archive .archive-actions .btn{flex:1 0 42%}}
