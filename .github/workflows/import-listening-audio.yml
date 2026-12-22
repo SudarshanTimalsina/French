@@ -1,0 +1,143 @@
+name: Import listening audio ZIP
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: listening-audio-import
+  cancel-in-progress: false
+
+jobs:
+  import-audio:
+    if: github.repository == 'SudarshanTimalsina/French' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_BRANCH: french-reconnect-qa
+    steps:
+      - name: Download the owner's draft release attachment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t assets < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .name == "Listening audio import") | .assets[] | select(.name == "listening-audio.zip" and .state == "uploaded") | .id')
+          if [ "${#assets[@]}" -ne 1 ] || ! [[ "${assets[0]:-}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Exactly one draft release titled Listening audio import with listening-audio.zip is required."
+            exit 1
+          fi
+          curl --location --fail --retry 3 --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/${assets[0]}" \
+            -o "$RUNNER_TEMP/listening-audio.zip"
+          ls -lh "$RUNNER_TEMP/listening-audio.zip"
+      - name: Validate and stage the complete collection
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git clone --depth 1 --single-branch --branch "$TARGET_BRANCH" "https://github.com/$GITHUB_REPOSITORY.git" site
+          cd site
+          git rev-parse HEAD > "$RUNNER_TEMP/audio-base"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, shutil, zipfile
+          from collections import defaultdict
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          folder=pathlib.Path("french-app/Lis_Audio")
+          folder.mkdir(parents=True, exist_ok=True)
+          pattern=re.compile(r"listening_test([1-9]|[1-3][0-9]|40)_q(0[1-9]|[12][0-9]|3[0-9])\.(mp3|ogg)")
+          expected={(t,q) for t in range(1,41) for q in range(1,40)}
+          def digest(p):
+              with p.open("rb") as f:
+                  return hashlib.file_digest(f,"sha256").hexdigest()
+          def fmt(k):
+              return f"test{k[0]}_q{k[1]:02d}"
+          groups={}
+          with zipfile.ZipFile(tmp/"listening-audio.zip") as z:
+              for item in z.infolist():
+                  if item.is_dir():
+                      continue
+                  name=pathlib.PurePosixPath(item.filename.replace(chr(92),"/")).name
+                  m=pattern.fullmatch(name)
+                  if not m:
+                      continue
+                  k=(int(m[1]),int(m[2]))
+                  if k in groups:
+                      raise SystemExit(f"Duplicate audio in ZIP for {fmt(k)}")
+                  if not 0<item.file_size<=25*1024*1024:
+                      raise SystemExit(f"Invalid file size for {name}: {item.file_size}")
+                  groups[k]=(item,name)
+              missing=sorted(expected-set(groups))
+              if missing:
+                  raise SystemExit("ZIP is missing recordings: "+", ".join(map(fmt,missing)))
+              if sum(it.file_size for it,n in groups.values()) > 4*1024**3:
+                  raise SystemExit("Uncompressed audio collection exceeds 4 GiB.")
+              changed=[]
+              retained=0
+              for k in sorted(expected):
+                  item,name=groups[k]
+                  destination=folder/name
+                  staging=tmp/("checked-"+name)
+                  with z.open(item) as source, staging.open("wb") as out:
+                      shutil.copyfileobj(source,out,1024*1024)
+                  with staging.open("rb") as f:
+                      head=f.read(4)
+                  if not (head.startswith(b"ID3") or head.startswith(b"OggS") or (len(head)>=2 and head[0]==255 and head[1]&224==224)):
+                      raise SystemExit(f"Unrecognized MP3/Ogg header: {name}")
+                  alt=destination.with_suffix(".ogg" if destination.suffix==".mp3" else ".mp3")
+                  existing=[p for p in (destination,alt) if p.exists()]
+                  if existing:
+                      if len(existing)!=1 or digest(existing[0])!=digest(staging):
+                          raise SystemExit(f"Existing file differs or duplicates a recording: {name}. No changes pushed.")
+                      retained+=1
+                      staging.unlink()
+                      continue
+                  shutil.move(staging,destination)
+                  changed.append((str(destination),item.file_size))
+          batches=[]
+          current=[]
+          size=0
+          for path,n in changed:
+              if current and size+n>300*1024*1024:
+                  batches.append(current)
+                  current=[]
+                  size=0
+              current.append(path)
+              size+=n
+          if current:
+              batches.append(current)
+          for i,batch in enumerate(batches,1):
+              (tmp/f"audio-batch-{i:03d}.txt").write_text("\n".join(batch)+"\n",encoding="utf-8")
+          print(f"Validated all 1,560 recordings; {retained} identical existing recordings retained; {len(changed)} new files in {len(batches)} batches.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(f"Validated all 1,560 recordings: {retained} already present; {len(changed)} to import.\n")
+          PY
+      - name: Commit in manageable batches and update listening branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd site
+          shopt -s nullglob
+          batches=("$RUNNER_TEMP"/audio-batch-*.txt)
+          if [ "${#batches[@]}" -eq 0 ]; then
+            echo "All recordings are already present."
+            exit 0
+          fi
+          staging="audio-import-staging-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for batch in "${batches[@]}"; do
+            git add --pathspec-from-file="$batch"
+            git commit -m "Import validated listening recordings: $(basename "$batch" .txt)"
+            git push origin "HEAD:refs/heads/$staging"
+          done
+          base=$(cat "$RUNNER_TEMP/audio-base")
+          remote=$(git ls-remote origin "refs/heads/$TARGET_BRANCH" | cut -f1)
+          if [ "$base" != "$remote" ]; then
+            echo "::error::The French site branch changed during import. Staging preserved; rerun or reconcile before publishing."
+            exit 1
+          fi
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          git push origin --delete "$staging" || true
+          echo "All 1,560 recordings are now on $TARGET_BRANCH." >> "$GITHUB_STEP_SUMMARY"
