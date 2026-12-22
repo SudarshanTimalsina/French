@@ -39,6 +39,11 @@
     const label=completed?"study days completed":doneTasks?(doneTasks===1?"task done":"tasks done"):openedResources?(openedResources===1?"resource opened":"resources opened"):"study days opened";
     show("course",completed||doneTasks||openedResources||course.legacyDays,label,courseStarted>0);
     text("resume-study",completed===210?"Review the course":courseStarted?"Resume Learn French":"Start Learn French");
+    text("course-badge",completed===210?"Course completed":courseStarted?"Continue your course":"Recommended for beginners");
+    const courseAction=document.getElementById("course-action");
+    if(courseAction)courseAction.textContent=(completed===210?"Review the course":courseStarted?"Pick up where you left off":"Start your first lesson")+" →";
+    text("journey-intro",completed===210?"You’ve completed the structured course. Review any lesson or continue with targeted TCF preparation.":courseStarted?"Pick up your French course where you left off, strengthen your tenses, or practise a TCF Canada skill below.":"New to French? Start with guided lessons and build your confidence step by step. Already comfortable in French? Jump straight into TCF Canada preparation.");
+
     const tense=read("french-tenses-v1");
     const work=Object.values(tense.byTense||{}).reduce((s,v)=>({attempts:s.attempts+positive(v?.attempted)+positive(v?.choices),spoken:s.spoken+positive(v?.spoken)}),{attempts:0,spoken:0});
     const conjugations=positive(read("french-conj-practice-v1").attempts);

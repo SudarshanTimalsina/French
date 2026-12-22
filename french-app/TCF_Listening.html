@@ -415,6 +415,7 @@ function vHome(){
   hero.append(scale);
   hero.append(el("p",{style:"margin:0;font-weight:700"},best==null?"Take a full test or an exam to see your estimated listening score on this scale.":`Best estimate: ${best} points · NCLC ${nclc(best)} · CEFR ${cefr(best)}. ${best>=tp?"Goal reached. Aim for consistency now.":`${tp-best} points to go.`}`),
     el("p",{class:"lead",style:"margin:4px 0 0;font-size:13px"},"Scores and NCLC levels are practice estimates, not official results."));
+  root.append(el("div",{class:"card",style:"padding:16px;margin:0 0 14px"},el("h2",{style:"margin:0 0 6px"},"Practise understanding spoken French"),el("p",{class:"lead",style:"margin:0"},"Start with By level to work at your own difficulty, or choose Full tests to practise a complete set. Review transcripts and explanations in practice, then use Timed exam to rehearse listening under exam conditions.")));
   root.append(hero);
   const s=stats(Q.map(q=>q.n)),acc=s.ok+s.no?Math.round(s.ok/(s.ok+s.no)*100):0,today=P.d[dayKey()]||0;
   root.append(el("div",{class:"tiles"},

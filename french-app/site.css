@@ -181,3 +181,47 @@ body.grammar-child[data-page="daily"] #guided-review > .box {margin-bottom:10px}
 @media(max-width:650px){.site-nav a,.site-cta{min-height:44px}.site-nav{row-gap:1px}}
 @media(prefers-reduced-motion:reduce){.site-card,.site-cta,.progress-card{transition:none!important}}
 .exam .site-footer,.exam .site-skip{display:none}
+
+/* A guided dashboard path; each step is available independently. */
+body.french-dashboard{--site-ink:#302b26;--site-muted:#655b50;--site-blue:#a3422e;--site-blue-deep:#823525;--site-tint:#fcf4e8;--site-line:#e8d8c6;--site-shadow:0 1px 2px #55332109,0 6px 18px #5533210b;background:#fbf7ef}
+.french-dashboard .site-header{background:#fffdf9}
+.french-dashboard .site-hero{background:linear-gradient(135deg,#f4e2d0,#fffdf9 68%,#eceddf)}
+.french-dashboard .site-intro{max-width:68ch}
+.french-dashboard .journey-section{margin-top:42px;scroll-margin-top:16px}
+.journey-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.journey-num{width:45px;height:45px;display:grid;place-items:center;flex:none;border-radius:14px;background:#eee2d2;color:#823525;font:700 17px/1 var(--site-head)}
+.journey-eyebrow{font-weight:700;letter-spacing:.11em;font-size:11px;color:#a3422e;margin:0 0 5px}
+.journey-heading h2{margin:0 0 6px;font:700 clamp(24px,4vw,32px)/1.15 var(--site-head);letter-spacing:-.025em}
+.journey-heading div>p:last-child{color:var(--site-muted);line-height:1.45;margin:0;max-width:78ch}
+.foundation-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
+.journey-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;background:#fffdf9;border:1px solid #e8d8c6;border-radius:19px;padding:clamp(17px,3vw,29px);text-decoration:none;color:var(--site-ink);box-shadow:var(--site-shadow);transition:box-shadow .15s,border-color .15s}
+.journey-card:hover{border-color:#b58a74;box-shadow:0 5px 18px #55332119}
+.journey-card strong{font:700 clamp(20px,2.5vw,28px)/1.18 var(--site-head);letter-spacing:-.02em}
+.journey-card .journey-subtitle{font-size:14px;color:#6b5546;font-weight:700}
+.journey-card p{font-size:15px;color:var(--site-muted);line-height:1.5;margin:3px 0 9px}
+.journey-featured{background:linear-gradient(135deg,#f4e2d0,#fff9ef 90%);border:2px solid #ba866b}
+.journey-tenses{background:#f4f5ee;border-color:#d5dec9}
+.journey-badge{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;color:#fff;background:#a3422e;font-size:11px;font-weight:700;line-height:1.25}
+.journey-badge.secondary-badge{background:#e6ded0;color:#654e38}
+.journey-tenses .journey-badge{background:#e2e8d7;color:#495b3d}
+.journey-card-icon{font-size:30px;line-height:1;margin-top:8px}
+.journey-facts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.journey-facts span{border:1px solid #e2c8b2;background:#fff9ef;border-radius:8px;padding:4px 7px;font-size:11px;color:#6b5546}
+.journey-link{display:inline-flex;align-items:center;gap:8px;margin-top:auto;color:#823525;font-weight:700;font-size:14px}
+.journey-featured .journey-link{background:#a3422e;color:#fff;border-radius:10px;padding:10px 15px;min-height:44px;margin-top:auto}
+.journey-tenses .journey-link{color:#4c6140}
+.journey-plan{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:20px;background:#fff8ec}
+.journey-plan>div{display:grid;gap:7px;max-width:75ch;min-width:0}
+.journey-plan .journey-link{flex:none;margin:0;color:#823525}
+.journey-skills-title{margin:22px 0 10px;font:700 18px/1.2 var(--site-head)}
+.journey-skill-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.skill-card{padding:18px}
+.skill-card strong{font-size:19px}
+.skill-card .skill-icon{font-size:26px;margin-bottom:3px}
+.skill-card p{font-size:14px}
+.journey-lab{background:#eeeee4;border-color:#dbdecd}
+.journey-lab .journey-link{color:#4c6140}
+@media(max-width:900px){.journey-skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.foundation-grid{grid-template-columns:1fr}.journey-plan{flex-direction:column;align-items:flex-start;gap:6px}.journey-card{padding:18px}.french-dashboard .journey-section{margin-top:30px}}
+@media(max-width:430px){.journey-skill-grid{grid-template-columns:1fr}.journey-num{width:36px;height:36px;border-radius:11px}.journey-heading{gap:10px}.journey-featured .journey-link{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.journey-card{transition:none}}
