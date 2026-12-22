@@ -38,6 +38,7 @@ for (const name of html) {
   // Add the owner's visible credit to the shared navigation and footer.
   page = page.replace(/(<a class="site-brand"[^>]*><span class="site-mark"[^>]*>é<\/span>)French Practice<\/a>/g,
     '$1<span class="brand-label">French Practice<small class="brand-creator">By Sudarshan Timalsina</small></span></a>');
+  page = page.replace(/(<span class="site-mark"[^>]*>)é(<\/span>)/g,'$1🥐$2');
   page = page.replace(/(<footer class="site-footer"><span>)French Practice(<\/span>)/g,
     '$1French Practice · Created by Sudarshan Timalsina$2');
   if(name==='index.html')page=page.replace('<body class="french-site">','<body class="french-site french-dashboard">');
@@ -48,7 +49,7 @@ for (const name of html) {
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=welcome-1"><script type="module" src="auth-app.mjs"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=account-2"><script type="module" src="auth-app.mjs?v=account-2"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');

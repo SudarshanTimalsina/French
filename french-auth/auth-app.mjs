@@ -71,11 +71,26 @@ async function exchangeScripts() {
 async function forceSync() { if(current) await current.flush(); }
 function renderAccount(user, store, synced) {
   if(window.top!==window && !isDashboard())return;
-  const shell=document.createElement('details');shell.className='account-tools';
-  const summary=document.createElement('summary');summary.textContent='Your account';
-  shell.id='your-account';
+  const shell=document.createElement('dialog');shell.className='account-drawer';
+  shell.id='your-account';shell.setAttribute('aria-labelledby','account-drawer-title');
+  const heading=document.createElement('div');heading.className='account-drawer-header';
+  const title=document.createElement('h2');title.id='account-drawer-title';title.textContent='Your account';
+  const close=document.createElement('button');close.type='button';close.className='account-close';close.setAttribute('aria-label','Close account');close.textContent='×';
+  close.onclick=()=>shell.close();heading.append(title,close);
+  const display=(user.displayName||'French learner').trim()||'French learner';
+  const initials=display.split(/\s+/).filter(Boolean).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase();
+  const avatar=document.createElement('span');avatar.className='account-avatar';avatar.textContent=initials;avatar.setAttribute('aria-hidden','true');
+  const profile=document.createElement('div');profile.className='account-profile';
+  const info=document.createElement('div');info.className='account-profile-info';
+  const name=document.createElement('strong');name.textContent=display;
+  const email=document.createElement('span');email.textContent=user.email||'Google account';
+  info.append(name,email);profile.append(avatar,info);
+  const syncSection=document.createElement('section');syncSection.className='account-sync-section';
+  const syncHeading=document.createElement('h3');syncHeading.textContent='Study progress';
   syncNote=document.createElement('p');syncNote.className='account-note';syncNote.setAttribute('aria-live','polite');syncState(synced?'synced':'offline');
-  const actions=document.createElement('div');actions.className='account-tools-actions';
+  const syncDescription=document.createElement('p');syncDescription.className='account-sync-description';syncDescription.textContent='Keep learning across devices with this Google account.';
+  syncSection.append(syncHeading,syncNote,syncDescription);
+  const actions=document.createElement('div');actions.className='account-drawer-actions';
   const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';
   signOut.onclick=async()=>{
     signOut.disabled=true;
@@ -85,7 +100,7 @@ function renderAccount(user, store, synced) {
     }
     try{await authSignOut();}catch{signOut.disabled=false;syncNote.textContent='Couldn’t sign out. Try again.';}
   };
-  actions.append(signOut);
+  signOut.className='account-signout';
   syncReload=document.createElement('button');
   syncReload.type='button';syncReload.textContent='Reload to show synced progress';syncReload.hidden=true;
   syncReload.onclick=()=>location.reload();
@@ -95,7 +110,7 @@ function renderAccount(user, store, synced) {
     const name=(user.displayName||'').trim().split(/\s+/)[0].slice(0,48);
     if(heading && name)heading.textContent='Bonjour, '+name+' !';
     const mode=document.getElementById('device-progress');if(mode)mode.textContent='Your account';
-    shell.open=true;
+    const backupHeading=document.createElement('h3');backupHeading.textContent='Progress backup';actions.append(backupHeading);
     const native=window.localStorage;
     const backup=exportProgress(native).sections;
     const restore=document.createElement('button');restore.type='button';restore.textContent='Import progress backup';
@@ -129,11 +144,27 @@ function renderAccount(user, store, synced) {
     }
     actions.append(restore,field,exportButton);
   }
-  shell.append(summary,syncNote,actions);
-  const spot=document.querySelector('main');
-  if(isDashboard() && spot?.firstElementChild)spot.firstElementChild.after(shell);
-  else if(spot)spot.append(shell);
-  else if(document.querySelector('.site-header'))document.querySelector('.site-header').after(shell);
+  if(!isDashboard()){
+    const go=document.createElement('a');go.className='account-settings-link';go.href='index.html?account=1';go.textContent='Manage progress backups on your dashboard';actions.append(go);
+  }
+  const help=document.createElement('a');help.className='account-settings-link';help.href='Help.html';help.textContent='Help & privacy';
+  const lower=document.createElement('div');lower.className='account-drawer-footer';lower.append(help,signOut);
+  shell.append(heading,profile,syncSection,actions,lower);
+  document.body.append(shell);
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='account-trigger';
+  trigger.setAttribute('aria-label','Open your account');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','your-account');
+  const mini=document.createElement('span');mini.className='account-trigger-avatar';mini.setAttribute('aria-hidden','true');mini.textContent=initials;
+  const label=document.createElement('span');label.textContent='Account';
+  trigger.append(mini,label);
+  const header=document.querySelector('.site-header__inner');
+  if(header)header.append(trigger);else{trigger.classList.add('account-trigger-fallback');const spot=document.querySelector('main');if(spot)spot.prepend(trigger);else document.body.prepend(trigger);}
+  trigger.onclick=()=>{if(!shell.open)shell.showModal();};
+  shell.addEventListener('click',e=>{if(e.target===shell){const rect=shell.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)shell.close();}});
+  shell.addEventListener('close',()=>{if(trigger.isConnected)trigger.focus({preventScroll:true});});
+  if(isDashboard()&&new URLSearchParams(location.search).get('account')==='1'){
+    const url=new URL(location.href);url.searchParams.delete('account');history.replaceState(history.state,'',url);
+    shell.showModal();
+  }
 }
 async function init(){
   const [appSdk,authSdk,dbSdk]=await Promise.race([Promise.all([
