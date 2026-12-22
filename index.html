@@ -50,6 +50,19 @@
     @media(max-width:760px){.page{width:min(calc(100% - 34px),var(--max))}header{padding:17px 0}.wordmark .name{display:none}nav{gap:19px}main{padding-top:66px}.intro,.projects{grid-template-columns:1fr;gap:24px}.intro p.description{max-width:40ch;margin-bottom:20px}.intro h1{font-size:clamp(48px,12.5vw,84px)}.projects{padding:38px 0}.project{padding:20px}.project-icon{width:78px;height:78px;font-size:38px}.project{grid-template-columns:78px minmax(0,1fr);gap:16px}.contact{padding:38px 0}}
     @media(max-width:390px){.project{grid-template-columns:1fr}.project-icon{width:60px;height:60px;font-size:29px}.intro h1{font-size:clamp(42px,12vw,56px)}nav{gap:13px}footer{padding:17px 0}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button,.project{transition:none}.button:hover{transform:none}}
+  
+    /* Quiet monochrome depth, without decorative copy or extra distractions. */
+    .intro{position:relative;isolation:isolate;padding-inline:clamp(0px,1vw,10px)}
+    .intro::before{content:"";position:absolute;inset:-35px -10px 0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 73% 45%,#272727 0%,transparent 52%);opacity:.7}
+    .intro::after{content:"";position:absolute;z-index:-1;right:0;top:0;width:min(440px,45%);height:85%;pointer-events:none;background-image:radial-gradient(#727272 1px,transparent 1px);background-size:14px 14px;mask-image:radial-gradient(ellipse,black 4%,transparent 70%);opacity:.18}
+    .current-panel{position:relative;background:#191919;border:1px solid #393939;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 50px #0005;transition:border-color .2s,transform .2s}
+    .current-panel:hover{border-color:#737373;transform:translateY(-2px)}
+    .current-panel .current-label{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:#b8b8b8;margin:0 0 12px}
+    .current-panel p.description{font-size:clamp(17px,2vw,20px);margin-bottom:18px}
+    .about{padding:46px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:24px;align-items:start}
+    .about p{color:var(--muted);margin:0;max-width:61ch;font-size:17px;line-height:1.65}
+    @media(max-width:760px){.intro::before{inset:-20px -7px 0}.intro::after{width:66%;height:65%}.about{grid-template-columns:1fr;padding:35px 0;gap:12px}}
+    @media(prefers-reduced-motion:reduce){.current-panel{transition:none}.current-panel:hover{transform:none}}
   </style>
 </head>
 <body>
@@ -57,13 +70,14 @@
   <div class="page">
     <header>
       <a href="/" class="wordmark" aria-label="Sudarshan Timalsina home"><img class="profile-logo" src="profile-avatar.jpg" alt="" width="49" height="49"><span class="name">Sudarshan Timalsina</span></a>
-      <nav aria-label="Main navigation"><a href="#contact">Contact</a></nav>
+      <nav aria-label="Main navigation"><a href="#about">About</a><a href="#currently">Currently</a><a href="#contact">Contact</a></nav>
     </header>
     <main id="main">
       <section class="intro" aria-labelledby="intro-title">
         <div><p class="label">Hello, I'm</p><h1 id="intro-title">Sudarshan <span>Timalsina.</span></h1></div>
-        <div><p class="description">I'm currently learning <strong>vibe coding</strong> and building web projects.</p><a class="button" href="#contact">Get in touch</a></div>
+        <div class="current-panel" id="currently"><h2 class="current-label">Currently</h2><p class="description">I'm learning <strong>vibe coding</strong> and building web projects.</p><a class="button" href="#contact">Get in touch</a></div>
       </section>
+      <section class="about" id="about" aria-labelledby="about-title"><h2 id="about-title">About me</h2><div><p>Originally from Nepal, currently living in Canada. A jack of all trades, master of none. I enjoy building things that make my life easier.</p></div></section>
       <section class="contact" id="contact" aria-labelledby="contact-title"><div><h2 id="contact-title">Contact</h2></div><a class="email" href="mailto:me@sudarshantimalsina.com.np">me@sudarshantimalsina.com.np</a></section>
     </main>
     <footer><span>© Sudarshan Timalsina</span></footer>
