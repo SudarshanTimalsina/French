@@ -28,7 +28,7 @@ if (!/^[a-z0-9-]+$/.test(config.projectId) ||
 const html = (await readdir(source)).filter(name => name.endsWith('.html'));
 await mkdir(dirname(output),{recursive:true});
 await cp(source,output,{recursive:true,errorOnExist:true,force:false});
-for (const file of ['auth.css','auth-app.mjs','progress-store.mjs','progress-merge.mjs','login.html']) {
+for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','login.html']) {
   await cp(resolve(here,file),resolve(output,file),{errorOnExist:true,force:false});
 }
 await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+JSON.stringify(config)+';\n',{flag:'wx'});
@@ -49,7 +49,7 @@ for (const name of html) {
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=graphite-4"><script type="module" src="auth-app.mjs?v=flags-1"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><script type="module" src="auth-app.mjs?v=email-1"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');

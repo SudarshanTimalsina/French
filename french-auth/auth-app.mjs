@@ -1,4 +1,5 @@
 import config from './firebase-public-config.mjs';
+import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
 import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=flags-1';
 
 const VERSION = '13.5.1';
@@ -31,15 +32,6 @@ function setGate(text, action){
   gate.replaceChildren(p);
   if(action){const b=document.createElement('button');b.type='button';b.textContent='Try again';b.onclick=action;gate.append(b);}
 }
-function errorMessage(error){
-  switch(error?.code){
-    case 'auth/popup-blocked':return 'Your browser blocked the sign-in window. Allow pop-ups for this site, then try again.';
-    case 'auth/popup-closed-by-user':return 'The Google sign-in window was closed. Try again when you’re ready.';
-    case 'auth/unauthorized-domain':return 'Google sign-in isn’t enabled for this site address yet.';
-    case 'auth/operation-not-allowed':return 'Google sign-in hasn’t been enabled for this app yet.';
-    default:return 'Couldn’t sign in. Check your connection and try again.';
-  }
-}
 const sectionMessages={
   pending:'Saving progress…',
   synced:'Progress synced',
@@ -68,8 +60,156 @@ async function exchangeScripts() {
   // The original Listening and Reading pages also register a load callback
   // to update from their optional worked-examples script.
 }
+// Firebase's hosted action handler verifies addresses and resets passwords.
+// The continue URL takes the user back to this site, not an arbitrary redirect.
+const actionSettings=()=>({url:new URL('login.html',root).href});
+function openDashboard(){
+  loginButton.disabled=true;
+  title.textContent='Opening your dashboard…';
+  location.replace(safeReturn(new URLSearchParams(location.search).get('next')));
+}
+function googleProvider(SDK,email){
+  const p=new SDK.GoogleAuthProvider();
+  if(email)p.setCustomParameters({login_hint:email,prompt:'select_account'});
+  return p;
+}
+function setupLogin(auth,SDK){
+  const $=id=>document.getElementById(id);
+  const choices=$('login-choices'),form=$('email-form'),fields=$('email-fields');
+  const email=$('login-email'),name=$('login-name'),pw=$('login-password'),confirmPw=$('login-confirm');
+  const submit=$('email-submit'),toggle=$('switch-mode'),forgot=$('forgot-password');
+  const verify=$('verify-panel'),done=$('verify-done'),resend=$('verify-resend'),other=$('verify-signout');
+  let mode='signin',busy=false,lastSent=0;
+  function setBusy(value){
+    busy=value;for(const el of [loginButton,fields,toggle,forgot,done,resend,other])el.disabled=value;
+  }
+  function setMode(next){
+    mode=next;title.textContent='';pw.value='';confirmPw.value='';
+    const signup=mode==='signup',reset=mode==='reset';
+    $('name-fields').hidden=!signup;name.required=signup;
+    $('password-fields').hidden=reset;pw.required=!reset;pw.autocomplete=signup?'new-password':'current-password';
+    $('confirm-fields').hidden=!signup;confirmPw.required=signup;
+    submit.textContent=signup?'Create account':reset?'Send reset email':'Sign in';
+    toggle.textContent=mode==='signin'?'Create an account':'Back to sign in';
+    forgot.hidden=reset;
+    forgot.textContent='Forgot password?';
+  }
+  function showForm(){verify.hidden=true;choices.hidden=false;setBusy(false);}
+  function showVerification(user){choices.hidden=true;verify.hidden=false;$('verify-address').textContent=user.email||'your address';pw.value='';confirmPw.value='';setBusy(busy);title.textContent='Verify your email to open your dashboard.';}
+  async function sendVerification(user){
+    if(Date.now()-lastSent<60000){title.textContent='Please wait a minute before requesting another email.';return;}
+    await SDK.sendEmailVerification(user,actionSettings());
+    lastSent=Date.now();title.textContent='Verification email sent. Check your inbox and spam folder.';
+  }
+  loginButton.onclick=async()=>{
+    if(busy)return;setBusy(true);title.textContent='Opening Google sign-in…';
+    try{await SDK.signInWithPopup(auth,googleProvider(SDK));}
+    catch(e){title.textContent=authMessage(e);}
+    finally{if(!verifiedAccount(auth.currentUser))setBusy(false);}
+  };
+  toggle.onclick=()=>{setMode(mode==='signin'?'signup':'signin');email.focus()};
+  forgot.onclick=()=>{setMode('reset');email.focus()};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(busy||auth.currentUser)return;
+    const address=email.value.trim(),password=pw.value,confirmation=confirmPw.value;
+    if(mode==='signup'){
+      const bad=passwordProblem(password,confirmation);if(bad){title.textContent=bad;return;}
+      if(!name.value.trim()){title.textContent='Enter your name.';return;}
+    }
+    setBusy(true);title.textContent=mode==='reset'?'Sending reset email…':mode==='signup'?'Creating your account…':'Signing in…';
+    try{
+      if(mode==='reset'){
+        try{await SDK.sendPasswordResetEmail(auth,address,actionSettings());}
+        catch(err){if(err?.code!=='auth/user-not-found')throw err;}
+        setMode('signin');title.textContent='If this email has a password account, a reset link has been sent.';
+      }else if(mode==='signup'){
+        const displayName=name.value.trim();
+        const {user}=await SDK.createUserWithEmailAndPassword(auth,address,password);
+        // New accounts are unverified until the recipient opens the email.
+        try{await SDK.updateProfile(user,{displayName});}catch{/* An account can still learn without a display name. */}
+        showVerification(user);
+        await sendVerification(user);
+      }else{
+        await SDK.signInWithEmailAndPassword(auth,address,password);
+      }
+    }catch(error){title.textContent=authMessage(error);}
+    finally{pw.value='';confirmPw.value='';if(!verifiedAccount(auth.currentUser))setBusy(false);}
+  };
+  done.onclick=async()=>{
+    const user=auth.currentUser;if(!user||busy)return;
+    setBusy(true);title.textContent='Checking your email verification…';
+    let opened=false;try{
+      await SDK.reload(user);
+      if(verifiedAccount(user)){await user.getIdToken(true);opened=true;openDashboard();return;}
+      title.textContent='This address is not verified yet. Open the link in your email first.';
+    }catch(e){title.textContent=authMessage(e);}
+    finally{if(!opened)setBusy(false);}
+  };
+  resend.onclick=async()=>{
+    const user=auth.currentUser;if(!user||busy)return;
+    setBusy(true);try{await sendVerification(user);}catch(e){title.textContent=authMessage(e);}finally{setBusy(false);}
+  };
+  other.onclick=async()=>{setBusy(true);try{await SDK.signOut(auth);setMode('signin');showForm();}catch(e){title.textContent=authMessage(e);setBusy(false);}};
+  return {showForm,showVerification};
+}
+function makeAccountMethods(user,auth,SDK){
+  const section=document.createElement('section');section.className='account-methods';
+  const h=document.createElement('h3');h.textContent='Sign-in methods';
+  const note=document.createElement('p');note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+  section.append(h,note);
+  const paint=()=>{
+    const current=auth.currentUser,ids=providerIds(current);
+    section.replaceChildren(h,note);
+    const summary=document.createElement('p');summary.textContent=[ids.has('google.com')?'Google':null,ids.has('password')?'Email and password':null].filter(Boolean).join(' · ')+' connected.';
+    section.insertBefore(summary,note);
+    if(!ids.has('password')&&ids.has('google.com')&&current.emailVerified&&current.email){
+      const form=document.createElement('form');
+      const expl=document.createElement('p');expl.textContent='Add a password for '+current.email+' to use either sign-in method with the same progress.';
+      const label=document.createElement('label');label.textContent='New password';label.htmlFor='link-password';
+      const pass=document.createElement('input');pass.id='link-password';pass.type='password';pass.autocomplete='new-password';pass.required=true;pass.minLength=8;pass.maxLength=4096;
+      const cl=document.createElement('label');cl.textContent='Confirm new password';cl.htmlFor='link-password-confirm';
+      const confirm=document.createElement('input');confirm.id='link-password-confirm';confirm.type='password';confirm.autocomplete='new-password';confirm.required=true;confirm.maxLength=4096;
+      const button=document.createElement('button');button.type='submit';button.className='email-submit';button.textContent='Add email/password sign-in';
+      form.append(expl,label,pass,cl,confirm,button);section.append(form);
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const value=pass.value,problem=passwordProblem(value,confirm.value);
+        if(problem){note.textContent=problem;return;}
+        if(auth.currentUser?.uid!==user.uid)return;
+        button.disabled=true;pass.disabled=true;confirm.disabled=true;
+        note.textContent='Confirm your existing Google account first…';
+        let linked=false;
+        try{
+          // Reauthentication must complete for the same Firebase ID.
+          await SDK.reauthenticateWithPopup(current,googleProvider(SDK,current.email));
+          if(auth.currentUser?.uid!==user.uid)throw new Error('Account changed');
+          note.textContent='Linking email/password to this account…';
+          linked=await linkPassword({user:current,password:value,apiKey:config.apiKey});
+          await SDK.reload(current);await current.getIdToken(true);
+          note.textContent='Password added. Both sign-in methods use your existing progress.';
+          paint();
+        }catch(e){note.textContent=linked?'Password added. Sign in again to refresh your sign-in methods.':authMessage(e,'link');}
+        finally{pass.value='';confirm.value='';button.disabled=false;pass.disabled=false;confirm.disabled=false;}
+      };
+    }
+    if(!ids.has('google.com')&&ids.has('password')&&current.emailVerified){
+      const b=document.createElement('button');b.type='button';b.className='email-secondary';b.textContent='Link Google account';
+      b.onclick=async()=>{
+        if(auth.currentUser?.uid!==user.uid)return;
+        b.disabled=true;note.textContent='Choose the Google account you want to link.';
+        try{
+          const result=await SDK.linkWithPopup(current,googleProvider(SDK,current.email));
+          if(result.user.uid!==user.uid)throw new Error('Account changed');
+          note.textContent='Google linked to this account. Your progress stays the same.';paint();
+        }catch(e){note.textContent=authMessage(e,'link');}
+        finally{b.disabled=false;}
+      };section.append(b);
+    }
+  };
+  paint();return section;
+}
 async function forceSync() { if(current) await current.flush(); }
-function renderAccount(user, store, synced) {
+function renderAccount(user, store, synced, auth, SDK) {
   if(window.top!==window && !isDashboard())return;
   const shell=document.createElement('dialog');shell.className='account-drawer';
   shell.id='your-account';shell.setAttribute('aria-labelledby','account-drawer-title');
@@ -83,12 +223,12 @@ function renderAccount(user, store, synced) {
   const profile=document.createElement('div');profile.className='account-profile';
   const info=document.createElement('div');info.className='account-profile-info';
   const name=document.createElement('strong');name.textContent=display;
-  const email=document.createElement('span');email.textContent=user.email||'Google account';
+  const email=document.createElement('span');email.textContent=user.email||'Your account';
   info.append(name,email);profile.append(avatar,info);
   const syncSection=document.createElement('section');syncSection.className='account-sync-section';
   const syncHeading=document.createElement('h3');syncHeading.textContent='Study progress';
   syncNote=document.createElement('p');syncNote.className='account-note';syncNote.setAttribute('aria-live','polite');syncState(synced?'synced':'offline');
-  const syncDescription=document.createElement('p');syncDescription.className='account-sync-description';syncDescription.textContent='Keep learning across devices with this Google account.';
+  const syncDescription=document.createElement('p');syncDescription.className='account-sync-description';syncDescription.textContent='Keep learning across devices with this account.';
   syncSection.append(syncHeading,syncNote,syncDescription);
   const actions=document.createElement('div');actions.className='account-drawer-actions';
   const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';
@@ -110,6 +250,7 @@ function renderAccount(user, store, synced) {
     const name=(user.displayName||'').trim().split(/\s+/)[0].slice(0,48);
     if(heading && name)heading.textContent='Bonjour, '+name+' !';
     const mode=document.getElementById('device-progress');if(mode)mode.textContent='Your account';
+    actions.append(makeAccountMethods(user,auth,SDK));
     const backupHeading=document.createElement('h3');backupHeading.textContent='Progress backup';actions.append(backupHeading);
     const native=window.localStorage;
     const backup=exportProgress(native).sections;
@@ -139,7 +280,7 @@ function renderAccount(user, store, synced) {
     };
     if(Object.keys(backup).length){
       const importLegacy=document.createElement('button');importLegacy.type='button';importLegacy.textContent='Import progress from this browser';
-      importLegacy.onclick=async()=>{if(confirm('Merge existing progress from before sign-in into this Google account?'))await apply(backup);};
+      importLegacy.onclick=async()=>{if(confirm('Merge existing progress from before sign-in into this account?'))await apply(backup);};
       actions.append(importLegacy);
     }
     actions.append(restore,field,exportButton);
@@ -171,35 +312,28 @@ async function init(){
     import(sdk+'app.js'),import(sdk+'auth.js'),import(sdk+'firestore.js')
   ]),timer(14000)]);
   const {initializeApp}=appSdk;
-  const {getAuth,GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut}=authSdk;
+  const {getAuth,onAuthStateChanged,signOut}=authSdk;
   const {getFirestore,collection,doc,getDocsFromServer,runTransaction,serverTimestamp}=dbSdk;
   const app=initializeApp(config), auth=getAuth(app);
   authSignOut=()=>signOut(auth);
-  if(login){
-    loginButton.addEventListener('click',async()=>{
-      loginButton.disabled=true;title.textContent='Opening Google sign-in…';
-      try{await signInWithPopup(auth,new GoogleAuthProvider());}
-      catch(e){if(!auth.currentUser){title.textContent=errorMessage(e);loginButton.disabled=false;}}
-    });
-  }
+  const loginUI=login?setupLogin(auth,authSdk):null;
   onAuthStateChanged(auth,async user=>{
     try{
       if(!user){
         current?.close();current=null;
         if(!login){signInPage();return;}
-        title.textContent='';loginButton.disabled=false;return;
+        title.textContent='';loginUI.showForm();return;
       }
-      if(!user.emailVerified || !user.providerData.some(p=>p.providerId==='google.com')){
+      if(!supportedAccount(user)){
         await signOut(auth);
-        if(login)title.textContent='Use a verified Google account.';
+        if(login)title.textContent='Use Google or email and password.';
         return;
       }
-      if(login){
-        loginButton.disabled=true;
-        title.textContent='Opening your dashboard…';
-        location.replace(safeReturn(new URLSearchParams(location.search).get('next')));
+      if(!verifiedAccount(user)){
+        if(login)loginUI.showVerification(user);else signInPage();
         return;
       }
+      if(login){openDashboard();return;}
       if(active){
         if(current?.uid!==user.uid)location.reload();
         return;
@@ -224,7 +358,17 @@ async function init(){
       current=store;
       let synced=true, reconnecting=false;
       try{await restoreWithTimeout(store);}
-      catch{synced=false;store.offline();}
+      catch(error){
+        if(error?.code==='permission-denied'){
+          // A verified account must not appear synced if the database has not
+          // yet been configured for its sign-in provider.
+          store.close();current=null;active=false;
+          setGate('Your account is verified, but progress access is not available yet. Try again or contact the site owner.',()=>location.reload());
+          if(gate){const leave=document.createElement('button');leave.type='button';leave.textContent='Sign out';leave.onclick=()=>signOut(auth);gate.append(leave);}
+          return;
+        }
+        synced=false;store.offline();
+      }
       async function reconnect(){
         if(current!==store||reconnecting)return;
         if(synced){await forceSync();return;}
@@ -247,7 +391,7 @@ async function init(){
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
       await exchangeScripts();
       if(current!==store)return;
-      renderAccount(user,store,synced);
+      renderAccount(user,store,synced,auth,authSdk);
       document.documentElement.setAttribute('data-account-ready','');
       unlocked=true;
       addEventListener('online',reconnect);
@@ -261,11 +405,11 @@ async function init(){
       else setGate('Couldn’t open French Practice. Your saved progress has not been deleted.',()=>location.reload());
     }
   },()=>{
-    if(login)title.textContent='Google sign-in could not start. Reload and try again.';
+    if(login)title.textContent='Sign-in could not start. Reload and try again.';
     else if(!unlocked)setGate('Couldn’t check your sign-in. Check your connection, then reload.',()=>location.reload());
   });
 }
 init().catch(()=>{
-  if(login)title.textContent='Couldn’t connect to Google sign-in. Reload and try again.';
+  if(login)title.textContent='Couldn’t connect to sign-in. Reload and try again.';
   else setGate('Couldn’t connect to sign-in. Check your connection, then try again.',()=>location.reload());
 });

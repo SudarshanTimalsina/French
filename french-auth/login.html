@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Learn French at your own pace and prepare for TCF Canada with French Practice by Sudarshan Timalsina.">
 <title>Bienvenue · French Practice by Sudarshan Timalsina</title>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="auth.css?v=account-2">
-<script type="module" src="auth-app.mjs?v=account-2"></script>
+<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="auth.css?v=email-1">
+<script type="module" src="auth-app.mjs?v=email-1"></script>
 </head>
 <body class="french-site welcome-page" data-french-login>
 <div class="welcome-shell">
@@ -28,12 +28,33 @@
       <p class="account-kicker">YOUR PERSONAL STUDY SPACE</p>
       <h2 id="login-title">Let's get started.</h2>
       <p>Sign in to start learning, see your personal dashboard, and pick up where you left off on any device.</p>
-      <button id="google-sign-in" class="account-primary" type="button" disabled>
+      <div id="login-choices"><button id="google-sign-in" class="account-primary" type="button" disabled>
         <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" width="22" height="22"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5.1h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34A853" d="M24 44c5.5 0 10.2-1.8 13.5-4.6l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3C9.2 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8c-.4-1.2-.7-2.5-.7-3.8s.2-2.6.7-3.8v-5.3H5.8a20 20 0 0 0 0 18.2l6.8-5.3z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3l5.8-5.7A19.5 19.5 0 0 0 24 4C16.1 4 9.2 8.3 5.8 14.9l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>
         Continue with Google
       </button>
+      <div class="login-or"><span>or use email</span></div>
+      <form id="email-form" class="email-form">
+        <fieldset id="email-fields" disabled>
+          <div id="name-fields" hidden><label for="login-name">Your name</label><input id="login-name" type="text" autocomplete="name" maxlength="80"></div>
+          <label for="login-email">Email address</label><input id="login-email" type="email" autocomplete="username" maxlength="254" required>
+          <div id="password-fields"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required maxlength="4096"></div>
+          <div id="confirm-fields" hidden><label for="login-confirm">Confirm password</label><input id="login-confirm" type="password" autocomplete="new-password" maxlength="4096"></div>
+          <button id="email-submit" class="email-submit" type="submit">Sign in</button>
+        </fieldset>
+      </form>
+      <div class="email-links">
+        <button id="switch-mode" type="button" disabled>Create an account</button>
+        <button id="forgot-password" type="button" disabled>Forgot password?</button>
+      </div>
+      </div>
+      <div id="verify-panel" class="verify-panel" hidden>
+        <h3>Verify your email</h3><p>Open the verification email sent to <strong id="verify-address"></strong>, then return here to continue.</p>
+        <button id="verify-done" class="email-submit" type="button">I've verified my email</button>
+        <button id="verify-resend" class="email-secondary" type="button">Resend verification email</button>
+        <button id="verify-signout" class="email-secondary" type="button">Use a different account</button>
+      </div>
       <p id="login-state" class="account-note" aria-live="polite">Preparing sign-in…</p>
-      <noscript>Turn on JavaScript to use Google sign-in.</noscript>
+      <noscript>Turn on JavaScript to sign in.</noscript>
       <div class="welcome-card-rule"></div>
       <div class="welcome-card-benefit"><span aria-hidden="true">✓</span> Your own pace. Your own progress.</div>
       <div class="welcome-card-benefit"><span aria-hidden="true">✓</span> All your French practice in one place.</div>
