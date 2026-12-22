@@ -211,7 +211,12 @@ body.exam .wrap{max-width:1120px}
 .sumstats b{display:block;font-family:var(--head);font-size:28px}
 .hist{font-size:13px;color:var(--muted);display:grid;gap:4px;margin-top:10px}
 .cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0;padding:14px 16px;background:var(--sun-soft);border:1px solid #f3dd8d;border-radius:14px}
-/* listening: audio card, picture-question note */
+/* listening: audio card and original question pictures */
+.listening-picture{margin:14px 0;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--tint)}
+.listening-picture img{max-width:100%;max-height:420px;height:auto;width:auto;object-fit:contain;display:block;border-radius:8px}
+.listening-picture .note{width:100%;margin:0}
+.listening-picture figcaption{font-size:12px;color:var(--muted);font-weight:600;text-align:center;margin:8px 0 0}
+@media(max-width:620px){.listening-picture img{max-height:340px}.listening-picture{padding:7px}}
 .audio{display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;background:linear-gradient(135deg,#eef2ff,#fff 70%);border:1px solid var(--line);border-left:6px solid var(--lc,var(--brand));border-radius:16px;padding:14px 18px;margin:14px 0;box-shadow:var(--shadow)}
 .play{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:22px;display:grid;place-items:center;box-shadow:0 4px 0 var(--brand-ink);padding:0 0 0 3px}
 .play[data-state="playing"]{padding:0;background:var(--coral);box-shadow:0 4px 0 #d83a52}
@@ -257,7 +262,7 @@ const LP={A1:3,A2:9,B1:15,B2:21,C1:27,C2:33};
 const NCLC_MIN={7:458,8:503,9:523,10:549};                // IRCC listening ranges
 const nclc=p=>p>=549?"10+":p>=523?"9":p>=503?"8":p>=458?"7":p>=398?"6":p>=369?"5":p>=331?"4":"under 4";
 const cefr=p=>p>=600?"C2":p>=500?"C1":p>=400?"B2":p>=300?"B1":p>=200?"A2":p>=101?"A1":"below A1";
-let Q=[],BY={},TESTS={};
+let Q=[],BY={},TESTS={},PICTURES=Object.create(null),AI_PICTURES=new Set();
 let P={q:{},t:{},x:{},d:{},s:{}};   // q[id]=[tries,lastOk,ts] t[test]=[score,total,ts,pts] x[ts]=[label,score,total,secs,ts,pts] d[day]=n s={target,goal}
 let view="home",S=null,E=null,HL=true,RS=19,RATE=1,AP=true;
 const $=s=>document.querySelector(s);
@@ -472,14 +477,14 @@ function vLevels(){
   const cnt=el("select",{id:"lv-count",onchange:e=>{lvSel.count=+e.target.value;upd()}},
     ...[[10,"10 questions"],[20,"20 questions"],[39,"39 questions"],[9999,"All matching"]].map(([v,t])=>el("option",{value:v,selected:lvSel.count===v},t)));
   const go=el("button",{class:"btn pri",onclick:()=>{const pool=pick();if(!pool.length)return;start({kind:"level",title:[...lvSel.set].sort().join(" + ")+(lvSel.mode==="study"?" study":" practice"),ids:pool,...modeCfg(lvSel)})}},"Start");
-  const match=q=>lvSel.set.has(q.l)&&(lvSel.pics||q.ty!=="I")&&(lvSel.filter==="all"||(lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"));
+  const match=q=>lvSel.set.has(q.l)&&(lvSel.pics||!isPictureQuestion(q))&&(lvSel.filter==="all"||(lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"));
   function pick(){let ids=Q.filter(match).map(q=>q.n);
     if(lvSel.shuffle)ids=shuffle(ids);else ids.sort((a,b)=>a-b);return ids.slice(0,lvSel.count)}
   function upd(){const n=Q.filter(match).length;
     info.textContent=lvSel.set.size?`${n} questions match`:"Select at least one level";go.disabled=!n||!lvSel.set.size}
   root.append(el("div",{class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
     el("div",{style:"display:flex;gap:12px;flex-wrap:wrap;align-items:center"},filt,cnt,el("label",{class:"chk"},el("input",{type:"checkbox",checked:lvSel.shuffle,onchange:e=>lvSel.shuffle=e.target.checked}),"Shuffle"),modeSel(lvSel),
-      el("label",{class:"chk",title:"The pictures are not part of the data, so these are hard to answer"},el("input",{type:"checkbox",checked:lvSel.pics,onchange:e=>{lvSel.pics=e.target.checked;upd()}}),"Include picture questions")),
+      el("label",{class:"chk",title:"Include original picture-based questions"},el("input",{type:"checkbox",checked:lvSel.pics,onchange:e=>{lvSel.pics=e.target.checked;upd()}}),"Include picture questions")),
     el("div",{style:"display:flex;gap:14px;align-items:center;flex-wrap:wrap"},go,info)));
   upd();return root;
 }
@@ -498,7 +503,7 @@ function vUnique(){
     el("button",{class:"btn",disabled:!list.length,onclick:()=>go(list.map(q=>q.n))},`Start filtered (${list.length})`)));
   root.append(el("div",{class:"legend"},el("span",{},"Not done"),el("span",{class:"l1"},"Right"),el("span",{class:"l2"},"Wrong")));
   const g=el("div",{class:"ulist",style:"margin-top:12px"});
-  for(const q of list)g.append(el("button",{class:"cell "+st(q.n),style:lc(q.l),title:`#${q.n} · ${q.l}${q.ty==="I"?" · picture":""}`,onclick:()=>go(list.map(x=>x.n),list.indexOf(q))},q.n,el("small",{},q.l+(q.ty==="I"?" ▣":""))));
+  for(const q of list)g.append(el("button",{class:"cell "+st(q.n),style:lc(q.l),title:`#${q.n} · ${q.l}${isPictureQuestion(q)?" · picture":""}`,onclick:()=>go(list.map(x=>x.n),list.indexOf(q))},q.n,el("small",{},q.l+(isPictureQuestion(q)?" ▣":""))));
   root.append(g);return root;
 }
 
@@ -522,7 +527,38 @@ function finish(){
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
   render();window.scrollTo(0,0);
 }
-const PIC_NOTE="Picture question: the picture isn't included in the data. You hear four sentences. Choose the one that fits the situation. The explanation describes the picture.";
+// Exact image filenames are supplied by the verified listening-picture manifest.
+function picturePath(q,test,position){
+  const key=(t,n)=>String(t)+":"+String(n);
+  const has=(t,n)=>Array.isArray(q.ap)&&q.ap.some(([tt,nn])=>tt===Number(t)&&nn===Number(n));
+  if(Number.isInteger(Number(test))&&Number(test)>=1&&Number(test)<=40&&position!=null)
+    return has(test,position)?PICTURES[key(test,position)]||null:null;
+  for(const [t,n] of (q.ap||[])){const image=PICTURES[key(t,n)];if(image)return image;}
+  return null;
+}
+function isPictureQuestion(q,test,position){const name=picturePath(q,test,position);return name? !AI_PICTURES.has(name):q.ty==="I";}
+function pictureCard(q,test,position,exam=false,showAI=false){
+  const name=picturePath(q,test,position),ai=name&&AI_PICTURES.has(name);
+  if(ai&&(exam||!showAI))return null;
+  if(!name)return q.ty==="I"?el("div",{class:"note"},exam?"Image originale indisponible.":"The original question picture is not available."):null;
+  const card=el("figure",{class:"listening-picture"});
+  const img=el("img",{alt:ai?"AI-generated study illustration":exam?"Image de la question":"Original listening question image",decoding:"async"});
+  img.addEventListener("error",()=>card.replaceChildren(el("div",{class:"note"},exam?"Image originale indisponible.":"The original question picture is not available.")),{once:true});
+  img.src="Lis_Images/"+name;
+  card.append(img);
+  if(ai)card.append(el("figcaption",{},"AI-generated study illustration · Not an original exam picture."));
+  return card;
+}
+function readPictureManifest(manifest){
+  if(!manifest||typeof manifest!=="object"||Array.isArray(manifest))return;
+  for(const [key,entry] of Object.entries(manifest)){
+    const name=typeof entry==="string"?entry:entry?.file;
+    const m=/^([1-9]|[1-3][0-9]|40):([1-9]|[12][0-9]|3[0-9])$/.exec(key);
+    if(!m||typeof name!=="string")continue;
+    const expected="listening_test"+m[1]+"_q"+m[2].padStart(2,"0")+".";
+    if(name.startsWith(expected)&&/^(webp|png|jpg|jpeg)$/i.test(name.slice(expected.length))){PICTURES[key]=name;if(entry?.origin==="ai")AI_PICTURES.add(name);}
+  }
+}
 function optionBox(q,k,cls,disabled,en,onclick,sel){
   return el("button",{class:cls,disabled,onclick,"aria-pressed":sel},
     el("span",{class:"k"},"ABCD"[k]),
@@ -545,9 +581,9 @@ function vSession(){
   root.append(el("div",{class:"pbar"},el("i",{style:`width:${(S.i+1)/S.ids.length*100}%`})));
   root.append(audioCard(q));
   if(fresh&&AP)AU.play().catch(()=>{});
-  if(q.ty==="I"&&!shown)root.append(el("div",{class:"note"},PIC_NOTE));
+  const picture=pictureCard(q,S.test,S.i+1,false,shown);if(picture)root.append(picture);
   if(q.q)root.append(el("div",{class:"question"},q.q,S.en&&q.qe?el("div",{class:"en"},q.qe):null));
-  else root.append(el("div",{class:"hint"},"Listen to the recording. The question is spoken in the audio."));
+  else root.append(el("div",{class:"hint"},isPictureQuestion(q,S.test,S.i+1)?"Listen and choose the sentence that matches the picture.":"Listen to the recording. The question is spoken in the audio."));
   q.o.forEach((o,k)=>{
     let c="choice";if(shown){if(k===q.a)c+=" right";else if(k===a)c+=" wrong"}else if(k===a)c+=" sel";
     root.append(optionBox(q,k,c,shown&&(S.feedback||all),S.en,()=>answer(k),k===a));
@@ -591,7 +627,7 @@ let xt=null;
 function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,elim,played,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,elim,played,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
 function randomExam(){
   const ids=[];
-  for(const l of LV){const pool=Q.filter(q=>q.l===l&&q.ty!=="I").map(q=>q.n),fresh=shuffle(pool.filter(i=>st(i)==="new")),rest=shuffle(pool.filter(i=>st(i)!=="new"));
+  for(const l of LV){const pool=Q.filter(q=>q.l===l&&(!isPictureQuestion(q)||picturePath(q))).map(q=>q.n),fresh=shuffle(pool.filter(i=>st(i)==="new")),rest=shuffle(pool.filter(i=>st(i)!=="new"));
     ids.push(...[...fresh,...rest].slice(0,DIST[l]))}
   return ids;
 }
@@ -667,7 +703,7 @@ function vExamSetup(){
   root.append(el("h3",{class:"sec"},"Start an exam"),
     el("div",{class:"grid"},
       el("button",{class:"tcard",style:"border-color:var(--brand)",onclick:()=>startExam("Random exam",randomExam())},
-        el("b",{},"Random exam"),el("span",{class:"sub"},"4 A1 · 6 A2 · 9 B1 · 11 B2 · 5 C1 · 4 C2"),el("span",{class:"score",style:"color:var(--muted)"},"Questions you haven't done come first. Picture questions are left out.")),
+        el("b",{},"Random exam"),el("span",{class:"sub"},"4 A1 · 6 A2 · 9 B1 · 11 B2 · 5 C1 · 4 C2"),el("span",{class:"score",style:"color:var(--muted)"},"Questions you haven't done come first. Includes available pictures.")),
       ...Object.keys(TESTS).map(Number).filter(t=>TESTS[t].length>=39).sort((a,b)=>a-b).map(t=>{const r=P.t[t],s=stats(TESTS[t]);
         return el("button",{class:"tcard",onclick:()=>startExam(testLabel(t),TESTS[t].slice(),t)},el("b",{},testLabel(t)),el("span",{class:"sub"},"39 questions"),meter(s),
           el("span",{class:"score",style:r?"color:var(--brand-ink)":"color:var(--muted)"},r?`Last: ${r[0]}/${r[1]}${r[3]!=null?" · "+r[3]+" pts":""}`:"Not taken"))})));
@@ -699,8 +735,8 @@ function vExam(){
   root.append(el("div",{class:"xpanel",style:"margin-top:16px;max-width:760px;margin-inline:auto"},
     xAudioPanel(q),
     el("h3",{},"Question "+(E.i+1)),
-    q.ty==="I"?el("div",{class:"note"},"Question sur image : l'image n'est pas disponible dans les données. Choisissez la phrase qui correspond à la situation."):null,
-    q.q?el("div",{class:"question"},q.q):el("div",{class:"hint"},"Écoutez le document sonore. La question est posée dans l'enregistrement."),
+    pictureCard(q,E.test,E.i+1,true),
+    q.q?el("div",{class:"question"},q.q):el("div",{class:"hint"},isPictureQuestion(q,E.test,E.i+1)?"Écoutez et choisissez la phrase qui correspond à l’image.":"Écoutez le document sonore. La question est posée dans l’enregistrement."),
     ...q.o.map((o,k)=>{const out=E.elim[id+"-"+k];
       return el("div",{class:"xopt"+(out?" out":"")},
         el("button",{class:"choice"+(k===a?" sel":""),"aria-pressed":k===a,onclick:()=>xSet(k)},el("span",{class:"k"},"ABCD"[k]),el("span",{class:"tx"},o)),
@@ -724,7 +760,7 @@ function xResult(){
   const ans=E.ans,wrong=E.ids.filter(i=>ans[i]!==BY[i].a);
   const {root}=resultCard({title:E.title+" · exam",ids:E.ids,ans,pos:true,secs:E.secs});
   root.append(el("div",{class:"actions",style:"justify-content:center"},
-    el("button",{class:"btn pri",onclick:()=>{start({kind:"exam-review",title:E.title+" corrections",ids:E.ids,pos:true,ans:{...ans},study:true,feedback:false});S.review=true}},"Review with transcripts"),
+    el("button",{class:"btn pri",onclick:()=>{start({kind:"exam-review",title:E.title+" corrections",test:E.test,ids:E.ids,pos:true,ans:{...ans},study:true,feedback:false});S.review=true}},"Review with transcripts"),
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
     el("button",{class:"btn",onclick:()=>{E=null;render()}},"Back")));
   return root;
@@ -742,7 +778,7 @@ function vStudyTest(){
   root.append(el("p",{class:"lead"},ids.length+" questions"));
   root.append(el("div",{class:"actions"},
     el("button",{class:"btn pri",onclick:()=>start({kind:"test",title:testLabel(planNumber),test:planNumber,ids,pos:true,feedback:true})},"Start practice")));
-  root.append(el("p",{class:"lead"},"Some questions need pictures that are not included. Scores are practice estimates, not official results."),
+  root.append(el("p",{class:"lead"},"Scores are practice estimates, not official results."),
     el("button",{class:"btn pri",onclick:()=>start({kind:"study",title:testLabel(planNumber)+" · transcript review",test:planNumber,ids,pos:false,study:true,feedback:false})},"Review questions and transcripts"));
   return root;
 }
@@ -784,6 +820,8 @@ window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
   }catch(e){$("#app").replaceChildren(el("h2",{},"The question bank didn’t load"),
     el("p",{},"Reload the page to try again. Your listening progress has not been changed."),
     el("button",{class:"btn pri",onclick:()=>location.reload()},"Reload Listening"));return}
+  try{const images=await fetch("lisimages.json");if(images.ok)readPictureManifest(await images.json());}catch(e){}
+  if(Object.keys(PICTURES).length)lvSel.pics=true;
   for(const q of Q){BY[q.n]=q;for(const [t,n] of q.ap){(TESTS[t]=TESTS[t]||[])[n-1]=q.n}}
   for(const t in TESTS)TESTS[t]=TESTS[t].filter(x=>x!=null);
   $("#count").textContent=`${Q.length} unique questions`;
@@ -792,3 +830,4 @@ window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
 </script>
 <footer class="site-footer"><span>French Practice</span><a href="Help.html">Help &amp; privacy</a></footer><script src="site-accessibility.js"></script></body>
 </html>
+

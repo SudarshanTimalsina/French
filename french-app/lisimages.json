@@ -92,5 +92,21 @@
   "38:3": "listening_test38_q03.webp",
   "39:1": "listening_test39_q01.webp",
   "40:1": "listening_test40_q01.webp",
-  "40:2": "listening_test40_q02.webp"
+  "40:2": "listening_test40_q02.webp",
+  "35:31": {
+    "file": "listening_test35_q31.webp",
+    "origin": "ai"
+  },
+  "35:33": {
+    "file": "listening_test35_q33.webp",
+    "origin": "ai"
+  },
+  "40:31": {
+    "file": "listening_test40_q31.webp",
+    "origin": "ai"
+  },
+  "40:33": {
+    "file": "listening_test40_q33.webp",
+    "origin": "ai"
+  }
 }
