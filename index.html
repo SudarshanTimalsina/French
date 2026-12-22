@@ -63,14 +63,15 @@
     .about p{color:var(--muted);margin:0;max-width:61ch;font-size:17px;line-height:1.65}
     @media(max-width:760px){.intro::before{inset:-20px -7px 0}.intro::after{width:66%;height:65%}.about{grid-template-columns:1fr;padding:35px 0;gap:12px}}
     @media(prefers-reduced-motion:reduce){.current-panel{transition:none}.current-panel:hover{transform:none}}
-  </style>
+  .admin-login{border:1px solid #555;border-radius:8px;padding:0 11px;color:var(--text)}.admin-login:hover{background:#262626;color:white}@media(max-width:390px){nav{gap:9px;font-size:12px}.admin-login{padding:0 8px}.profile-logo{width:40px;height:40px}}
+</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="page">
     <header>
       <a href="/" class="wordmark" aria-label="Sudarshan Timalsina home"><img class="profile-logo" src="profile-avatar.jpg" alt="" width="49" height="49"><span class="name">Sudarshan Timalsina</span></a>
-      <nav aria-label="Main navigation"><a href="#about">About</a><a href="#currently">Currently</a><a href="#contact">Contact</a></nav>
+      <nav aria-label="Main navigation"><a href="#about">About</a><a href="#currently">Currently</a><a href="#contact">Contact</a><a class="admin-login" href="https://admin.sudarshantimalsina.com.np/">Login</a></nav>
     </header>
     <main id="main">
       <section class="intro" aria-labelledby="intro-title">
