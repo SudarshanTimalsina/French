@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Écoute TCF</title>
-<meta name="description" content="French listening practice for the TCF Canada exam: 40 full tests, practice by CEFR level, 905 unique numbered questions with transcripts and explanations; connect your local archive for recordings, a progress dashboard with a 0 to 699 score scale and a 35-minute exam mode where each recording plays once.">
+<meta name="description" content="French listening practice for the TCF Canada exam: 40 full tests, practice by CEFR level, 905 unique numbered questions with transcripts and explanations and audio playback, a progress dashboard with a 0 to 699 score scale and a 35-minute exam mode where each recording plays once.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
 <style>
 /* Layout: sticky white header with tabs; content column 760px (1120px in exam).
@@ -234,7 +234,7 @@ body.exam .wrap{max-width:1120px}
 .explain .transcript.en{font-family:var(--sans);font-style:italic;color:var(--muted);font-size:15px}
 
 </style>
-<link rel="stylesheet" href="site.css"><link rel="stylesheet" href="tcf-listening-archive.css"><script src="tcf-listening-archive.js"></script><script defer src="tcf-comprehension-samples.js"></script>
+<link rel="stylesheet" href="site.css"><script defer src="tcf-comprehension-samples.js"></script>
 </head>
 <body class="french-site" data-page="tcf_listening"><a class="site-skip" href="#app">Skip to practice content</a>
 <header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html" aria-current="page">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
@@ -278,38 +278,44 @@ function setRS(v){RS=Math.max(15,Math.min(28,v));document.documentElement.style.
 
 /* ---------- audio ---------- */
 const AU=new Audio();AU.preload="auto";
-let auQ=null,auIdx=0,auErr="",auUI=null,auObject=null,auKey="",auName="";
+let auQ=null,auIdx=0,auErr="",auUI=null,auKey="",auName="",auCandidates=[];
+function recordingNames(q,test,position){
+  // Numbered tests use the exact recording for the original test and position.
+  // Mixed practice can use the recordings associated with that unique question.
+  const names=test>=1&&test<=40&&q.ap.some(([t,n])=>t===Number(test)&&n===position)
+      ? ["listening_test"+test+"_q"+String(position).padStart(2,"0")+".mp3"] : (q.au||[]);
+  const unique=new Set();
+  for(const name of names){
+    if(!/^listening_(?:test\d+|overflow)_q\d+\.(mp3|ogg)$/i.test(name))continue;
+    const canonical=/^listening_test(29_q01|36_q02)\.mp3$/i.test(name)?name.replace(/\.mp3$/i,".ogg"):name;
+    unique.add(canonical);
+    unique.add(canonical.replace(/\.(mp3|ogg)$/i,(_,ext)=>ext.toLowerCase()==="mp3"?".ogg":".mp3"));
+  }
+  return [...unique];
+}
 function auLoad(q){
   const session=S||(view==="exam"?E:null),test=session?.test,position=test?session.i+1:null;
   const key=q.n+":"+test+":"+position;
   if(auKey===key)return false;
   auStop();
   auQ=q.n;auKey=key;auIdx=0;auErr="";
-  const local=listeningArchive.audio(q,test,position);
-  if(local){
-    auName=local.name;auObject=URL.createObjectURL(local.file);AU.src=auObject;
-  }else if(listeningArchive.active){
-    auErr="Recording not connected for this question. Add its extracted audio folder.";
-    return false;
-  }else{
-    auName=q.au[0]||"";
-    if(!auName){auErr="No recording is available for this question.";return false;}
-    AU.src=AUDIO_DIR+auName;
-  }
+  auCandidates=recordingNames(q,test,position);auName=auCandidates[0]||"";
+  if(!auName){auErr="Audio is unavailable for this question.";return false;}
+  AU.src=AUDIO_DIR+auName;
   AU.defaultPlaybackRate=AU.playbackRate=E&&view==="exam"&&!S?1:RATE;AU.load();return true;
 }
 function auStop(){
-  AU.pause();auQ=null;auKey="";auName="";
+  AU.pause();auQ=null;auKey="";auName="";auCandidates=[];
   if(AU.hasAttribute("src")){AU.removeAttribute("src");AU.load();}
-  if(auObject){URL.revokeObjectURL(auObject);auObject=null;}
 }
 ["timeupdate","play","pause","ended","loadedmetadata","durationchange"].forEach(t=>AU.addEventListener(t,()=>auUI&&auUI()));
 AU.addEventListener("error",()=>{
   const q=BY[auQ];if(!q)return;
-  if(auObject){auErr="This local recording could not be played: "+auName;auUI&&auUI();}
-  else if(auIdx<q.au.length-1){auIdx++;auName=q.au[auIdx];AU.src=AUDIO_DIR+auName;AU.load();AU.play().catch(()=>{});}
-  else{auErr="No recording is available here. To use your own recordings, open Listening overview and add your files.";auUI&&auUI();}
-
+  if(auIdx<auCandidates.length-1){
+    auIdx++;auName=auCandidates[auIdx];AU.src=AUDIO_DIR+auName;AU.load();
+    if(E&&view==="exam"&&!S&&!E.played[q.n])xPlay(q.n);
+    else if(AP&&!(E&&view==="exam"&&!S))AU.play().catch(()=>{});
+  }else{auErr="Audio is not available for this question yet.";auUI&&auUI();}
 });
 function audioCard(q){
   const dur=()=>isFinite(AU.duration)?AU.duration:0;
@@ -398,7 +404,6 @@ function overall(){
 function bestPts(){let b=null;for(const x of Object.values(P.x))if(x[5]!=null)b=Math.max(b??0,x[5]);for(const x of Object.values(P.t))if(x[3]!=null)b=Math.max(b??0,x[3]);return b}
 function vHome(){
   const root=el("section"),best=bestPts(),tg=target(),tp=NCLC_MIN[nclc(tg)];
-  root.append(archivePanel());
   const hero=el("div",{class:"hero"});
   hero.append(el("h2",{},`Your road to NCLC ${nclc(tg)}`),
     el("div",{style:"display:flex;gap:10px;align-items:center;flex-wrap:wrap"},el("label",{for:"tgt",style:"font-weight:700"},"Target"),
@@ -437,7 +442,6 @@ function vHome(){
 const tM={mode:"practice"};
 function vTests(){
   const root=el("section");
-  root.append(archivePanel());
   root.append(el("h2",{},"Full tests"),el("p",{class:"lead"},"Practise 39 questions from A1 to C2 at your own pace, or choose Timed exam to simulate test day."),overall());
   root.append(el("div",{class:"opts"},modeSel(tM)));
   const g=el("div",{class:"grid"});
@@ -539,7 +543,6 @@ function vSession(){
     el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:S.en,onchange:e=>{S.en=e.target.checked;render()}}),"English")));
   root.append(el("div",{class:"pbar"},el("i",{style:`width:${(S.i+1)/S.ids.length*100}%`})));
   root.append(audioCard(q));
-  if(auObject)root.append(el("small",{class:"archive-audio-name"},"Local recording · "+auName));
   if(fresh&&AP)AU.play().catch(()=>{});
   if(q.ty==="I"&&!shown)root.append(el("div",{class:"note"},PIC_NOTE));
   if(q.q)root.append(el("div",{class:"question"},q.q,S.en&&q.qe?el("div",{class:"en"},q.qe):null));
@@ -653,7 +656,6 @@ function xAudioPanel(q){
 }
 function vExamSetup(){
   const root=el("section");
-  root.append(archivePanel());
   root.append(el("h2",{},"Exam mode"),el("p",{class:"lead"},"Compréhension orale as on exam day: 39 questions in 35 minutes. Each recording plays once, you can't replay it and you can't go back. Skip a question with Suivant. When you finish you see your points out of 699."),overall());
   let saved=null;try{saved=JSON.parse(localStorage.getItem(LSX))}catch(e){}
   if(saved&&saved.ids){const left=Math.max(0,(saved.end-Date.now())/1000);
@@ -734,40 +736,16 @@ const planUrl=planDay?"tcf.html#"+planDay:"tcf.html";
 function vStudyTest(){
   const root=el("section");
   const ids=TESTS[planNumber];
-  root.append(el("p",{},el("a",{href:planUrl},"← Back to Practice for TCF")),el("h2",{},"TCF Listening · Test "+planNumber),archivePanel(planNumber));
+  root.append(el("p",{},el("a",{href:planUrl},"← Back to Practice for TCF")),el("h2",{},"TCF Listening · Test "+planNumber));
   if(!ids||ids.length!==39){root.append(el("p",{},"This numbered test is not available in the bank."));return root}
   root.append(el("p",{class:"lead"},ids.length+" questions"));
-  if(listeningArchive.count(planNumber))root.append(el("div",{class:"actions"},
-    el("button",{class:"btn pri",onclick:()=>start({kind:"test",title:testLabel(planNumber),test:planNumber,ids,pos:true,feedback:true})},"Practise with connected audio")));
-  root.append(el("p",{class:"lead"},"Some questions need pictures not included in the archive. Treat results as practice, not as an official listening score."),
+  root.append(el("div",{class:"actions"},
+    el("button",{class:"btn pri",onclick:()=>start({kind:"test",title:testLabel(planNumber),test:planNumber,ids,pos:true,feedback:true})},"Start practice")));
+  root.append(el("p",{class:"lead"},"Some questions need pictures that are not included. Scores are practice estimates, not official results."),
     el("button",{class:"btn pri",onclick:()=>start({kind:"study",title:testLabel(planNumber)+" · transcript review",test:planNumber,ids,pos:false,study:true,feedback:false})},"Review questions and transcripts"));
   return root;
 }
 
-function archivePanel(test){
-  const n=listeningArchive.count(test), goal=test?39:1560, {notice,error,hasFiles}=listeningArchive.status();
-  const input=(label,opts)=>{
-    const field=el("input",{type:"file",hidden:true,...opts,onchange:async e=>{await listeningArchive.add(e.target.files,Q);render();document.getElementById("archive-status")?.focus();}});
-    const button=el("button",{type:"button",class:"btn"+(opts.webkitdirectory?" pri":""),onclick:()=>field.click()},label);
-    return [field,button];
-  };
-  return el("section",{class:"listening-archive","aria-labelledby":"archive-title"},
-    el("p",{class:"archive-kicker"},"TCF Canada · Listening"),
-    el("h2",{id:"archive-title"},"Practise with your recordings"),
-    el("p",{},"Use your saved archive for the 40 numbered tests. The files stay on this device and connect for this tab only."),
-    el("span",{id:"archive-status",tabindex:-1,class:"archive-badge","data-ready":n>0,role:"status"},n? n.toLocaleString()+" / "+goal.toLocaleString()+" recordings connected":"No recordings connected"+(test?" for this test":"")),
-    el("div",{class:"archive-actions"},
-      ...input("Choose extracted folder",{webkitdirectory:true,multiple:true}),
-      ...input("Choose question file",{accept:".json,application/json"}),
-      ...input("Choose audio files",{accept:".mp3,.ogg,audio/mpeg,audio/ogg",multiple:true}),
-      (listeningArchive.active||hasFiles)?el("button",{class:"btn",onclick:()=>{listeningArchive.clear();auStop();render();document.getElementById("archive-status")?.focus()}},"Disconnect recordings"):null),
-    notice?el("p",{class:"archive-notice","data-error":error,role:error?"alert":null},notice):null,
-    !n?el("p",{class:"archive-notice"},el("a",{href:"TCF_Exam_Lab.html#listening"},"Try listening without files")):null,
-    el("details",{},el("summary",{},"How to add your recordings"),
-      el("ol",{},el("li",{},"Unzip the five audio archives into folders inside one parent folder."),
-        el("li",{},"Put ",el("code",{},"tcf_listening_questions.json")," in the parent folder and choose that folder. You can also choose the question file and audio files separately."),
-        el("li",{},"Open a numbered test. Picture questions may still need the image from the original test."))));
-}
 /* ---------- shell ---------- */
 function render(){
   const inExam=!!E&&!S&&E.screen!=="result"&&view==="exam";
