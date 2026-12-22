@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{color-scheme:light}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}/* Practice-only saved flags: independent of latest answer result. */
+.practice-flag{white-space:nowrap}
+.practice-flag[aria-pressed="true"]{color:#9a3412;background:#fff7ed;border-color:#fdba74}
+.cell.saved-flag,.qnav button.saved-flag{position:relative}
+.cell.saved-flag::after,.qnav button.saved-flag::after{content:"⚑";position:absolute;top:1px;right:4px;font-size:12px;color:#b45309;line-height:1}
+</style>
 <title>Lecture TCF</title>
 
 
@@ -222,7 +227,7 @@ body.exam .wrap{max-width:1120px}
 <header class="top"><div class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">é</span><span>Lecture TCF <small id="count"></small></span></div>
   <nav id="nav" aria-label="Sections">
-    <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Question bank</button><button data-v="exam">Timed exam</button>
+    <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Question bank</button><button data-v="flagged">Flagged</button><button data-v="exam">Timed exam</button>
   </nav>
 </div></header>
 <main class="wrap" id="app" tabindex="-1"><div class="loading">Loading questions…</div></main>
@@ -238,7 +243,7 @@ const NCLC_MIN={7:453,8:499,9:524,10:549};
 const nclc=p=>p>=549?"10+":p>=524?"9":p>=499?"8":p>=453?"7":p>=406?"6":p>=375?"5":p>=342?"4":"under 4";
 const cefr=p=>p>=600?"C2":p>=500?"C1":p>=400?"B2":p>=300?"B1":p>=200?"A2":p>=101?"A1":"below A1";
 let Q=[],BY={},TESTS={};
-let P={q:{},t:{},x:{},d:{},s:{}};   // q[id]=[tries,lastOk,ts] t[test]=[score,total,ts,pts] x[ts]=[label,score,total,secs,ts,pts] d[day]=n s={target,goal}
+let P={q:{},t:{},x:{},d:{},s:{},f:{}};   // q[id]=[tries,lastOk,ts] t[test]=[score,total,ts,pts] x[ts]=[label,score,total,secs,ts,pts] d[day]=n s={target,goal}
 let view="home",S=null,E=null,HL=true,RAW=false,RS=19;
 const $=s=>document.querySelector(s);
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const [x,y] of Object.entries(a)){if(x==="class")e.className=y;else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else if(y!==false&&y!=null)e.setAttribute(x,y===true?"":y)}for(const c of k.flat())if(c!=null)e.append(c.nodeType?c:document.createTextNode(c));return e};
@@ -247,11 +252,18 @@ const target=()=>P.s.target||524, goal=()=>P.s.goal||20;
 
 /* ---------- persistence: browser progress ---------- */
 const LS="tcf-reading-v1",LSX="tcf-exam-v1",LSR="tcf-rs";
-function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.q){j.t=j.t||{};j.x=j.x||{};j.d=j.d||{};j.s=j.s||{};return j}}catch(e){}return null}
+function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.q){j.t=j.t||{};j.x=j.x||{};j.d=j.d||{};j.s=j.s||{};j.f=j.f||{};return j}}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(P))}catch(e){}}
 function queueSave(){lsSave()}
 const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-function record(id,ok){const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
+// Persistent practice flags are keyed by unique question, not test position.
+ // Keep explicit unflags as timestamped tombstones for multi-device merging.
+const flagged=id=>P.f?.[id]?.[0]===1;
+function setFlag(id,on){P.f=P.f||{};if(flagged(id)===on)return;P.f[id]=[on?1:0,Math.max(Date.now(),(P.f[id]?.[1]||0)+1)];queueSave()}
+function flagControl(id){return el("button",{class:"btn sm practice-flag","aria-pressed":String(flagged(id)),onclick:()=>{setFlag(id,!flagged(id));render();document.querySelector(".practice-flag")?.focus()}},flagged(id)?"⚑ Unflag":"⚐ Flag")}
+function flagIds(){return Q.filter(q=>flagged(q.n)).map(q=>q.n)}
+function openFlags(){view="flagged";S=null;try{history.replaceState(null,"","#flagged")}catch(e){}render();window.scrollTo(0,0)}
+function record(id,ok,practice=false){if(practice&&!ok)setFlag(id,true);const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
 const st=id=>{const p=P.q[id];return !p?"new":p[1]?"ok":"no"};
 function streak(){let n=0,d=new Date();if(!P.d[dayKey(d)])d.setDate(d.getDate()-1);while(P.d[dayKey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
 function setRS(v){RS=Math.max(15,Math.min(28,v));document.documentElement.style.setProperty("--rs",RS+"px");try{localStorage.setItem(LSR,RS)}catch(e){}}
@@ -365,6 +377,7 @@ function vHome(){
   root.append(el("h3",{class:"sec"},"Next step"),el("div",{class:"actions",style:"margin-top:0"},
     next?el("button",{class:"btn pri",onclick:()=>start({kind:"unique",title:"Unique questions",ids:Q.slice(Q.indexOf(next)).map(q=>q.n),feedback:true})},`Continue at #${next.n}`):null,
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} mistakes`):null,
+    el("button",{class:"btn",onclick:openFlags},`Review flagged (${flagIds().length})`),
     el("button",{class:"btn",onclick:()=>{view="exam";render()}},"Take an exam")));
   if(window.tcfComprehensionSamples)root.append(window.tcfComprehensionSamples("reading"));
   return root;
@@ -397,14 +410,14 @@ function vLevels(){
   for(const l of LV)chips.append(el("button",{class:"chip",style:lc(l),"aria-pressed":lvSel.set.has(l),onclick:e=>{lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);e.currentTarget.setAttribute("aria-pressed",lvSel.set.has(l));upd()}},l));
   const info=el("span",{class:"lead",style:"margin:0"});
   const filt=el("select",{id:"lv-filter",onchange:e=>{lvSel.filter=e.target.value;upd()}},
-    ...[["new","Not done yet"],["wrong","Answered wrong"],["all","All"]].map(([v,t])=>el("option",{value:v,selected:lvSel.filter===v},t)));
+    ...[["new","Not done yet"],["wrong","Answered wrong"],["flagged","Flagged"],["all","All"]].map(([v,t])=>el("option",{value:v,selected:lvSel.filter===v},t)));
   const cnt=el("select",{id:"lv-count",onchange:e=>{lvSel.count=+e.target.value;upd()}},
     ...[[10,"10 questions"],[20,"20 questions"],[39,"39 questions"],[9999,"All matching"]].map(([v,t])=>el("option",{value:v,selected:lvSel.count===v},t)));
   const go=el("button",{class:"btn pri",onclick:()=>{const pool=pick();if(!pool.length)return;start({kind:"level",title:[...lvSel.set].sort().join(" + ")+(lvSel.mode==="study"?" study":" practice"),ids:pool,...modeCfg(lvSel)})}},"Start");
   function pick(){let ids=Q.filter(q=>lvSel.set.has(q.l)).map(q=>q.n);
-    if(lvSel.filter==="new")ids=ids.filter(i=>st(i)==="new");else if(lvSel.filter==="wrong")ids=ids.filter(i=>st(i)==="no");
+    if(lvSel.filter==="new")ids=ids.filter(i=>st(i)==="new");else if(lvSel.filter==="wrong")ids=ids.filter(i=>st(i)==="no");else if(lvSel.filter==="flagged")ids=ids.filter(flagged);
     if(lvSel.shuffle)ids=shuffle(ids);else ids.sort((a,b)=>a-b);return ids.slice(0,lvSel.count)}
-  function upd(){const n=Q.filter(q=>lvSel.set.has(q.l)&&(lvSel.filter==="all"||(lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"))).length;
+  function upd(){const n=Q.filter(q=>lvSel.set.has(q.l)&&(lvSel.filter==="all"||(lvSel.filter==="flagged"?flagged(q.n):lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"))).length;
     info.textContent=lvSel.set.size?`${n} questions match`:"Select at least one level";go.disabled=!n||!lvSel.set.size}
   root.append(el("div",{class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
     el("div",{style:"display:flex;gap:12px;flex-wrap:wrap;align-items:center"},filt,cnt,el("label",{class:"chk"},el("input",{type:"checkbox",checked:lvSel.shuffle,onchange:e=>lvSel.shuffle=e.target.checked}),"Shuffle"),modeSel(lvSel)),
@@ -417,17 +430,40 @@ function vUnique(){
   root.append(el("h2",{},`${Q.length} unique questions`),el("p",{class:"lead"},"Choose any question to practise. Green marks correct answers; red marks questions to revisit."),overall());
   const f=Q.filter(q=>uF.lv==="all"||q.l===uF.lv),nextQ=f.find(q=>st(q.n)==="new");
   const lvS=el("select",{id:"u-lv",onchange:e=>{uF.lv=e.target.value;render()}},...["all",...LV].map(v=>el("option",{value:v,selected:uF.lv===v},v==="all"?"All levels":v)));
-  const stS=el("select",{id:"u-st",onchange:e=>{uF.status=e.target.value;render()}},...[["all","All"],["new","Not done"],["ok","Right"],["no","Wrong"]].map(([v,t])=>el("option",{value:v,selected:uF.status===v},t)));
-  const list=f.filter(q=>uF.status==="all"||st(q.n)===uF.status);
-  const go=(ids,at)=>start({kind:"unique",title:"Unique questions",ids,at,...modeCfg(uF)});
+  const stS=el("select",{id:"u-st",onchange:e=>{uF.status=e.target.value;render()}},...[["all","All"],["new","Not done"],["ok","Right"],["no","Wrong"],["flagged","Flagged"]].map(([v,t])=>el("option",{value:v,selected:uF.status===v},t)));
+  const list=f.filter(q=>uF.status==="all"||(uF.status==="flagged"?flagged(q.n):st(q.n)===uF.status));
+  const go=(ids,at)=>start({kind:uF.status==="flagged"?"flagged":"unique",title:uF.status==="flagged"?"Flagged questions":"Unique questions",ids,at,...modeCfg(uF)});
   root.append(el("div",{class:"filters"},lvS,stS,modeSel(uF)),
     el("div",{class:"filters",style:"margin-top:0"},
-    el("button",{class:"btn pri",disabled:!nextQ,onclick:()=>go(f.slice(f.indexOf(nextQ)).map(q=>q.n))},nextQ?`Continue at #${nextQ.n}`:"All done"),
+    el("button",{class:"btn pri",disabled:!nextQ||uF.status==="flagged",onclick:()=>go(f.slice(f.indexOf(nextQ)).map(q=>q.n))},nextQ?`Continue at #${nextQ.n}`:"All done"),
     el("button",{class:"btn",disabled:!list.length,onclick:()=>go(list.map(q=>q.n))},`Start filtered (${list.length})`)));
-  root.append(el("div",{class:"legend"},el("span",{},"Not done"),el("span",{class:"l1"},"Right"),el("span",{class:"l2"},"Wrong")));
+  root.append(el("div",{class:"legend"},el("span",{},"Not done"),el("span",{class:"l1"},"Right"),el("span",{class:"l2"},"Wrong"),el("span",{},"⚑ Flagged")));
   const g=el("div",{class:"ulist",style:"margin-top:12px"});
-  for(const q of list)g.append(el("button",{class:"cell "+st(q.n),style:lc(q.l),title:`#${q.n} · ${q.l}`,onclick:()=>go(list.map(x=>x.n),list.indexOf(q))},q.n,el("small",{},q.l)));
+  for(const q of list)g.append(el("button",{class:"cell "+st(q.n)+(flagged(q.n)?" saved-flag":""),style:lc(q.l),title:`#${q.n} · ${q.l}`,onclick:()=>go(list.map(x=>x.n),list.indexOf(q))},q.n,el("small",{},q.l)));
   root.append(g);return root;
+}
+
+/* ---------- flagged question review ---------- */
+const flagFilter={lv:"all",test:"all",mode:"practice",shuffle:false};
+function vFlagged(){
+  const root=el("section");
+  const all=flagIds(),pool=flagFilter.test==="all"?all:[...new Set(TESTS[Number(flagFilter.test)]||[])].filter(flagged);
+  const list=pool.filter(id=>flagFilter.lv==="all"||BY[id].l===flagFilter.lv);
+  root.append(el("h2",{},"Flagged questions · "+all.length),
+    el("p",{class:"lead"},"Wrong answers in practice are flagged automatically. Flag any question yourself, and unflag it only when you feel ready. Correct answers do not remove flags."));
+  const go=(ids,at=0)=>{if(ids.length)start({kind:"flagged",title:flagFilter.test==="all"?"Flagged questions":"Flagged · "+testLabel(Number(flagFilter.test)),test:flagFilter.test==="all"?undefined:Number(flagFilter.test),ids,at,...modeCfg(flagFilter)})};
+  if(!all.length){root.append(el("div",{class:"card",style:"padding:20px"},el("h3",{},"No flagged questions yet"),el("p",{class:"lead"},"Flag a question while practising or reviewing answers to add it here."),el("button",{class:"btn pri",onclick:()=>{view="unique";history.replaceState(null,"","#unique");render()}},"Open question bank")));return root}
+  root.append(el("div",{class:"filters"},el("select",{"aria-label":"Flagged question level",onchange:e=>{flagFilter.lv=e.target.value;render()}},...["all",...LV].map(v=>el("option",{value:v,selected:flagFilter.lv===v},v==="all"?"All levels":v))),
+    el("select",{"aria-label":"Flagged question test",onchange:e=>{flagFilter.test=e.target.value;render()}},
+      el("option",{value:"all",selected:flagFilter.test==="all"},"All tests"),
+      ...Object.keys(TESTS).map(Number).sort((a,b)=>a-b).map(t=>el("option",{value:String(t),selected:flagFilter.test===String(t)},testLabel(t)+" ("+new Set(TESTS[t].filter(flagged)).size+")"))),
+    modeSel(flagFilter),
+    el("label",{class:"chk"},el("input",{type:"checkbox",checked:flagFilter.shuffle,onchange:e=>flagFilter.shuffle=e.target.checked}),"Shuffle"),
+    el("button",{class:"btn pri",disabled:!list.length,onclick:()=>go(flagFilter.shuffle?shuffle(list.slice()):list.slice())},"Practise "+list.length+" flagged")));
+  if(!list.length){root.append(el("p",{class:"lead"},"No flagged questions match these filters."));return root}
+  const grid=el("div",{class:"ulist"});
+  for(const id of list)grid.append(el("button",{class:"cell "+st(id)+" saved-flag",style:lc(BY[id].l),title:"Flagged question #"+id,onclick:()=>go(list.slice(),list.indexOf(id))},id,el("small",{},BY[id].l)));
+  root.append(grid);return root;
 }
 
 /* ---------- practice / study session ---------- */
@@ -440,11 +476,11 @@ function answer(k){
   if(S.study||S.review)return;
   const id=S.ids[S.i];if(S.ans[id]!=null&&S.feedback)return;
   S.ans[id]=k;
-  if(S.feedback){S.shown[id]=true;record(id,k===BY[id].a)}
+  if(S.feedback){S.shown[id]=true;record(id,k===BY[id].a,true)}
   render();
 }
 function finish(){
-  if(!S.feedback)for(const id of S.ids)if(S.ans[id]!=null)record(id,S.ans[id]===BY[id].a);
+  if(!S.feedback)for(const id of S.ids)if(S.ans[id]!=null)record(id,S.ans[id]===BY[id].a,true);
   S.done=true;S.review=false;
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
   render();window.scrollTo(0,0);
@@ -458,7 +494,7 @@ function vSession(){
     el("button",{class:"btn sm",onclick:()=>S.done?(S.review=false,render()):quit()},S.done?"Results":"Exit"),
     el("span",{class:"t"},`${S.title} · ${S.i+1}/${S.ids.length}`),
     el("span",{class:"id",title:"Unique question number"},"#"+q.n),el("span",{class:"lv"},q.l),el("span",{class:"pts",title:"Points this question is worth"},itemPts(S.pos,S.ids,S.i)+" pts"),
-    el("span",{class:"spacer"}),sizer(),
+    flagControl(id),el("span",{class:"spacer"}),sizer(),
     shown?el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:HL,onchange:e=>{HL=e.target.checked;render()}}),"Highlight evidence"):null,
     el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:RAW,onchange:e=>{RAW=e.target.checked;render()}}),"Original line breaks"),
     el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:S.en,onchange:e=>{S.en=e.target.checked;render()}}),"English")));
@@ -487,7 +523,7 @@ function vSession(){
       el("button",{class:"btn pri",onclick:()=>{S.i++;render();window.scrollTo(0,0)}},"Next →")));
   if(S.ids.length<=60){const n=el("div",{class:"qnav"});
     S.ids.forEach((x,i)=>{const r=(S.feedback&&S.shown[x])||S.review;const c=[i===S.i?"cur":"",r&&S.ans[x]!=null?(S.ans[x]===BY[x].a?"ok":"no"):(S.ans[x]!=null&&!S.study?"done":"")].join(" ");
-      n.append(el("button",{class:c,onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":"Question "+(i+1)},i+1))});
+      n.append(el("button",{class:c+(flagged(x)?" saved-flag":""),onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":"Question "+(i+1)},i+1))});
     root.append(n)}
   return root;
 }
@@ -497,7 +533,7 @@ function vResult(){
   root.append(el("div",{class:"actions",style:"justify-content:center"},
     el("button",{class:"btn pri",onclick:()=>{S.review=true;S.i=0;render()}},"Review all answers"),
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
-    el("button",{class:"btn",onclick:quit},"Back")));
+    el("button",{class:"btn",onclick:()=>{if(S.kind==="flagged"){quit();openFlags()}else quit()}},"Back")));
   return root;
 }
 
@@ -642,7 +678,7 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===view?"page":"false"));
   const app=$("#app");app.replaceChildren();
   if(!Q.length)return;
-  app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():vUnique());
+  app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():view==="flagged"?vFlagged():vUnique());
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;S=null;if(E&&E.screen==="result")E=null;try{history.replaceState(null,"","#"+view)}catch(e){}render();window.scrollTo(0,0)}));
 document.addEventListener("keydown",e=>{
@@ -659,7 +695,7 @@ document.addEventListener("keydown",e=>{
 });
 window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
 (async function boot(){
-  const h=location.hash.slice(1);if(["home","tests","levels","unique","exam"].includes(h))view=h;else if(planNumber)view="study-test";
+  const h=location.hash.slice(1);if(["home","tests","levels","unique","flagged","exam"].includes(h))view=h;else if(planNumber)view="study-test";
   const l=lsLoad();if(l)P=l;
   try{const r=parseFloat(localStorage.getItem(LSR));if(r)setRS(r)}catch(e){}
   try{Q=await (await fetch("data.json")).json()}catch(e){$("#app").textContent="Could not load the questions. Reload the page.";return}

@@ -1,12 +1,17 @@
-// These are study records only. Media, device settings and authentication data
+// These are study records and study preferences only. Media and authentication data
 // are deliberately excluded. In particular ce.rec is story-attempt metadata;
 // actual voice recordings remain in their originating browser's IndexedDB.
+const boolPrefs = new Set(["ce.mute","ce.full","ce.strict","ce.xw"]);
+const intPrefs = new Set(["ce.size","ce.newcap","ce.lim","ce.xo","tcf-rs","tcf-listening-rs","tcf-listening-ap"]);
+const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd","ce.xs"]);
+const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
+export const NEW_SYNC_KEYS = Object.freeze(["ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
 export const PROGRESS_KEYS = Object.freeze([
   "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1",
   "french-course-v1", "french-learn-v2", "french-tcf-prep-v1", "french-tcf-study-v2",
   "french-tcf-writing-v1", "french-tcf-speaking-v1", "french-tcf-exam-lab-v1",
   "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1",
-  "ce.cards2", "ce.rec", "ce.role", "ce.recdays", "ce.stage", "pc-workout-v1"
+  "ce.cards2", "ce.rec", "ce.role", "ce.recdays", "ce.stage", "pc-workout-v1", ...NEW_SYNC_KEYS
 ]);
 const KEYS = new Set(PROGRESS_KEYS);
 const MISSING = Symbol("missing");
@@ -24,6 +29,10 @@ function parse(key, raw) {
   if (typeof raw !== "string") return MISSING;
   try {
     const value = JSON.parse(raw);
+    if (boolPrefs.has(key)) return typeof value === "boolean" ? value : MISSING;
+    if (intPrefs.has(key)) return integer(value) ? value : MISSING;
+    if (stringPrefs.has(key)) return typeof value === "string" ? value : MISSING;
+    if (arrayPrefs.has(key)) return Array.isArray(value) && value.every(x=>typeof x==="string") ? value : MISSING;
     if (key === "ce.recdays") return Array.isArray(value) && value.every(x => typeof x === "string") ? value : MISSING;
     if (key === "ce.stage") return integer(value) ? value : MISSING;
     return object(value) && valid(value) ? value : MISSING;
@@ -84,10 +93,17 @@ function combine(key,p,base,cloud,local,tracked) {
   if (same(cloud,base)) return local;
   if (local === MISSING) return cloud;
   if (cloud === MISSING) return local;
+  if (key === "ce.new" && !p.length && object(cloud) && object(local)) {
+    if (cloud.d !== local.d) return dateKey(cloud.d)>dateKey(local.d)?cloud:local;
+    return {d:local.d,n:counter(base?.d===local.d?base.n:MISSING,cloud.n,local.n)};
+  }
   if (isCounter(key,p)) return counter(tracked && base === MISSING ? 0 : base,cloud,local);
   if (key === "ce.stage" || (key === "french-learn-v2" && p.length === 1 && a === "legacyDays") ||
       (key === "ce.rec" && p.length === 2 && b === "last")) return Math.max(num(cloud),num(local));
   if (isComprehension(key) && p.length === 2 && Array.isArray(cloud) && Array.isArray(local)) {
+    // Both flagging and unflagging are explicit timestamped operations. Retain
+    // unflagged entries so an older device cannot revive an already removed flag.
+    if (a === "f") return chooseBy(cloud,local,1);
     const index = {q:2,t:2,x:4}[a];
     if (index !== undefined) {
       const row = chooseBy(cloud,local,index).slice();

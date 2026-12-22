@@ -49,7 +49,7 @@ for (const name of html) {
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=graphite-4"><script type="module" src="auth-app.mjs?v=account-2"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=graphite-4"><script type="module" src="auth-app.mjs?v=flags-1"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');

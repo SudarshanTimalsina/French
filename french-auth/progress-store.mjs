@@ -1,4 +1,4 @@
-import { PROGRESS_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs';
+import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=flags-1';
 export const allowlistedProgress = new Set(PROGRESS_KEYS);
 export const BUNDLE_VERSION = 1;
 export const MAX_SECTION_LENGTH = 180000;
@@ -24,6 +24,7 @@ export function parseBackup(input) {
 export function makeProgressStore({storage,uid,remote,onState=()=>{}}) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error('Unsupported account ID.');
   let closed=false, timer, inFlight, retry=false, hydrated=false, pulling=null;
+  const promoted=new Set(NEW_SYNC_KEYS);
   const seen=new Map(), prefix='french:account:v1:'+uid+':';
   const scope=key=>prefix+key;
   const load=key=>{
@@ -78,7 +79,11 @@ export function makeProgressStore({storage,uid,remote,onState=()=>{}}) {
       for(const key of PROGRESS_KEYS) {
         const a=load(key), cloud=valid(data[key])?data[key]:null;
         // A cleared record is represented in Firestore by the JSON literal 'null'.
-        const v=a.base===a.value?cloud:rebaseProgress(key,a.base,cloud,a.value);
+        // A preference formerly saved only in this signed-in account's local
+        // cache is promoted once when no cloud record exists. Do not import
+        // another profile's or the anonymous browser's values.
+        const upgrade=promoted.has(key)&&data[key]==null&&a.base===a.value&&valid(a.value);
+        const v=upgrade?a.value:a.base===a.value?cloud:rebaseProgress(key,a.base,cloud,a.value);
         if(v!==a.value||cloud!==a.base)save(key,{base:cloud,value:v});
         changed ||= v!==a.value;
       }

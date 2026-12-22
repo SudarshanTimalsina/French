@@ -114,3 +114,15 @@ test('timed-out pulls release queued writes even if the old request never settle
     assert.equal(JSON.parse(service.records[key]).a.draft,'Keep this');
   }finally{store.close();}
 });
+
+test("promotes previously device-only settings for the same signed-in user",async()=>{
+  const service=remote(),storage=local();
+  storage.setItem("french:account:v1:one:ce.dv",json({base:json(["aller"]),value:json(["aller"])}));
+  storage.setItem("french:account:v1:two:ce.dv",json({base:json(["être"]),value:json(["être"])}));
+  const a=makeProgressStore({storage,uid:"one",remote:service});
+  const b=makeProgressStore({storage:local(),uid:"one",remote:service});
+  try{
+    await a.restore();assert.equal(a.local.getItem("ce.dv"),json(["aller"]));
+    await a.flush();await b.restore();assert.equal(b.local.getItem("ce.dv"),json(["aller"]));
+  }finally{a.close();b.close();}
+});

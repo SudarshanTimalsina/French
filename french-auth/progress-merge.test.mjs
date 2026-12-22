@@ -6,10 +6,10 @@ const raw = x => x === undefined ? null : JSON.stringify(x);
 const merge = (key,c,l) => JSON.parse(mergeProgress(key,raw(c),raw(l)));
 const rebase = (key,b,c,l) => JSON.parse(rebaseProgress(key,raw(b),raw(c),raw(l)));
 
-test("allowlisted labels never accept recording or preference stores", () => {
+test("allowlisted labels accept study preferences but never recording or auth stores", () => {
   assert.ok(PROGRESS_KEYS.includes("tcf-listening-v1"));
   assert.ok(PROGRESS_KEYS.includes("ce.rec")); // story attempts, not audio
-  for(const key of ["french-tcf-recordings","tcf-listening-ap","ce.mute","firebase:authUser","foreign"])
+  for(const key of ["french-tcf-recordings","firebase:authUser","foreign"])
     assert.throws(() => mergeProgress(key,"{}","{}"),TypeError);
 });
 
@@ -78,4 +78,24 @@ test("untrusted nested prototype keys and malformed progress are not merged", ()
   assert.equal(mergeProgress(key,original,'{"__proto__":{"polluted":true}}'),original);
   assert.equal(rebaseProgress(key,original,original,"{broken"),original);
   assert.equal({}.polluted,undefined);
+});
+
+test("persistent practice flags survive correct attempts and explicit removal wins stale copies",()=>{
+  for(const key of ["tcf-reading-v1","tcf-listening-v1"]){
+    const old={q:{1:[2,0,100]},t:{1:[1,39,100]},d:{"2026-12-22":2}};
+    const flagged={...old,f:{1:[1,200]}};
+    assert.deepEqual(rebase(key,old,old,flagged),flagged);
+    const correct={...flagged,q:{1:[3,1,300]}};
+    assert.deepEqual(rebase(key,flagged,flagged,correct),correct);
+    const removed={...correct,f:{1:[0,400]}};
+    assert.deepEqual(merge(key,removed,flagged).f,{1:[0,400]});
+    assert.deepEqual(rebase(key,flagged,removed,{...flagged,f:{1:[1,350],2:[1,500]}}).f,{1:[0,400],2:[1,500]});
+    assert.deepEqual(rebase(key,flagged,removed,{...flagged,q:{1:[4,1,500]}}).f,{1:[0,400]});
+  }
+});
+test("study preferences and daily new-card counts synchronize",()=>{
+  assert.equal(merge("ce.mute",true,false),false);
+  assert.deepEqual(merge("ce.dv",["aller"],["avoir","être"]),["avoir","être"]);
+  assert.equal(rebase("tcf-rs",19,22,19),22);
+  assert.deepEqual(rebase("ce.new",{d:"2026-12-22",n:1},{d:"2026-12-22",n:3},{d:"2026-12-22",n:2}),{d:"2026-12-22",n:4});
 });

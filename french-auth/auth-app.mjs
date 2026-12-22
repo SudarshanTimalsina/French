@@ -1,5 +1,5 @@
 import config from './firebase-public-config.mjs';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=flags-1';
 
 const VERSION = '13.5.1';
 const sdk = 'https://www.gstatic.com/firebasejs/'+VERSION+'/firebase-';
