@@ -35,6 +35,12 @@ await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+J
 for (const name of html) {
   const path = resolve(output,name);
   let page = await readFile(path,'utf8');
+  // Add the owner's visible credit to the shared navigation and footer.
+  page = page.replace(/(<a class="site-brand"[^>]*><span class="site-mark"[^>]*>é<\/span>)French Practice<\/a>/g,
+    '$1<span class="brand-label">French Practice<small class="brand-creator">By Sudarshan Timalsina</small></span></a>');
+  page = page.replace(/(<footer class="site-footer"><span>)French Practice(<\/span>)/g,
+    '$1French Practice · Created by Sudarshan Timalsina$2');
+  if(name==='index.html')page=page.replace('<body class="french-site">','<body class="french-site french-dashboard">');
   // These curated static sources have classic scripts only. On authenticated pages
   // they run in original parser order, after cloud state is available.
   page = page.replace(/(<script\b)([^>]*)(>[\s\S]*?<\/script>)/gi,(_,open,attrs,tail)=>{

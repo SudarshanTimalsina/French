@@ -2,22 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · French Practice</title>
+<meta name="description" content="Learn French at your own pace and prepare for TCF Canada with French Practice by Sudarshan Timalsina.">
+<title>Bienvenue · French Practice by Sudarshan Timalsina</title>
 <link rel="stylesheet" href="site.css"><link rel="stylesheet" href="auth.css">
 <script type="module" src="auth-app.mjs"></script>
 </head>
-<body class="french-site" data-french-login>
-<main class="account-login">
-  <section class="account-card" aria-labelledby="login-title">
-    <div class="account-logo" aria-hidden="true">é</div>
-    <p class="account-kicker">FRENCH PRACTICE</p>
-    <h1 id="login-title">Bienvenue !</h1>
-    <p>Sign in to pick up where you left off and keep your French practice in sync across devices.</p>
-    <button id="google-sign-in" class="account-primary" type="button" disabled>Continue with Google</button>
-    <p id="login-state" class="account-note" aria-live="polite">Preparing sign-in…</p>
-    <p class="account-note">Only you can access your saved progress. Speaking recordings stay in this browser.</p>
-    <noscript>Turn on JavaScript to use Google sign-in.</noscript>
-  </section>
-</main>
+<body class="french-site welcome-page" data-french-login>
+<div class="welcome-shell">
+  <header class="welcome-header">
+    <div class="welcome-brand"><span class="welcome-mark" aria-hidden="true">é.</span><div><strong>French Practice</strong><span>By Sudarshan Timalsina</span></div></div>
+    <span class="welcome-pill"><span aria-hidden="true">✦</span> Your French journey starts here</span>
+  </header>
+  <main id="main" class="welcome-main">
+    <section class="welcome-hero" aria-labelledby="welcome-title">
+      <div class="welcome-kicker"><span aria-hidden="true">🇫🇷</span> A little French, every day</div>
+      <h1 id="welcome-title">Bonjour.<br> <em>Bienvenue !</em></h1>
+      <p class="welcome-lead">Make French part of your everyday life. Learn at your own pace, build real confidence, and get ready for TCF Canada, one small step at a time.</p>
+      <div class="welcome-phrases" aria-label="French inspiration">
+        <div><span lang="fr">Un jour à la fois.</span><small>One day at a time.</small></div>
+        <div><span lang="fr">On y va !</span><small>Let's go!</small></div>
+      </div>
+    </section>
+    <section class="account-card welcome-card" aria-labelledby="login-title">
+      <div class="welcome-card-icon" aria-hidden="true">✳</div>
+      <p class="account-kicker">YOUR PERSONAL STUDY SPACE</p>
+      <h2 id="login-title">Let's get started.</h2>
+      <p>Sign in to start learning, see your personal dashboard, and pick up where you left off on any device.</p>
+      <button id="google-sign-in" class="account-primary" type="button" disabled>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" width="22" height="22"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5.1h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34A853" d="M24 44c5.5 0 10.2-1.8 13.5-4.6l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3C9.2 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8c-.4-1.2-.7-2.5-.7-3.8s.2-2.6.7-3.8v-5.3H5.8a20 20 0 0 0 0 18.2l6.8-5.3z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3l5.8-5.7A19.5 19.5 0 0 0 24 4C16.1 4 9.2 8.3 5.8 14.9l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>
+        Continue with Google
+      </button>
+      <p id="login-state" class="account-note" aria-live="polite">Preparing sign-in…</p>
+      <noscript>Turn on JavaScript to use Google sign-in.</noscript>
+      <div class="welcome-card-rule"></div>
+      <div class="welcome-card-benefit"><span aria-hidden="true">✓</span> Your own pace. Your own progress.</div>
+      <div class="welcome-card-benefit"><span aria-hidden="true">✓</span> All your French practice in one place.</div>
+    </section>
+    <section class="welcome-features" aria-labelledby="features-title">
+      <div class="welcome-section-heading"><div><p class="welcome-kicker">EXPLORE THE PLATFORM</p><h2 id="features-title">Find your next step.</h2></div><p>Learn the language. Practise the exam. Make progress.</p></div>
+      <div class="welcome-grid">
+        <article class="welcome-feature"><span class="feature-icon" aria-hidden="true">01</span><h3>Learn French</h3><p>A structured path with daily lessons, videos and guided activities.</p></article>
+        <article class="welcome-feature"><span class="feature-icon" aria-hidden="true">02</span><h3>Master the tenses</h3><p>Understand grammar, conjugate useful verbs and practise speaking aloud.</p></article>
+        <article class="welcome-feature"><span class="feature-icon" aria-hidden="true">03</span><h3>Prepare for TCF Canada</h3><p>Practise reading, listening, writing and speaking with exam-style activities and a study plan.</p></article>
+      </div>
+    </section>
+    <section class="welcome-tcf" aria-labelledby="tcf-intro"><div class="welcome-tcf-label" aria-hidden="true">TCF<br><span>CANADA</span></div><div><h2 id="tcf-intro">Working towards TCF Canada?</h2><p>The Test de connaissance du français assesses your French in four skills. Build familiarity with the exam while improving the language itself. This is an independent study tool, not an official exam provider.</p></div></section>
+  </main>
+  <footer class="welcome-footer"><span>French Practice · Created by <strong>Sudarshan Timalsina</strong></span><span lang="fr">Petit à petit, on avance. ✦</span></footer>
+</div>
 </body>
 </html>
