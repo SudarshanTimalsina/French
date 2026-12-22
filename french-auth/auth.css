@@ -141,3 +141,35 @@ body.french-dashboard{--site-ink:#302b26;--site-muted:#655b50;--site-blue:#a3422
 .account-drawer-footer{display:grid;gap:14px;margin-top:auto;padding-top:17px;border-top:1px solid #e7dac9}
 .account-signout{color:#a3422e;border-color:#d5b09f;text-align:center}
 @media(max-width:650px){.account-trigger{min-height:44px}.account-drawer{padding:20px}.site-header__inner{position:relative}.site-header__inner>.account-trigger{order:1;margin-left:auto}.site-header__inner>.site-nav{order:2;flex-basis:100%}}
+
+/* Graphite: selected from the dashboard colour preview. Dashboard only. */
+body.french-dashboard{--p-bg:#f3f3f1;--p-ink:#272a29;--p-muted:#555956;--p-accent:#373a3a;--p-deep:#262929;--p-line:#d5d8d3;--p-soft:#e7e9e5;--p-white:#fff;--p-feature:#e3e6e0;--p-alt:#eceeeb;--p-badge:#dedfdb;--p-link:#323632;--p-shadow:#343a3420}
+body.french-dashboard{--site-ink:var(--p-ink);--site-muted:var(--p-muted);--site-blue:var(--p-accent);--site-blue-deep:var(--p-deep);--site-tint:var(--p-soft);--site-line:var(--p-line);--site-shadow:0 1px 2px var(--p-shadow),0 5px 16px var(--p-shadow);background:var(--p-bg)}
+body.french-dashboard .site-header{background:var(--p-white)}
+body.french-dashboard .site-hero{background:linear-gradient(135deg,var(--p-feature),var(--p-white) 68%,var(--p-alt))}
+body.french-dashboard .journey-card{background:var(--p-white);border-color:var(--p-line)}
+body.french-dashboard .journey-card:hover{border-color:var(--p-accent)}
+body.french-dashboard .journey-featured{background:linear-gradient(135deg,var(--p-feature),var(--p-white));border:2px solid var(--p-accent)}
+body.french-dashboard .journey-tenses,body.french-dashboard .journey-lab{background:var(--p-alt);border-color:var(--p-line)}
+body.french-dashboard .journey-plan{background:var(--p-soft)}
+body.french-dashboard .journey-eyebrow{color:var(--p-accent)}
+body.french-dashboard .journey-num{background:var(--p-soft);color:var(--p-deep)}
+body.french-dashboard .journey-subtitle{color:var(--p-muted)}
+body.french-dashboard .journey-badge{background:var(--p-accent);color:#fff}
+body.french-dashboard .journey-badge.secondary-badge,body.french-dashboard .journey-tenses .journey-badge{background:var(--p-badge);color:var(--p-deep)}
+body.french-dashboard .journey-facts span{border-color:var(--p-line);background:var(--p-white);color:var(--p-muted)}
+body.french-dashboard .journey-link{color:var(--p-link)}
+body.french-dashboard .journey-featured .journey-link{background:var(--p-accent);color:white}
+body.french-dashboard .account-trigger{background:var(--p-white);border-color:var(--p-line);color:var(--p-ink)}
+body.french-dashboard .account-trigger-avatar{background:var(--p-accent)}
+body.french-dashboard .tint-blue,body.french-dashboard .tint-peach,body.french-dashboard .tint-mint,body.french-dashboard .tint-lavender{background:var(--p-soft)}
+/* Keep the dashboard's account drawer consistent with the approved Graphite palette. */
+.french-dashboard .account-drawer{background:var(--p-white);color:var(--p-ink);border-color:var(--p-line)}
+.french-dashboard .account-profile,.french-dashboard .account-close{background:var(--p-soft);border-color:var(--p-line);color:var(--p-ink)}
+.french-dashboard .account-avatar{background:var(--p-accent)}
+.french-dashboard .account-profile-info span,.french-dashboard .account-sync-description{color:var(--p-muted)}
+.french-dashboard .account-sync-section,.french-dashboard .account-drawer-footer{border-color:var(--p-line)}
+.french-dashboard .account-drawer-actions button,.french-dashboard .account-signout{background:var(--p-white);border-color:var(--p-line);color:var(--p-deep)}
+.french-dashboard .account-drawer-actions button:hover,.french-dashboard .account-signout:hover{background:var(--p-soft)}
+.french-dashboard .account-settings-link{color:var(--p-link)}
+.french-dashboard .account-trigger:focus-visible,.french-dashboard .account-drawer :focus-visible{outline-color:var(--p-accent)}
