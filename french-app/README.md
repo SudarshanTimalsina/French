@@ -7,7 +7,7 @@ This folder is the static study app. The original website and deployment are sep
 - **Dashboard:** resume the course, open any TCF skill, and see progress only for activities you’ve started.
 - **Learn French:** 210 guided days. Open or mark each task, pick any level and day, or resume. Opening a link does not verify that a video or external quiz was completed. External links and video availability can change.
 - **Practice for TCF:** a 90-day plan with alternating reading and listening on applicable days, plus writing, speaking, and review.
-- **Reading and Listening:** full tests, practice by level, question banks and timed tests. Practice scores and NCLC estimates are not official. Numbered Listening uses a locally selected archive and doesn’t include some pictures.
+- **Reading and Listening:** full tests, practice by level, question banks and timed tests. Practice scores and NCLC estimates are not official. Numbered Listening plays recordings automatically from `Lis_Audio/` next to `TCF_Listening.html` (for example, `Lis_Audio/listening_test1_q01.mp3`). Preserve filenames and extensions; the source branch does not bundle the recordings. Some pictures are unavailable.
 - **Writing and Speaking:** original prompts and worked samples by task. Speaking can record and play back on browsers with microphone access; recordings remain local.
 - **French Tenses:** reference material, conjugation, choose-the-tense practice, speaking prompts and quick drills.
 - **TCF Exam Lab:** timed original writing and speaking mocks and one-play listening drills. The original listening audio in this lab works without an imported archive.

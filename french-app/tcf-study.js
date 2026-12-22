@@ -96,7 +96,7 @@
       const card=make("li",{class:"course-task","data-opened":String(done)}), heading=make("h3",{},"Task "+t.number+" · "+t.title);
       card.append(heading);
       if(t.test){
-        if(t.test.kind==="listening")card.append(make("p",{class:"site-note"},"Open the test to connect your audio files or review the questions without audio. Some questions need pictures that aren’t available."));
+        if(t.test.kind==="listening")card.append(make("p",{class:"site-note"},"Practise with the listening test or review the transcripts. Some questions need pictures that aren’t available."));
       }
       blocks(card,t.blocks);
       if(t.missing?.length)card.append(make("p",{class:"site-note"},"One or more materials for this task are unavailable."));
