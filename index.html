@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sudarshan Timalsina's personal homepage. Currently learning vibe coding and building French Practice.">
+  <meta name="description" content="Sudarshan Timalsina's personal homepage. Currently learning vibe coding and building web projects.">
   <meta name="theme-color" content="#111111">
   <title>Sudarshan Timalsina | Personal Homepage</title>
   <link rel="icon" type="image/jpeg" href="profile-avatar.jpg">
@@ -14,7 +14,7 @@
     body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh}
     a{color:inherit;text-decoration:none}
     a:focus-visible{outline:3px solid var(--accent);outline-offset:5px;border-radius:6px}
-    .page{width:min(calc(100% - 48px),var(--max));margin:auto}
+    .page{width:min(calc(100% - 48px),var(--max));margin:auto;min-height:100svh;display:flex;flex-direction:column}
     .skip{position:absolute;left:12px;top:12px;transform:translateY(-160%);padding:10px 14px;border-radius:8px;background:var(--accent);color:var(--bg);z-index:5}
     .skip:focus{transform:none}
     header{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 0;border-bottom:1px solid var(--line)}
@@ -23,7 +23,7 @@
     nav{display:flex;align-items:center;gap:24px;color:var(--muted);font-size:14px}
     nav a{min-height:42px;display:inline-flex;align-items:center}
     nav a:hover{color:var(--accent)}
-    main{padding:clamp(65px,10vw,127px) 0 0}
+    main{padding:clamp(65px,10vw,127px) 0 0;flex:1}
     .intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:end;gap:clamp(28px,6vw,85px);padding:0 0 clamp(55px,8vw,90px);border-bottom:1px solid var(--line)}
     .label{margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
     h1{margin:0;max-width:11ch;font-size:clamp(55px,8.4vw,112px);line-height:.94;font-weight:750;letter-spacing:-.077em;overflow-wrap:normal}
@@ -57,19 +57,12 @@
   <div class="page">
     <header>
       <a href="/" class="wordmark" aria-label="Sudarshan Timalsina home"><img class="profile-logo" src="profile-avatar.jpg" alt="" width="49" height="49"><span class="name">Sudarshan Timalsina</span></a>
-      <nav aria-label="Main navigation"><a href="#projects">Projects</a><a href="#contact">Contact</a></nav>
+      <nav aria-label="Main navigation"><a href="#contact">Contact</a></nav>
     </header>
     <main id="main">
       <section class="intro" aria-labelledby="intro-title">
         <div><p class="label">Hello, I'm</p><h1 id="intro-title">Sudarshan <span>Timalsina.</span></h1></div>
         <div><p class="description">I'm currently learning <strong>vibe coding</strong> and building web projects.</p><a class="button" href="#contact">Get in touch</a></div>
-      </section>
-      <section class="projects" id="projects" aria-labelledby="projects-title">
-        <div><h2 id="projects-title">Projects</h2></div>
-        <a class="project" href="https://french.sudarshantimalsina.com.np/" target="_blank" rel="noopener noreferrer">
-          <span class="project-icon" aria-hidden="true">🥐</span>
-          <div><p class="project-tag">Featured project</p><h3>French Practice</h3><p>A website for learning French and preparing for TCF Canada.</p><span class="project-link">Visit French Practice</span></div>
-        </a>
       </section>
       <section class="contact" id="contact" aria-labelledby="contact-title"><div><h2 id="contact-title">Contact</h2></div><a class="email" href="mailto:me@sudarshantimalsina.com.np">me@sudarshantimalsina.com.np</a></section>
     </main>
