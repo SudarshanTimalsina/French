@@ -101,6 +101,7 @@ details.why li{margin:6px 0}
 .tcard b{font-family:var(--head);font-size:19px}
 .tcard .sub{font-size:12px;color:var(--muted)}
 .tcard .score{font-size:12px;font-weight:700}
+.number-options select{max-width:100%;min-width:0}
 .opts{display:flex;flex-wrap:wrap;gap:12px 22px;margin:16px 0;padding:14px 16px;background:var(--tint);border-radius:14px;align-items:center}
 label.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:14px}
 input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;margin:0}
@@ -251,7 +252,7 @@ body.exam .wrap{max-width:1120px}
 <header class="top"><div class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">♪</span><span>Écoute TCF <small id="count"></small></span></div>
   <nav id="nav" aria-label="Sections">
-    <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="unique">Question bank</button><button data-v="flagged">Flagged</button><button data-v="exam">Timed exam</button>
+    <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="number">By question number</button><button data-v="unique">Question bank</button><button data-v="flagged">Flagged</button><button data-v="exam">Timed exam</button>
   </nav>
 </div></header>
 <main class="wrap" id="app" tabindex="-1"><div class="loading">Loading questions…</div></main>
@@ -267,7 +268,7 @@ const LP={A1:3,A2:9,B1:15,B2:21,C1:27,C2:33};
 const NCLC_MIN={7:458,8:503,9:523,10:549};                // IRCC listening ranges
 const nclc=p=>p>=549?"10+":p>=523?"9":p>=503?"8":p>=458?"7":p>=398?"6":p>=369?"5":p>=331?"4":"under 4";
 const cefr=p=>p>=600?"C2":p>=500?"C1":p>=400?"B2":p>=300?"B1":p>=200?"A2":p>=101?"A1":"below A1";
-let Q=[],BY={},TESTS={},PICTURES=Object.create(null),AI_PICTURES=new Set();
+let Q=[],BY={},TESTS={},PLACEMENTS={},PICTURES=Object.create(null),AI_PICTURES=new Set();
 let P={q:{},t:{},x:{},d:{},s:{},f:{}};   // q[id]=[tries,lastOk,ts] t[test]=[score,total,ts,pts] x[ts]=[label,score,total,secs,ts,pts] d[day]=n s={target,goal}
 let view="home",S=null,E=null,HL=true,RS=19,RATE=1,AP=true;
 const $=s=>document.querySelector(s);
@@ -310,8 +311,15 @@ function recordingNames(q,test,position){
   }
   return [...unique];
 }
+// Preserve the original test/position for every numbered placement.
+function mediaContext(q,session){
+  const placement=session?.placements?.[session.i];
+  if(placement)return {test:placement.test,position:placement.position};
+  const test=session?.test;
+  return {test,position:test?(session.kind==="flagged"?q.ap.find(([t])=>t===test)?.[1]:session.i+1):null};
+}
 function auLoad(q){
-  const session=S||(view==="exam"?E:null),test=session?.test,position=test?(session.kind==="flagged"?q.ap.find(([t])=>t===test)?.[1]:session.i+1):null;
+  const session=S||(view==="exam"?E:null),{test,position}=mediaContext(q,session);
   const key=q.n+":"+test+":"+position;
   if(auKey===key)return false;
   auStop();
@@ -385,10 +393,10 @@ function countUp(node,to){
 
 /* ---------- points + result card ---------- */
 const itemPts=(pos,ids,i)=>pos?POS[i]:LP[BY[ids[i]].l];
-function resultCard({title,ids,ans,pos,secs}){
+function resultCard({title,ids,ans,pos,secs,keyAt=id=>id,labelAt}){
   const n=ids.length;let earned=0,max=0;const lost=[];
   const byL={};for(const l of LV)byL[l]={ok:0,n:0,p:0,pm:0};
-  ids.forEach((id,i)=>{const p=itemPts(pos,ids,i),q=BY[id],ok=ans[id]===q.a;max+=p;byL[q.l].n++;byL[q.l].pm+=p;if(ok){earned+=p;byL[q.l].ok++;byL[q.l].p+=p}else lost.push([i,id,p])});
+  ids.forEach((id,i)=>{const p=itemPts(pos,ids,i),q=BY[id],ok=ans[keyAt(id,i)]===q.a;max+=p;byL[q.l].n++;byL[q.l].pm+=p;if(ok){earned+=p;byL[q.l].ok++;byL[q.l].p+=p}else lost.push([i,id,p])});
   const full=pos&&n===39,pct=max?earned/max:0,tp=NCLC_MIN[nclc(target())]||target();
   const root=el("section",{class:"result"});
   root.append(el("div",{class:"lead",style:"margin:0"},title));
@@ -398,7 +406,7 @@ function resultCard({title,ids,ans,pos,secs}){
   root.append(ring);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=ring.querySelector("#rc");if(c)c.setAttribute("stroke-dasharray",`${(pct*527.8).toFixed(1)} 528`);countUp(num,earned)}));
   const badges=el("div",{class:"badges"});
-  badges.append(el("span",{class:"badge alt"},`${ids.filter(i=>ans[i]===BY[i].a).length}/${n} right`));
+  badges.append(el("span",{class:"badge alt"},`${ids.filter((id,i)=>ans[keyAt(id,i)]===BY[id].a).length}/${n} right`));
   if(full){badges.append(el("span",{class:"badge"},"NCLC "+nclc(earned)),el("span",{class:"badge"},"CEFR "+cefr(earned)));
     badges.append(el("span",{class:"badge "+(earned>=tp?"good":"alt")},earned>=tp?`Goal NCLC ${nclc(target())} reached`:`${tp-earned} points to NCLC ${nclc(target())}`))}
   if(secs!=null)badges.append(el("span",{class:"badge alt"},mmss(secs)+" used"));
@@ -408,7 +416,7 @@ function resultCard({title,ids,ans,pos,secs}){
   for(const l of LV){const x=byL[l];if(!x.n)continue;b.append(el("div",{style:lc(l)},el("b",{},`${x.ok}/${x.n}`),`${l} · ${x.p}/${x.pm} pts`))}
   root.append(b);
   if(lost.length){lost.sort((a,b)=>b[2]-a[2]);
-    root.append(el("div",{class:"losses"},"Biggest point losses: ",...lost.slice(0,6).map(([i,id,p])=>el("span",{},`${pos?"Q"+(i+1):"#"+id} −${p}`))));}
+    root.append(el("div",{class:"losses"},"Biggest point losses: ",...lost.slice(0,6).map(([i,id,p])=>el("span",{},`${labelAt?labelAt(id,i):pos?"Q"+(i+1):"#"+id} −${p}`))));}
   if(pct>=.8||(full&&earned>=tp))setTimeout(confetti,500);
   return {root,earned,max,lost};
 }
@@ -432,7 +440,7 @@ function vHome(){
   hero.append(scale);
   hero.append(el("p",{style:"margin:0;font-weight:700"},best==null?"Take a full test or an exam to see your estimated listening score on this scale.":`Best estimate: ${best} points · NCLC ${nclc(best)} · CEFR ${cefr(best)}. ${best>=tp?"Goal reached. Aim for consistency now.":`${tp-best} points to go.`}`),
     el("p",{class:"lead",style:"margin:4px 0 0;font-size:13px"},"Scores and NCLC levels are practice estimates, not official results."));
-  root.append(el("div",{class:"card",style:"padding:16px;margin:0 0 14px"},el("h2",{style:"margin:0 0 6px"},"Practise understanding spoken French"),el("p",{class:"lead",style:"margin:0"},"Start with By level to work at your own difficulty, or choose Full tests to practise a complete set. Review transcripts and explanations in practice, then use Timed exam to rehearse listening under exam conditions.")));
+  root.append(el("div",{class:"card",style:"padding:16px;margin:0 0 14px"},el("h2",{style:"margin:0 0 6px"},"Practise understanding spoken French"),el("p",{class:"lead",style:"margin:0"},"Start with By level to work at your own difficulty, or choose Full tests to practise a complete set. By question number lets you work through the same question position across all tests. Review transcripts and explanations in practice, then use Timed exam to rehearse listening under exam conditions.")));
   root.append(hero);
   const s=stats(Q.map(q=>q.n)),acc=s.ok+s.no?Math.round(s.ok/(s.ok+s.no)*100):0,today=P.d[dayKey()]||0;
   root.append(el("div",{class:"tiles"},
@@ -454,6 +462,7 @@ function vHome(){
     next?el("button",{class:"btn pri",onclick:()=>start({kind:"unique",title:"Unique questions",ids:Q.slice(Q.indexOf(next)).map(q=>q.n),feedback:true})},`Continue at #${next.n}`):null,
     wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} mistakes`):null,
     el("button",{class:"btn",onclick:openFlags},`Review flagged (${flagIds().length})`),
+    el("button",{class:"btn",onclick:()=>{view="number";try{history.replaceState(null,"","#number")}catch(e){}render();window.scrollTo(0,0)}},"Review by question number"),
     el("button",{class:"btn",onclick:()=>{view="exam";render()}},"Take an exam")));
   if(window.tcfComprehensionSamples)root.append(window.tcfComprehensionSamples("listening"));
   return root;
@@ -520,6 +529,44 @@ function vUnique(){
   root.append(g);return root;
 }
 
+/* ---------- practice by original question number ---------- */
+const numberCfg={number:1,mode:"practice"};
+function numberedPlacements(position){
+  const entries=[];
+  for(let test=1;test<=40;test++){
+    const id=PLACEMENTS[test]?.[position];
+    if(id!=null&&BY[id])entries.push({id,test,position});
+  }
+  return entries;
+}
+function startNumber(placements,at=0,options={}){
+  if(!placements.length)return;
+  const position=placements[0].position;
+  start({kind:"number",title:"Question "+position+" · all tests",ids:placements.map(p=>p.id),placements,at,...modeCfg(numberCfg),...options});
+}
+function vNumber(){
+  const root=el("section");
+  const placements=numberedPlacements(numberCfg.number);
+  root.append(el("h2",{},"Practice by question number"),
+    el("p",{class:"lead"},"Choose an original question number to work through the same position in all 40 tests, in order. Repeated questions remain included, with their original recordings and pictures."));
+  const number=el("select",{"aria-label":"Question number",onchange:e=>{numberCfg.number=+e.target.value;render();document.querySelector('#number-select')?.focus()},id:"number-select"},
+    ...Array.from({length:39},(_,i)=>el("option",{value:i+1,selected:numberCfg.number===i+1},"Question "+(i+1))));
+  root.append(el("div",{class:"opts number-options",style:"flex-wrap:wrap;gap:12px"},number,modeSel(numberCfg),
+    el("button",{class:"btn pri",disabled:!placements.length,onclick:()=>startNumber(placements)},"Start "+placements.length+" questions")));
+  if(placements.length<40)root.append(el("p",{class:"lead"},placements.length+"/40 tests available for this question number."));
+  root.append(el("p",{class:"lead"},"Or choose a test to begin at that point. Your existing question progress and flags are kept."),
+    el("div",{class:"legend"},el("span",{},"Not done"),el("span",{class:"l1"},"Right"),el("span",{class:"l2"},"Wrong"),el("span",{},"⚑ Flagged")));
+  const grid=el("div",{class:"ulist"});
+  for(const [i,p] of placements.entries()){
+    const q=BY[p.id];
+    grid.append(el("button",{class:"cell "+st(p.id)+(flagged(p.id)?" saved-flag":""),style:lc(q.l),
+      title:"Test "+p.test+" · Q"+p.position+" · "+q.l,
+      "aria-label":"Start at Test "+p.test+", Question "+p.position,
+      onclick:()=>startNumber(placements,i)},p.test,el("small",{},q.l+(isPictureQuestion(q,p.test,p.position)?" ▣":""))));
+  }
+  root.append(grid);return root;
+}
+
 /* ---------- flagged question review ---------- */
 const flagFilter={lv:"all",test:"all",mode:"practice",shuffle:false};
 function vFlagged(){
@@ -549,16 +596,18 @@ function start(cfg){
   auStop();render();window.scrollTo(0,0);
 }
 function quit(){auStop();S=null;render();window.scrollTo(0,0)}
+// Keep per-placement answer state; retain unique-ID statistics and persistent flags.
+function sessionKey(id,i,session=S){const p=session?.placements?.[i];return p?p.test+":"+p.position:id}
 function answer(k){
   if(S.study||S.review)return;
-  const id=S.ids[S.i];if(S.ans[id]!=null&&S.feedback)return;
-  S.ans[id]=k;
-  if(S.feedback){S.shown[id]=true;record(id,k===BY[id].a,true)}
+  const id=S.ids[S.i],key=sessionKey(id,S.i);if(S.ans[key]!=null&&S.feedback)return;
+  S.ans[key]=k;
+  if(S.feedback){S.shown[key]=true;record(id,k===BY[id].a,true)}
   render();
 }
 function finish(){
   AU.pause();
-  if(!S.feedback)for(const id of S.ids)if(S.ans[id]!=null)record(id,S.ans[id]===BY[id].a,true);
+  if(!S.feedback)S.ids.forEach((id,i)=>{const a=S.ans[sessionKey(id,i)];if(a!=null)record(id,a===BY[id].a,true)});
   S.done=true;S.review=false;
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
   render();window.scrollTo(0,0);
@@ -602,13 +651,14 @@ function optionBox(q,k,cls,disabled,en,onclick,sel){
 }
 function vSession(){
   if(S.done&&!S.review)return vResult();
-  const id=S.ids[S.i],q=BY[id],a=S.ans[id],all=S.study||S.review,shown=all||(S.feedback&&S.shown[id]);
+  const id=S.ids[S.i],q=BY[id],key=sessionKey(id,S.i),a=S.ans[key],all=S.study||S.review,shown=all||(S.feedback&&S.shown[key]);
   const root=el("section",{style:lc(q.l)});
-  const answered=S.ids.filter(x=>S.ans[x]!=null).length;
+  const answered=S.ids.filter((x,i)=>S.ans[sessionKey(x,i)]!=null).length;
   const fresh=auLoad(q);
   root.append(el("div",{class:"qhead"},
     el("button",{class:"btn sm",onclick:()=>S.done?(S.review=false,render()):quit()},S.done?"Results":"Exit"),
     el("span",{class:"t"},`${S.title} · ${S.i+1}/${S.ids.length}`),
+    S.placements?el("span",{class:"id",title:"Original test and question"},"Test "+S.placements[S.i].test+" · Q"+S.placements[S.i].position):null,
     el("span",{class:"id",title:"Unique question number"},"#"+q.n),el("span",{class:"lv"},q.l),el("span",{class:"pts",title:"Points this question is worth"},itemPts(S.pos,S.ids,S.i)+" pts"),
     flagControl(id),el("span",{class:"spacer"}),sizer(),
     el("label",{class:"chk",style:"font-size:13px"},el("input",{type:"checkbox",checked:AP,onchange:e=>{AP=e.target.checked;try{localStorage.setItem(LSA,AP?1:0)}catch(x){}}}),"Autoplay"),
@@ -617,10 +667,10 @@ function vSession(){
   root.append(el("div",{class:"pbar"},el("i",{style:`width:${(S.i+1)/S.ids.length*100}%`})));
   root.append(audioCard(q));
   if(fresh&&AP)AU.play().catch(()=>{});
-  const position=S.kind==="flagged"&&S.test?q.ap.find(([t])=>t===S.test)?.[1]:S.i+1;
-  const picture=pictureCard(q,S.test,position,false,shown);if(picture)root.append(picture);
+  const {test,position}=mediaContext(q,S);
+  const picture=pictureCard(q,test,position,false,shown);if(picture)root.append(picture);
   if(q.q)root.append(el("div",{class:"question"},q.q,S.en&&q.qe?el("div",{class:"en"},q.qe):null));
-  else root.append(el("div",{class:"hint"},isPictureQuestion(q,S.test,position)?"Listen and choose the sentence that matches the picture.":"Listen to the recording. The question is spoken in the audio."));
+  else root.append(el("div",{class:"hint"},isPictureQuestion(q,test,position)?"Listen and choose the sentence that matches the picture.":"Listen to the recording. The question is spoken in the audio."));
   q.o.forEach((o,k)=>{
     let c="choice";if(shown){if(k===q.a)c+=" right";else if(k===a)c+=" wrong"}else if(k===a)c+=" sel";
     root.append(optionBox(q,k,c,shown&&(S.feedback||all),S.en,()=>answer(k),k===a));
@@ -636,24 +686,24 @@ function vSession(){
     root.append(ex);
   }
   const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
-  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${q.au[0]}`));
+  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${S.placements?auName:q.au[0]}`));
   const last=S.i===S.ids.length-1;
   root.append(el("div",{class:"actions"},
     el("button",{class:"btn",disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),
-    last?(all?null:el("button",{class:"btn pri",onclick:finish},S.feedback?"Finish":`Finish (${answered}/${S.ids.length} answered)`)):
+    last?(all?(S.placements&&S.study?el("button",{class:"btn pri",onclick:quit},"Back to question numbers"):null):el("button",{class:"btn pri",onclick:finish},S.feedback?"Finish":`Finish (${answered}/${S.ids.length} answered)`)):
       el("button",{class:"btn pri",onclick:()=>{S.i++;render();window.scrollTo(0,0)}},"Next →")));
   if(S.ids.length<=60){const n=el("div",{class:"qnav"});
-    S.ids.forEach((x,i)=>{const r=(S.feedback&&S.shown[x])||S.review;const c=[i===S.i?"cur":"",r&&S.ans[x]!=null?(S.ans[x]===BY[x].a?"ok":"no"):(S.ans[x]!=null&&!S.study?"done":"")].join(" ");
-      n.append(el("button",{class:c+(flagged(x)?" saved-flag":""),onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":"Question "+(i+1)},i+1))});
+    S.ids.forEach((x,i)=>{const k=sessionKey(x,i),a=S.ans[k],r=(S.feedback&&S.shown[k])||S.review;const c=[i===S.i?"cur":"",r&&a!=null?(a===BY[x].a?"ok":"no"):(a!=null&&!S.study?"done":"")].join(" "),p=S.placements?.[i];
+      n.append(el("button",{class:c+(flagged(x)?" saved-flag":""),onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":p?"Test "+p.test+", Question "+p.position:"Question "+(i+1)},p?p.test:i+1))});
     root.append(n)}
   return root;
 }
 function vResult(){
-  const {root}=resultCard({title:S.title,ids:S.ids,ans:S.ans,pos:!!S.pos});
-  const wrong=S.ids.filter(i=>S.ans[i]!==BY[i].a);
+  const {root}=resultCard({title:S.title,ids:S.ids,ans:S.ans,pos:!!S.pos,keyAt:(id,i)=>sessionKey(id,i),...(S.placements?{labelAt:(id,i)=>"T"+S.placements[i].test+" Q"+S.placements[i].position}:{})});
+  const wrongIndices=S.ids.map((id,i)=>i).filter(i=>S.ans[sessionKey(S.ids[i],i)]!==BY[S.ids[i]].a),wrong=wrongIndices.map(i=>S.ids[i]);
   root.append(el("div",{class:"actions",style:"justify-content:center"},
     el("button",{class:"btn pri",onclick:()=>{S.review=true;S.i=0;render()}},"Review all answers"),
-    wrong.length?el("button",{class:"btn",onclick:()=>start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
+    wrong.length?el("button",{class:"btn",onclick:()=>S.placements?startNumber(wrongIndices.map(i=>S.placements[i]),0,{title:"Question "+S.placements[0].position+" · retry mistakes",feedback:true,study:false}):start({kind:"review",title:"Retry mistakes",ids:wrong,feedback:true})},`Retry ${wrong.length} missed`):null,
     el("button",{class:"btn",onclick:()=>{if(S.kind==="flagged"){quit();openFlags()}else quit()}},"Back")));
   return root;
 }
@@ -829,7 +879,7 @@ function render(){
   if(!S&&!(E&&view==="exam"&&E.screen==="q"))auUI=null;
   const app=$("#app");app.replaceChildren();
   if(!Q.length)return;
-  app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():view==="flagged"?vFlagged():vUnique());
+  app.append(S?vSession():view==="study-test"?vStudyTest():view==="exam"?vExam():view==="home"?vHome():view==="tests"?vTests():view==="levels"?vLevels():view==="number"?vNumber():view==="flagged"?vFlagged():vUnique());
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;auStop();S=null;if(E&&E.screen==="result")E=null;try{history.replaceState(null,"","#"+view)}catch(e){}render();window.scrollTo(0,0)}));
 document.addEventListener("keydown",e=>{
@@ -846,7 +896,7 @@ document.addEventListener("keydown",e=>{
 });
 window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
 (async function boot(){
-  const h=location.hash.slice(1);if(["home","tests","levels","unique","flagged","exam"].includes(h))view=h;else if(planNumber)view="study-test";
+  const h=location.hash.slice(1);if(["home","tests","levels","unique","number","flagged","exam"].includes(h))view=h;else if(planNumber)view="study-test";
   const l=lsLoad();if(l)P=l;
   try{const r=parseFloat(localStorage.getItem(LSR));if(r)setRS(r);AP=localStorage.getItem(LSA)!=="0"}catch(e){}
   try{
@@ -859,7 +909,7 @@ window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
     el("button",{class:"btn pri",onclick:()=>location.reload()},"Reload Listening"));return}
   try{const images=await fetch("lisimages.json");if(images.ok)readPictureManifest(await images.json());}catch(e){}
   if(Object.keys(PICTURES).length)lvSel.pics=true;
-  for(const q of Q){BY[q.n]=q;for(const [t,n] of q.ap){(TESTS[t]=TESTS[t]||[])[n-1]=q.n}}
+  for(const q of Q){BY[q.n]=q;for(const [t,n] of q.ap){(TESTS[t]=TESTS[t]||[])[n-1]=q.n;(PLACEMENTS[t]=PLACEMENTS[t]||{})[n]=q.n}}
   for(const t in TESTS)TESTS[t]=TESTS[t].filter(x=>x!=null);
   $("#count").textContent=`${Q.length} unique questions`;
   render();
