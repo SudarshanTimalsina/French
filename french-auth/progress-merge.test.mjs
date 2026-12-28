@@ -99,3 +99,13 @@ test("study preferences and daily new-card counts synchronize",()=>{
   assert.equal(rebase("tcf-rs",19,22,19),22);
   assert.deepEqual(rebase("ce.new",{d:"2026-12-22",n:1},{d:"2026-12-22",n:3},{d:"2026-12-22",n:2}),{d:"2026-12-22",n:4});
 });
+
+test("listening attempt-history shards are synced and concurrent entries are never replaced",()=>{
+ const key="tcf-listening-attempts-v1-6";
+ assert.ok(PROGRESS_KEYS.includes(key));
+ const old={"first":[854,1000,1,0,"p",38,4]};
+ const cloud={...old,"phone":[854,2000,0,1,"p",38,4]};
+ const local={...old,"laptop":[854,3000,2,0,"e",38,4]};
+ assert.deepEqual(merge(key,cloud,local),{...cloud,...local});
+ assert.deepEqual(JSON.parse(rebaseProgress(key,raw(old),raw(cloud),raw(local))),{...cloud,...local});
+});

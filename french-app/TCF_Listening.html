@@ -244,6 +244,16 @@ body.exam .wrap{max-width:1120px}
 .transcript mark{background:linear-gradient(transparent 12%,#ffe066 12%,#ffe066 92%,transparent 92%);color:inherit;padding:0 2px;border-radius:3px}
 .explain .transcript.en{font-family:var(--sans);font-style:italic;color:var(--muted);font-size:15px}
 
+/* Attempt details only appear with the answer, never during an unanswered question. */
+.attempt-history{border:1px solid var(--line,#dee3f1);border-radius:14px;padding:14px 16px;margin:16px 0;background:var(--card,#fff)}
+.attempt-history summary{font-weight:700;cursor:pointer;color:var(--brand-ink)}
+.attempt-entry{padding:12px 0;border-top:1px solid var(--line,#dee3f1);margin-top:10px}
+.attempt-entry-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px}
+.attempt-result{font-weight:700;padding:3px 9px;border-radius:20px}
+.attempt-result.ok{color:#166534;background:#dcfce7}
+.attempt-result.no{color:#971d27;background:#fee2e2}
+.attempt-entry p{margin:8px 0 3px;overflow-wrap:anywhere;font-size:15px}
+.attempt-entry small{color:var(--muted);font-size:12px}
 </style>
 <link rel="stylesheet" href="site.css"><script defer src="tcf-comprehension-samples.js"></script>
 </head>
@@ -289,6 +299,41 @@ function setFlag(id,on){P.f=P.f||{};if(flagged(id)===on)return;P.f[id]=[on?1:0,M
 function flagControl(id){return el("button",{class:"btn sm practice-flag","aria-pressed":String(flagged(id)),onclick:()=>{setFlag(id,!flagged(id));render();document.querySelector(".practice-flag")?.focus()}},flagged(id)?"⚑ Unflag":"⚐ Flag")}
 function flagIds(){return Q.filter(q=>flagged(q.n)).map(q=>q.n)}
 function openFlags(){view="flagged";S=null;try{history.replaceState(null,"","#flagged")}catch(e){}render();window.scrollTo(0,0)}
+// Append-only account-synced history is separate from scores and flags.
+const ATTEMPT_PREFIX="tcf-listening-attempts-v1-",ATTEMPT_SHARDS=8;
+let historySaveError=false;
+const attemptKey=id=>ATTEMPT_PREFIX+(Number(id)%ATTEMPT_SHARDS);
+function readAttempts(id){
+  try{const raw=JSON.parse(localStorage.getItem(attemptKey(id))||"{}");return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}}catch{return {}}
+}
+function saveAttempt(id,option,when,mode,context={}){
+  if(!Number.isInteger(option)||option<0||option>3)return;
+  const q=BY[id];if(!q)return;
+  const timestamp=Number.isSafeInteger(when)&&when>0?when:Date.now();
+  const token=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join(""):Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const row=[Number(id),timestamp,option,option===q.a?1:0,mode,Number(context.test)||0,Number(context.position)||0];
+  try{const data=readAttempts(id);data[timestamp.toString(36)+"-"+token]=row;localStorage.setItem(attemptKey(id),JSON.stringify(data));}
+  catch{historySaveError=true;}
+}
+function attemptHistory(q){
+  const rows=Object.values(readAttempts(q.n)).filter(r=>Array.isArray(r)&&r[0]===Number(q.n)&&Number.isSafeInteger(r[1])&&Number.isFinite(new Date(r[1]).getTime())&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<=3&&(r[3]===0||r[3]===1)).sort((a,b)=>b[1]-a[1]);
+  const previous=Math.max(0,(P.q[q.n]?.[0]||0)-rows.length);
+  const details=el("details",{class:"attempt-history"},el("summary",{},"Attempt history ("+rows.length+")"));
+  if(historySaveError)details.append(el("p",{class:"note"},"An attempt could not be saved. Your regular progress is unchanged."));
+  if(previous){
+    const last=P.q[q.n],lastKnown=!rows.length&&last?.[2]? " Latest recorded result: "+(last[1]?"correct":"wrong")+", "+new Date(last[2]).toLocaleString()+".":"";
+    details.append(el("p",{class:"lead"},previous+" earlier attempt"+(previous===1?"":"s")+" recorded in your progress before detailed logging began. The selected options were not saved."+lastKnown));
+  }
+  if(!rows.length)details.append(el("p",{class:"lead"},"No detailed attempts recorded yet."));
+  for(const [id,time,choice,ok,mode,test,position] of rows){
+    const context=(test&&position?"Test "+test+" · Q"+position+" · ":"")+(mode==="x"?"Timed exam":mode==="e"?"End-of-round practice":"Practice");
+    details.append(el("div",{class:"attempt-entry"},
+      el("div",{class:"attempt-entry-top"},el("time",{datetime:new Date(time).toISOString()},new Date(time).toLocaleString()),el("span",{class:"attempt-result "+(ok?"ok":"no")},ok?"Correct":"Wrong")),
+      el("p",{},"Selected "+("ABCD"[choice])+" · "+(q.o[choice]||"")),
+      el("small",{},context)));
+  }
+  return details;
+}
 function record(id,ok,practice=false){if(practice&&!ok)setFlag(id,true);const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
 const st=id=>{const p=P.q[id];return !p?"new":p[1]?"ok":"no"};
 function streak(){let n=0,d=new Date();if(!P.d[dayKey(d)])d.setDate(d.getDate()-1);while(P.d[dayKey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
@@ -592,7 +637,7 @@ function vFlagged(){
 
 /* ---------- practice / study session ---------- */
 function start(cfg){
-  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
+  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},answerTimes:{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
   auStop();render();window.scrollTo(0,0);
 }
 function quit(){auStop();S=null;render();window.scrollTo(0,0)}
@@ -601,13 +646,14 @@ function sessionKey(id,i,session=S){const p=session?.placements?.[i];return p?p.
 function answer(k){
   if(S.study||S.review)return;
   const id=S.ids[S.i],key=sessionKey(id,S.i);if(S.ans[key]!=null&&S.feedback)return;
-  S.ans[key]=k;
-  if(S.feedback){S.shown[key]=true;record(id,k===BY[id].a,true)}
+  S.ans[key]=k;S.answerTimes[key]=Date.now();
+  if(S.feedback){S.shown[key]=true;saveAttempt(id,k,S.answerTimes[key],"p",mediaContext(BY[id],S));record(id,k===BY[id].a,true)}
   render();
 }
 function finish(){
+  if(S.done)return;
   AU.pause();
-  if(!S.feedback)S.ids.forEach((id,i)=>{const a=S.ans[sessionKey(id,i)];if(a!=null)record(id,a===BY[id].a,true)});
+  if(!S.feedback)S.ids.forEach((id,i)=>{const key=sessionKey(id,i),a=S.ans[key];if(a!=null){saveAttempt(id,a,S.answerTimes[key],"e",mediaContext(BY[id],{...S,i}));record(id,a===BY[id].a,true)}});
   S.done=true;S.review=false;
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
   render();window.scrollTo(0,0);
@@ -649,6 +695,16 @@ function optionBox(q,k,cls,disabled,en,onclick,sel){
     el("span",{class:"k"},"ABCD"[k]),
     el("span",{class:"tx"},q.o[k],q.of&&q.of[k]?el("span",{class:"otag"},"English only"):null,en?el("div",{class:"en"},q.oe[k]):null));
 }
+// The recorded question may itself be stored in q.q (e.g. a short spoken
+// dialogue). Treat it and its translation as solution material, not a prompt.
+function listeningPrompt(q,test,position,reveal=false,english=false,exam=false){
+  if(reveal&&q.q)return el("div",{class:"question"},q.q,english&&q.qe?el("div",{class:"en"},q.qe):null);
+  const picture=isPictureQuestion(q,test,position);
+  const hint=exam
+    ? (picture?"Écoutez et choisissez la phrase qui correspond à l’image.":"Écoutez le document sonore. La question est posée dans l’enregistrement.")
+    : (picture?"Listen and choose the sentence that matches the picture.":"Listen to the recording. The question is spoken in the audio.");
+  return el("div",{class:"hint"},hint);
+}
 function vSession(){
   if(S.done&&!S.review)return vResult();
   const id=S.ids[S.i],q=BY[id],key=sessionKey(id,S.i),a=S.ans[key],all=S.study||S.review,shown=all||(S.feedback&&S.shown[key]);
@@ -669,8 +725,7 @@ function vSession(){
   if(fresh&&AP)AU.play().catch(()=>{});
   const {test,position}=mediaContext(q,S);
   const picture=pictureCard(q,test,position,false,shown);if(picture)root.append(picture);
-  if(q.q)root.append(el("div",{class:"question"},q.q,S.en&&q.qe?el("div",{class:"en"},q.qe):null));
-  else root.append(el("div",{class:"hint"},isPictureQuestion(q,test,position)?"Listen and choose the sentence that matches the picture.":"Listen to the recording. The question is spoken in the audio."));
+  root.append(listeningPrompt(q,test,position,shown,S.en));
   q.o.forEach((o,k)=>{
     let c="choice";if(shown){if(k===q.a)c+=" right";else if(k===a)c+=" wrong"}else if(k===a)c+=" sel";
     root.append(optionBox(q,k,c,shown&&(S.feedback||all),S.en,()=>answer(k),k===a));
@@ -683,7 +738,7 @@ function vSession(){
     if(q.tr){ex.append(el("h3",{},"Transcript"),el("p",{class:"transcript"},...transcriptNodes(q,HL)));
       if(S.en&&q.te)ex.append(el("p",{class:"transcript en"},q.te))}
     const v=parseVocab(q.v);if(v.length)ex.append(el("h3",{},"Vocabulary"),el("dl",{class:"vocab"},...v.flatMap(([a,b])=>[el("dt",{},a),el("dd",{},b)])));
-    root.append(ex);
+    root.append(ex,attemptHistory(q));
   }
   const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
   root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${S.placements?auName:q.au[0]}`));
@@ -711,7 +766,7 @@ function vResult(){
 /* ---------- exam mode (TCF Canada, compréhension orale: 39 questions, 35 min, each recording plays once, no going back) ---------- */
 const EXAM_SECS=35*60;
 let xt=null;
-function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,elim,played,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,elim,played,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
+function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,answerTimes,elim,played,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,answerTimes,elim,played,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
 function randomExam(){
   const ids=[];
   for(const l of LV){const pool=Q.filter(q=>q.l===l&&(!isPictureQuestion(q)||picturePath(q))).map(q=>q.n),fresh=shuffle(pool.filter(i=>st(i)==="new")),rest=shuffle(pool.filter(i=>st(i)!=="new"));
@@ -720,11 +775,11 @@ function randomExam(){
 }
 function startExam(title,ids,test){
   auStop();
-  E={ids,title,test,ans:{},elim:{},played:{},i:0,end:Date.now()+EXAM_SECS*1000,startedAt:Date.now(),screen:"q",warned:{},hideTimer:false,confirm:false};
+  E={ids,title,test,ans:{},answerTimes:{},elim:{},played:{},i:0,end:Date.now()+EXAM_SECS*1000,startedAt:Date.now(),screen:"q",warned:{},hideTimer:false,confirm:false};
   runTimer();saveE();render();window.scrollTo(0,0);xAuto();
 }
 function resumeExam(){
-  try{const j=JSON.parse(localStorage.getItem(LSX));if(!j)return;E={...j,screen:"q",warned:{},hideTimer:false,confirm:false,played:j.played||{}};
+  try{const j=JSON.parse(localStorage.getItem(LSX));if(!j)return;E={...j,screen:"q",warned:{},hideTimer:false,confirm:false,played:j.played||{},answerTimes:j.answerTimes||{}};
     auStop();if(E.end<=Date.now()){xFinish();return}runTimer();render();xAuto()}catch(e){}
 }
 function runTimer(){clearInterval(xt);xt=setInterval(xTick,500)}
@@ -739,14 +794,15 @@ function xTick(){
   if(r<=0)xFinish();
 }
 function xFinish(){
+  if(!E||E.screen==="result")return;
   clearInterval(xt);auStop();
   const n=E.ids.length,ans=E.ans,secs=Math.min(EXAM_SECS,Math.round((Date.now()-E.startedAt)/1000));
-  for(const id of E.ids)if(ans[id]!=null)record(id,ans[id]===BY[id].a);
+  E.ids.forEach((id,i)=>{if(ans[id]!=null){saveAttempt(id,ans[id],E.answerTimes?.[id],"x",mediaContext(BY[id],{...E,i}));record(id,ans[id]===BY[id].a);}});
   let earned=0,score=0;E.ids.forEach((id,i)=>{if(ans[id]===BY[id].a){score++;earned+=POS[i]}});
   const ts=Date.now();P.x[ts]=[E.title,score,n,secs,ts,earned];if(E.test)P.t[E.test]=[score,n,ts,earned];queueSave();
   E.screen="result";E.score=score;E.secs=secs;saveE();render();window.scrollTo(0,0);
 }
-function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;saveE();render()}
+function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;E.answerTimes=E.answerTimes||{};if(E.ans[id]==null)delete E.answerTimes[id];else E.answerTimes[id]=Date.now();saveE();render()}
 function xNext(){auStop();E.i++;E.confirm=false;saveE();render();window.scrollTo(0,0);xAuto()}
 // Each recording plays exactly once. Autoplay is attempted on arrival; if the browser blocks it, the "Lancer l'audio" button starts it.
 function xAuto(){
@@ -823,7 +879,7 @@ function vExam(){
     xAudioPanel(q),
     el("h3",{},"Question "+(E.i+1)),
     pictureCard(q,E.test,E.i+1,true),
-    q.q?el("div",{class:"question"},q.q):el("div",{class:"hint"},isPictureQuestion(q,E.test,E.i+1)?"Écoutez et choisissez la phrase qui correspond à l’image.":"Écoutez le document sonore. La question est posée dans l’enregistrement."),
+    listeningPrompt(q,E.test,E.i+1,false,false,true),
     ...q.o.map((o,k)=>{const out=E.elim[id+"-"+k];
       return el("div",{class:"xopt"+(out?" out":"")},
         el("button",{class:"choice"+(k===a?" sel":""),"aria-pressed":k===a,onclick:()=>xSet(k)},el("span",{class:"k"},"ABCD"[k]),el("span",{class:"tx"},o)),

@@ -6,8 +6,9 @@ const intPrefs = new Set(["ce.size","ce.newcap","ce.lim","ce.xo","tcf-rs","tcf-l
 const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd","ce.xs"]);
 const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
 export const NEW_SYNC_KEYS = Object.freeze(["ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
+export const LISTENING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-listening-attempts-v1-"+i));
 export const PROGRESS_KEYS = Object.freeze([
-  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1",
+  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS,
   "french-course-v1", "french-learn-v2", "french-tcf-prep-v1", "french-tcf-study-v2",
   "french-tcf-writing-v1", "french-tcf-speaking-v1", "french-tcf-exam-lab-v1",
   "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1",

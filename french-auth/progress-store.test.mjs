@@ -126,3 +126,20 @@ test("promotes previously device-only settings for the same signed-in user",asyn
     await a.flush();await b.restore();assert.equal(b.local.getItem("ce.dv"),json(["aller"]));
   }finally{a.close();b.close();}
 });
+
+test("listening question history synchronizes across devices and stays private to the account",async()=>{
+ const key="tcf-listening-attempts-v1-6",service=remote(),otherService=remote(),sharedStorage=local();
+ const a=makeProgressStore({storage:sharedStorage,uid:"one",remote:service});
+ const b=makeProgressStore({storage:local(),uid:"one",remote:service});
+ const other=makeProgressStore({storage:sharedStorage,uid:"two",remote:otherService});
+ try {
+  await a.restore();await b.restore();await other.restore();
+  a.local.setItem(key,json({"a":[854,1000,1,0,"p",38,4]}));
+  b.local.setItem(key,json({"b":[854,2000,0,1,"p",38,4]}));
+  assert.equal(await a.flush(),true);assert.equal(await b.flush(),true);
+  await a.restore();
+  assert.deepEqual(JSON.parse(a.local.getItem(key)),{"a":[854,1000,1,0,"p",38,4],"b":[854,2000,0,1,"p",38,4]});
+  assert.equal(other.local.getItem(key),null);
+  assert.ok(exportProgress(a.local).sections[key]);
+ }finally{a.close();b.close();other.close();}
+});
