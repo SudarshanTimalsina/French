@@ -16,7 +16,7 @@
   const intervals=[0,1000*60*15,1000*60*60*12,1000*60*60*24,1000*60*60*24*3,1000*60*60*24*6];
   const rLabel=['Not reviewed','Learning','Recalling','Strong','Strong','Strong'];
   let state={cards:{}}, words=[], meta={}, by={}, tab='practice', round=null;
-  let options={deck:'production-core',length:20,mode:'quiz',topic:'all',task:'all'}, bank={search:'',theme:'all',gender:'all',status:'all',page:0,task:'all'};
+  let options={deck:'production-core',length:20,mode:'definite',topic:'all',task:'all'}, bank={search:'',theme:'all',gender:'all',status:'all',page:0,task:'all'};
   let reportTimer;
   const row=id=>state.cards[id]||blank();
   const validRow=r=>Array.isArray(r)&&r.length===7&&r.every(v=>Number.isSafeInteger(v)&&v>=0)&&r[0]>=r[1]&&r[3]<=5&&(r[5]===0||r[5]===1);
@@ -88,7 +88,7 @@
     const form=el('div',{class:'ng-form'},
       gridLabel('Topic',selector('Topic',topics(),options.topic,v=>{options.topic=v;setup();})),
       gridLabel('Round size',selector('Round size',[[10,'10 nouns'],[20,'20 nouns'],[40,'40 nouns'],[80,'80 nouns'],[150,'150 nouns']],options.length,v=>{options.length=Number(v);setup();})),
-      gridLabel('Mode',selector('Mode',[['quiz','Gender quiz · un / une'],['oral','Speak, reveal & self-check']],options.mode,v=>{options.mode=v;setup();}))
+      gridLabel('Mode',selector('Mode',[['definite','Gender quiz · le / la'],['quiz','Gender quiz · un / une'],['oral','Speak, reveal & self-check']],options.mode,v=>{options.mode=v;setup();}))
     );
     if(isProductionDeck(options.deck))form.append(gridLabel('Expression task',selector('Expression task',taskChoices,options.task,v=>{options.task=v;setup();})));
     const pool=deckPool();n.append(cards,form,el('div',{class:'ng-row'},button('Start '+Math.min(pool.length,options.length)+' cards',start,'ng-primary',{disabled:pool.length===0}),el('span',{class:'ng-muted'},pool.length?fmt(pool.length)+' available in this selection.':'No cards match. Choose another topic or deck.')));
@@ -126,14 +126,16 @@
     if(!round||round.done){results();return;}
     const w=by[round.queue[round.index]],r=row(w.id),answered=round.answer!==null,retry=(round.repeats[w.id]||0)>0;
     const root=el('section',{class:'ng-panel ng-test'},el('div',{class:'ng-test-top'},button('Exit round',()=>{round=null;setup();}),el('span',{},'Card '+(round.index+1)+' / '+round.queue.length+(retry?' · recovery':'')),button(isFlag(w)?'⚑ Unflag':'⚐ Flag',()=>flag(w),'ng-secondary ng-flag',{'aria-pressed':String(isFlag(w))})));
-    const meter=el('div',{class:'ng-meter',role:'progressbar','aria-label':'Round progress','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':Math.round(100*round.index/round.queue.length)},el('span',{style:'width:'+Math.round(100*round.index/round.queue.length)+'%'}));root.append(meter,el('p',{class:'ng-prompt'},options.mode==='oral'?'Say the article and noun without looking up the answer.':'Masculine or feminine? Say the article + noun.'),el('div',{class:'ng-word',lang:'fr'},w.word),el('div',{class:'ng-translation'},w.en),el('p',{class:'ng-prompt'},isProductionDeck(options.deck)&&options.task!=='all'?taskLabel(options.task):w.themes[0]));
-    if(options.mode==='quiz'){
+    const meter=el('div',{class:'ng-meter',role:'progressbar','aria-label':'Round progress','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':Math.round(100*round.index/round.queue.length)},el('span',{style:'width:'+Math.round(100*round.index/round.queue.length)+'%'}));root.append(meter,el('p',{class:'ng-prompt'},options.mode==='oral'?'Say the article and noun without looking up the answer.':options.mode==='definite'?(w.article.startsWith('l’')?'This noun takes l’. Choose its underlying gender: le or la.':'Choose le or la and say the whole noun aloud.'):'Masculine or feminine? Say the article + noun.'),el('div',{class:'ng-word',lang:'fr'},w.word),el('div',{class:'ng-translation'},w.en),el('p',{class:'ng-prompt'},isProductionDeck(options.deck)&&options.task!=='all'?taskLabel(options.task):w.themes[0]));
+    if(options.mode==='quiz'||options.mode==='definite'){
       const make=(g,label,hint)=>{let cls='ng-choice';if(answered){if(g===w.g)cls+=' selected-right';else if(round.selected===g)cls+=' selected-wrong';}
         const b=el('button',{type:'button',class:cls,disabled:answered,onclick:()=>{round.selected=g;attempt(g===w.g);}},label,el('span',{},hint));return b;};
-      root.append(el('div',{class:'ng-options'},make('m','un','Masculin · 1 or M'),make('f','une','Féminin · 2 or F')));
+      const definite=options.mode==='definite';
+      root.append(el('div',{class:'ng-options'},make('m',definite?'le':'un','Masculin · 1 or M'),make('f',definite?'la':'une','Féminin · 2 or F')));
     }else if(!round.revealed){root.append(el('div',{class:'ng-row',style:'justify-content:center;margin:22px 0'},button('Reveal answer',()=>{round.revealed=true;showQuestion();},'ng-primary')));}
     if(answered||round.revealed){
       const feedback=el('div',{class:'ng-feedback '+(answered?(round.answer?'good':'bad'):'')},el('strong',{lang:'fr'},w.article+' · '+(w.g==='m'?'masculin':'féminin')),el('p',{},answered?(round.answer?'Correct. Say it aloud once more.':'Not quite. Repeat the correct article and noun aloud; this card will come back.'):'Compare with what you said aloud.'));
+      if(options.mode==='definite'&&w.article.startsWith('l’'))feedback.append(el('p',{},'The definite article is l’ here. Its underlying gender is '+(w.g==='m'?'masculine (le)':'feminine (la)')+'.'));
       if(w.hint)feedback.append(el('p',{},w.hint));
       const phrase=isProductionDeck(options.deck)?phraseFor(w,options.task):w.phrase;
       if(phrase)feedback.append(el('p',{},el('b',{},'Useful phrase: '),el('span',{lang:'fr'},phrase)));
@@ -154,7 +156,7 @@
   }
   document.addEventListener('keydown',e=>{
     if(tab!=='practice'||!round||round.done||e.altKey||e.ctrlKey||e.metaKey||e.repeat||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName))return;
-    if(round.answer===null&&options.mode==='quiz'){
+    if(round.answer===null&&(options.mode==='quiz'||options.mode==='definite')){
       const k=e.key.toLowerCase();if(['1','m','2','f'].includes(k)){e.preventDefault();round.selected=['1','m'].includes(k)?'m':'f';attempt(round.selected===by[round.queue[round.index]].g);}
     }else if(round.answer!==null&&e.key==='Enter'){e.preventDefault();advance();}
   });
