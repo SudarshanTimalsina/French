@@ -27,3 +27,14 @@ test('even the fully attempted word bank fits in a single progress section',()=>
  assert.ok(JSON.stringify({cards}).length<150000);
  assert.equal(Object.keys(JSON.parse(mergeProgress(key,null,JSON.stringify({cards}))).cards).length,data.meta.count);
 });
+test('production bank adds task-focused cards with phrases and preserves the original priority ranks',()=>{
+ const {words,meta}=data;const production=words.filter(w=>w.productionRank);
+ assert.ok(meta.productionCount>=600);assert.equal(production.length,meta.productionCount);assert.equal(words.filter(w=>w.rank<=1064).length,1064);
+ assert.equal(words.filter(w=>w.productionRank&&w.productionRank<=meta.productionCore).length,meta.productionCore);
+ assert.ok(meta.productionNew>=200);assert.ok(meta.productionPromptsReviewed>=450);
+ for(const w of production){assert.ok(w.productionTasks.length&&Object.keys(w.productionPhrases).length);assert.ok(w.productionCategories.length);}
+ for(const task of ['s1','s2','s3','w1','w2','w3'])assert.ok(production.filter(w=>w.productionTasks.includes(task)).length>=80);
+ assert.equal(new Set(words.map(w=>w.word.toLowerCase().replaceAll('’',"'")+'|'+w.g)).size,words.length);
+ const modes=production.filter(w=>w.word==='mode');assert.equal(modes.length,2);assert.equal(new Set(modes.map(w=>w.en)).size,2);
+ assert.ok(modes.some(w=>w.article==='le mode'&&w.productionPhrases.self.includes('mode de vie')));assert.ok(modes.some(w=>w.article==='la mode'&&w.productionPhrases.self.includes('la mode')));
+});

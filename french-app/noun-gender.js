@@ -16,7 +16,7 @@
   const intervals=[0,1000*60*15,1000*60*60*12,1000*60*60*24,1000*60*60*24*3,1000*60*60*24*6];
   const rLabel=['Not reviewed','Learning','Recalling','Strong','Strong','Strong'];
   let state={cards:{}}, words=[], meta={}, by={}, tab='practice', round=null;
-  let options={deck:'core',length:20,mode:'quiz',topic:'all'}, bank={search:'',theme:'all',gender:'all',status:'all',page:0};
+  let options={deck:'production-core',length:20,mode:'quiz',topic:'all',task:'all'}, bank={search:'',theme:'all',gender:'all',status:'all',page:0,task:'all'};
   let reportTimer;
   const row=id=>state.cards[id]||blank();
   const validRow=r=>Array.isArray(r)&&r.length===7&&r.every(v=>Number.isSafeInteger(v)&&v>=0)&&r[0]>=r[1]&&r[3]<=5&&(r[5]===0||r[5]===1);
@@ -44,8 +44,20 @@
     const cards=[['Practised',fmt(a.seen)+' / '+fmt(words.length),'unique words'],['Strong',fmt(a.strong),'3 spaced correct recalls'],['Due for review',fmt(a.due),'seen words to revisit'],['Flagged',fmt(a.flagged),'until you unflag']];
     $('ng-stats').replaceChildren(...cards.map(([label,v,desc])=>el('div',{class:'ng-stat'},el('small',{},label),el('b',{},v),el('small',{},desc))));
   }
-  function deckPool(deck=options.deck,topic=options.topic){
+  const taskChoices=[['all','All speaking & writing tasks'],['s1','Speaking 1 · Introduce yourself'],['s2','Speaking 2 · Ask for information'],['s3','Speaking 3 · Defend a viewpoint'],['w1','Writing 1 · Messages & requests'],['w2','Writing 2 · Narrate & review experiences'],['w3','Writing 3 · Compare & argue']];
+  const taskLabel=id=>taskChoices.find(x=>x[0]===id)?.[1]||id;
+  const isProductionDeck=d=>d==='production'||d==='production-core';
+  const phraseFor=(w,task='all')=>{
+    const entries=Object.entries(w.productionPhrases||{});
+    const preferred={s1:['self','recount','work','health'],s2:['ask','future','health'],s3:['argue','society','work','future','health','recount'],w1:['ask','self'],w2:['recount'],w3:['argue','society','work','future','health']}[task]||[];
+    for(const k of preferred){const found=entries.find(e=>e[0]===k);if(found)return found[1];}
+    return entries[0]?.[1]||w.phrase;
+  };
+  function deckPool(deck=options.deck,topic=options.topic,task=options.task){
     let pool=words;
+    if(isProductionDeck(deck)){
+      pool=pool.filter(w=>w.productionRank&&(deck!=='production-core'||w.productionRank<=meta.productionCore)&&(task==='all'||w.productionTasks.includes(task))).sort((a,b)=>a.productionRank-b.productionRank);
+    }
     if(deck==='core')pool=pool.filter(w=>w.rank<=meta.core);
     if(deck==='due')pool=pool.filter(isDue);
     if(deck==='flagged')pool=pool.filter(isFlag);
@@ -61,7 +73,9 @@
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
   const topics=()=>[['all','All topics'],...meta.themes.map(t=>[t,t])];
   const decks=[
-    ['core','Core 250','Priority vocabulary from your practice material.'],
+    ['production-core','Speaking & writing core','320 high-utility nouns for expressing yourself. Recommended.'],
+    ['production','Speaking & writing · all','628 task-based nouns and usable phrases.'],
+    ['core','Comprehension core 250','Common nouns prioritised from reading/listening practice, plus foundational vocabulary.'],
     ['all','All words','Every noun and meaning in the trainer.'],
     ['due','Due now','Spaced review of words you already attempted.'],
     ['flagged','Flagged words','Mistakes stay flagged until you remove them.'],
@@ -69,13 +83,14 @@
     ['tricky','Tricky articles','Elisions, exceptions and same-spelling traps.']
   ];
   function setup(){
-    const n=el('section',{class:'ng-panel'},el('h2',{},'Choose your drill'),el('p',{class:'ng-muted'},'Start with Core 250. Say un or une + the noun out loud before clicking, then check. Incorrect answers return later in the round and become flagged.'));
-    const cards=el('div',{class:'ng-decks'},decks.map(([id,title,desc])=>el('button',{type:'button',class:'ng-deck','aria-pressed':String(options.deck===id),onclick:()=>{options.deck=id;setup();}},el('b',{},title),el('span',{},desc),el('small',{},fmt(deckPool(id,'all').length)+' cards'))));
+    const n=el('section',{class:'ng-panel'},el('h2',{},'Choose your drill'),el('p',{class:'ng-muted'},'Choose Speaking & writing core to practise words you can actually use in your answers. Say the article + noun aloud, then use it in a short sentence. Comprehension core 250 is your original priority deck for reading and listening.'));
+    const cards=el('div',{class:'ng-decks'},decks.map(([id,title,desc])=>el('button',{type:'button',class:'ng-deck','aria-pressed':String(options.deck===id),onclick:()=>{options.deck=id;options.topic='all';options.task='all';setup();}},el('b',{},title),el('span',{},desc),el('small',{},fmt(deckPool(id,'all','all').length)+' cards'))));
     const form=el('div',{class:'ng-form'},
       gridLabel('Topic',selector('Topic',topics(),options.topic,v=>{options.topic=v;setup();})),
       gridLabel('Round size',selector('Round size',[[10,'10 nouns'],[20,'20 nouns'],[40,'40 nouns'],[80,'80 nouns'],[150,'150 nouns']],options.length,v=>{options.length=Number(v);setup();})),
       gridLabel('Mode',selector('Mode',[['quiz','Gender quiz · un / une'],['oral','Speak, reveal & self-check']],options.mode,v=>{options.mode=v;setup();}))
     );
+    if(isProductionDeck(options.deck))form.append(gridLabel('Expression task',selector('Expression task',taskChoices,options.task,v=>{options.task=v;setup();})));
     const pool=deckPool();n.append(cards,form,el('div',{class:'ng-row'},button('Start '+Math.min(pool.length,options.length)+' cards',start,'ng-primary',{disabled:pool.length===0}),el('span',{class:'ng-muted'},pool.length?fmt(pool.length)+' available in this selection.':'No cards match. Choose another topic or deck.')));
     n.append(el('p',{class:'ng-muted'},'Strong = three correct recalls at separate review intervals. A correct answer during the same session does not artificially increase the spacing streak. Your flashcard progress syncs with your account.'));
     box.replaceChildren(n);
@@ -85,9 +100,10 @@
     if(!pool.length)return;
     // Return to overdue / flagged difficult items first, then move through unseen
     // high-priority blocks. Shuffle the selected block so gender isn't predictable.
-    const overdue=pool.filter(isDue).sort((a,b)=>row(a.id)[4]-row(b.id)[4]||a.rank-b.rank);
+    const priority=w=>isProductionDeck(options.deck)?w.productionRank:w.rank;
+    const overdue=pool.filter(isDue).sort((a,b)=>row(a.id)[4]-row(b.id)[4]||priority(a)-priority(b));
     const flagged=pool.filter(w=>!isDue(w)&&isFlag(w)&&row(w.id)[3]===0&&row(w.id)[0]>0);
-    const fresh=pool.filter(w=>!isDue(w)&&!flagged.includes(w)&&isNew(w)).sort((a,b)=>a.rank-b.rank);
+    const fresh=pool.filter(w=>!isDue(w)&&!flagged.includes(w)&&isNew(w)).sort((a,b)=>priority(a)-priority(b));
     const remaining=shuffle(pool.filter(w=>!overdue.includes(w)&&!flagged.includes(w)&&!fresh.includes(w)));
     const picked=[...overdue,...flagged,...fresh,...remaining].slice(0,options.length);
     round={queue:shuffle(picked).map(w=>w.id),index:0,original:picked.length,correct:0,wrong:0,repeats:{},missed:new Set(),done:false,revealed:false,answer:null};
@@ -105,12 +121,12 @@
   }
   function flag(w){const r=row(w.id).slice();r[5]=r[5]?0:1;r[6]=now();state.cards[w.id]=r;save();paintStats();if(tab==='practice'&&round&&!round.done)showQuestion();else render();}
   function advance(){if(!round||round.done||round.answer===null)return;round.index++;round.revealed=false;round.answer=null;if(round.index>=round.queue.length){round.done=true;results();}else showQuestion();}
-  function speak(w){if(!('speechSynthesis' in window)){notice('French audio is not available in this browser. Say the phrase out loud yourself.');return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w.article);u.lang='fr-FR';u.rate=.9;speechSynthesis.speak(u);}catch{notice('Could not play audio. Please say the phrase aloud.');}}
+  function speak(w,text=w.article){if(!('speechSynthesis' in window)){notice('French audio is not available in this browser. Say the phrase out loud yourself.');return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.9;speechSynthesis.speak(u);}catch{notice('Could not play audio. Please say the phrase aloud.');}}
   function showQuestion(){
     if(!round||round.done){results();return;}
     const w=by[round.queue[round.index]],r=row(w.id),answered=round.answer!==null,retry=(round.repeats[w.id]||0)>0;
     const root=el('section',{class:'ng-panel ng-test'},el('div',{class:'ng-test-top'},button('Exit round',()=>{round=null;setup();}),el('span',{},'Card '+(round.index+1)+' / '+round.queue.length+(retry?' · recovery':'')),button(isFlag(w)?'⚑ Unflag':'⚐ Flag',()=>flag(w),'ng-secondary ng-flag',{'aria-pressed':String(isFlag(w))})));
-    const meter=el('div',{class:'ng-meter',role:'progressbar','aria-label':'Round progress','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':Math.round(100*round.index/round.queue.length)},el('span',{style:'width:'+Math.round(100*round.index/round.queue.length)+'%'}));root.append(meter,el('p',{class:'ng-prompt'},options.mode==='oral'?'Say the article and noun without looking up the answer.':'Masculine or feminine? Say the article + noun.'),el('div',{class:'ng-word',lang:'fr'},w.word),el('div',{class:'ng-translation'},w.en),el('p',{class:'ng-prompt'},w.themes[0]));
+    const meter=el('div',{class:'ng-meter',role:'progressbar','aria-label':'Round progress','aria-valuemin':0,'aria-valuemax':100,'aria-valuenow':Math.round(100*round.index/round.queue.length)},el('span',{style:'width:'+Math.round(100*round.index/round.queue.length)+'%'}));root.append(meter,el('p',{class:'ng-prompt'},options.mode==='oral'?'Say the article and noun without looking up the answer.':'Masculine or feminine? Say the article + noun.'),el('div',{class:'ng-word',lang:'fr'},w.word),el('div',{class:'ng-translation'},w.en),el('p',{class:'ng-prompt'},isProductionDeck(options.deck)&&options.task!=='all'?taskLabel(options.task):w.themes[0]));
     if(options.mode==='quiz'){
       const make=(g,label,hint)=>{let cls='ng-choice';if(answered){if(g===w.g)cls+=' selected-right';else if(round.selected===g)cls+=' selected-wrong';}
         const b=el('button',{type:'button',class:cls,disabled:answered,onclick:()=>{round.selected=g;attempt(g===w.g);}},label,el('span',{},hint));return b;};
@@ -119,9 +135,11 @@
     if(answered||round.revealed){
       const feedback=el('div',{class:'ng-feedback '+(answered?(round.answer?'good':'bad'):'')},el('strong',{lang:'fr'},w.article+' · '+(w.g==='m'?'masculin':'féminin')),el('p',{},answered?(round.answer?'Correct. Say it aloud once more.':'Not quite. Repeat the correct article and noun aloud; this card will come back.'):'Compare with what you said aloud.'));
       if(w.hint)feedback.append(el('p',{},w.hint));
-      if(w.phrase)feedback.append(el('p',{},el('b',{},'Useful phrase: '),el('span',{lang:'fr'},w.phrase)));
-      else feedback.append(el('p',{},'Make one short sentence with this noun. Say it without looking.'));
-      feedback.append(button('🔊 Hear the noun',()=>speak(w),'ng-secondary'));
+      const phrase=isProductionDeck(options.deck)?phraseFor(w,options.task):w.phrase;
+      if(phrase)feedback.append(el('p',{},el('b',{},'Useful phrase: '),el('span',{lang:'fr'},phrase)));
+      if(isProductionDeck(options.deck))feedback.append(el('p',{},'Now say or write one original sentence with the noun and phrase. The score checks gender, not the quality of your sentence.'));
+      else if(!phrase)feedback.append(el('p',{},'Make one short sentence with this noun. Say it without looking.'));
+      feedback.append(el('div',{class:'ng-row'},button('🔊 Hear the noun',()=>speak(w),'ng-secondary'),phrase?button('🔊 Hear the phrase',()=>speak(w,phrase),'ng-secondary'):null));
       root.append(feedback);
       if(options.mode==='oral'&&!answered)root.append(el('div',{class:'ng-options'},button('I got the gender wrong',()=>attempt(false),'ng-secondary'),button('I got the gender right',()=>attempt(true),'ng-primary')));
     }
@@ -142,27 +160,27 @@
   });
   function bankPool(){
     const q=tidy(bank.search);
-    return words.filter(w=>(!q||tidy(w.word+' '+w.en).includes(q))&&(bank.theme==='all'||w.themes.includes(bank.theme))&&(bank.gender==='all'||w.g===bank.gender)&&(bank.status==='all'||(bank.status==='wrong'?everWrong(w):bank.status==='flagged'?isFlag(w):bank.status==='new'?isNew(w):bank.status==='due'?isDue(w):isStrong(w))));
+    return words.filter(w=>(!q||tidy(w.word+' '+w.en).includes(q))&&(bank.task==='all'||(bank.task==='production'?!!w.productionRank:w.productionTasks?.includes(bank.task)))&&(bank.theme==='all'||w.themes.includes(bank.theme))&&(bank.gender==='all'||w.g===bank.gender)&&(bank.status==='all'||(bank.status==='wrong'?everWrong(w):bank.status==='flagged'?isFlag(w):bank.status==='new'?isNew(w):bank.status==='due'?isDue(w):isStrong(w))));
   }
   function csv(list){
     const enc=x=>'"'+String(x).replaceAll('"','""')+'"';
-    const rows=[['French noun','Gender','Definite article','English','Topic','Useful phrase'],...list.map(w=>[w.word,w.g==='m'?'masculine':'feminine',w.article,w.en,w.themes.join(' / '),w.phrase])];
+    const rows=[['French noun','Gender','Definite article','English','Topic','Useful phrase','Speaking/writing tasks','Production phrases'],...list.map(w=>[w.word,w.g==='m'?'masculine':'feminine',w.article,w.en,w.themes.join(' / '),w.phrase,(w.productionTasks||[]).map(taskLabel).join(' / '),Object.values(w.productionPhrases||{}).join(' / ')])];
     const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(enc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
     const a=el('a',{href:url,download:'TCF-noun-genders.csv'});a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
   function showBank(){
-    const n=el('section',{class:'ng-panel'},el('h2',{},'Browse & learn every noun'),el('p',{class:'ng-muted'},'Learn the article with each noun, especially when l’ hides whether it is masculine or feminine. Core words appear first.'));
+    const n=el('section',{class:'ng-panel'},el('h2',{},'Browse & learn every noun'),el('p',{class:'ng-muted'},'Search French or English, or filter by expression task. The original comprehension core remains at the top; the task filter shows active speaking and writing vocabulary.'));
     const search=el('input',{type:'search',class:'ng-search',placeholder:'Search French or English…',value:bank.search,'aria-label':'Search nouns',oninput:e=>{bank.search=e.target.value;bank.page=0;paintTable();}});
     const fields=el('div',{class:'ng-form'},gridLabel('Topic',selector('Bank topic',topics(),bank.theme,v=>{bank.theme=v;bank.page=0;paintTable();})),gridLabel('Gender',selector('Bank gender',[['all','Both'],['m','Masculine'],['f','Feminine']],bank.gender,v=>{bank.gender=v;bank.page=0;paintTable();})),gridLabel('Status',selector('Bank status',[['all','All'],['new','Not practised'],['wrong','Previously missed'],['flagged','Flagged'],['due','Due'],['strong','Strong']],bank.status,v=>{bank.status=v;bank.page=0;paintTable();})));
-    const list=el('div');n.append(search,fields,list);box.replaceChildren(n);
+    fields.append(gridLabel('Expression task',selector('Bank expression task',[['all','All vocabulary'],['production','All speaking & writing'],...taskChoices.slice(1)],bank.task,v=>{bank.task=v;bank.page=0;paintTable();})));const list=el('div');n.append(search,fields,list);box.replaceChildren(n);
     function paintTable(){
-      const pool=bankPool(),pages=Math.max(1,Math.ceil(pool.length/50));bank.page=Math.min(bank.page,pages-1);
+      const pool=bankPool();if(bank.task!=='all')pool.sort((a,b)=>a.productionRank-b.productionRank);const pages=Math.max(1,Math.ceil(pool.length/50));bank.page=Math.min(bank.page,pages-1);
       list.replaceChildren(el('div',{class:'ng-row',style:'justify-content:space-between;margin-bottom:12px'},el('span',{class:'ng-muted'},fmt(pool.length)+' nouns · page '+(bank.page+1)+' / '+pages),button('Download filtered CSV',()=>csv(pool))));
       const table=el('table',{class:'ng-table'},el('thead',{},el('tr',{},['Noun & article','English','Topic / phrase','Review'].map(h=>el('th',{scope:'col'},h)))));
       const body=el('tbody');
       for(const w of pool.slice(bank.page*50,(bank.page+1)*50)){
-        body.append(el('tr',{},el('td',{},el('span',{class:'ng-gender '+w.g},w.g==='m'?'M':'F'),el('b',{lang:'fr'},w.article),w.rank<=meta.core?el('div',{class:'ng-muted',style:'font-size:12px'},'Core 250'):null),
-          el('td',{},w.en),el('td',{},w.themes[0],w.phrase?el('div',{class:'ng-muted',lang:'fr'},w.phrase):null),el('td',{},button('🔊',()=>speak(w),'ng-secondary',{'aria-label':'Hear '+w.word}),button(isFlag(w)?'⚑':'⚐',()=>{const r=row(w.id).slice();r[5]=r[5]?0:1;r[6]=now();state.cards[w.id]=r;save();paintStats();paintTable();},'ng-secondary ng-flag',{'aria-label':isFlag(w)?'Unflag '+w.word:'Flag '+w.word,'aria-pressed':String(isFlag(w)),style:'margin-left:4px'}))));
+        body.append(el('tr',{},el('td',{},el('span',{class:'ng-gender '+w.g},w.g==='m'?'M':'F'),el('b',{lang:'fr'},w.article),w.rank<=meta.core?el('div',{class:'ng-muted',style:'font-size:12px'},'Comprehension core'):null,w.productionRank&&w.productionRank<=meta.productionCore?el('div',{class:'ng-muted',style:'font-size:12px'},'Expression core'):null),
+          el('td',{},w.en),el('td',{},w.themes[0],(bank.task!=='all'?phraseFor(w,bank.task):w.phrase)?el('div',{class:'ng-muted',lang:'fr'},bank.task!=='all'?phraseFor(w,bank.task):w.phrase):null,w.productionTasks?el('div',{class:'ng-muted',style:'font-size:12px'},w.productionTasks.map(id=>id.toUpperCase()).join(' · ')):null),el('td',{},button('🔊',()=>speak(w),'ng-secondary',{'aria-label':'Hear '+w.word}),button(isFlag(w)?'⚑':'⚐',()=>{const r=row(w.id).slice();r[5]=r[5]?0:1;r[6]=now();state.cards[w.id]=r;save();paintStats();paintTable();},'ng-secondary ng-flag',{'aria-label':isFlag(w)?'Unflag '+w.word:'Flag '+w.word,'aria-pressed':String(isFlag(w)),style:'margin-left:4px'}))));
       }
       table.append(body);list.append(el('div',{class:'ng-table-wrap'},table),el('div',{class:'ng-row',style:'justify-content:space-between;margin-top:12px'},button('Previous',()=>{bank.page--;paintTable();},'ng-secondary',{disabled:bank.page===0}),button('Next 50',()=>{bank.page++;paintTable();},'ng-secondary',{disabled:bank.page>=pages-1})));
     }
@@ -226,7 +244,7 @@
     ['tour','le tour — turn, circuit','la tour — tower'],
     ['poste','le poste — job or position','la poste — postal service'],
     ['mémoire','le mémoire — academic dissertation','la mémoire — memory'],
-    ['mode','le mode — method or mode','la mode — fashion'],
+    ['mode','le mode — method; un mode de transport, un mode de vie','la mode — fashion; suivre la mode'],
     ['manche','le manche — handle','la manche — sleeve or round'],
     ['page','le page — historical attendant','la page — page of a book'],
     ['voile','le voile — veil','la voile — sail'],
@@ -262,7 +280,7 @@
       referenceTable('4. Same spelling, different gender or meaning','Learn the meaning as well as the article. Some people nouns vary with the person.',['Word','Masculine meaning','Feminine meaning'],meaningRows),
       referenceTable('5. Use gender correctly in sentences','Gender matters for articles, adjectives, possessives, COD agreement and more. These examples connect your vocabulary to speaking and writing.',['Grammar point','French examples','What to notice'],agreementRows),
       el('p',{class:'ng-muted'},'Further reference: ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/21852/la-grammaire/le-nom/genre-des-noms/noms-masculins-se-terminant-en-8209ee',target:'_blank',rel:'noopener noreferrer'},'OQLF: nouns ending in -ée'),'; ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/23772/la-grammaire/le-nom/genre-des-noms/noms-feminins-employes-indument-au-masculin',target:'_blank',rel:'noopener noreferrer'},'commonly confused feminine nouns'),'; ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/23771/la-grammaire/le-nom/genre-des-noms/noms-masculins-employes-indument-au-feminin',target:'_blank',rel:'noopener noreferrer'},'commonly confused masculine nouns'),'.'));
-    n.append(el('div',{class:'ng-row',style:'margin-top:18px'},button('Practise tricky nouns',()=>{options.deck='tricky';options.topic='all';setTab('practice');},'ng-primary'),button('Browse all nouns',()=>setTab('words')),button('Download all noun cards',()=>csv(words))));
+    n.append(el('div',{class:'ng-row',style:'margin-top:18px'},button('Practise speaking & writing core',()=>{options.deck='production-core';options.topic='all';options.task='all';setTab('practice');},'ng-primary'),button('Practise tricky nouns',()=>{options.deck='tricky';options.topic='all';setTab('practice');}),button('Browse all nouns',()=>setTab('words')),button('Download all noun cards',()=>csv(words))));
     box.replaceChildren(n);
   }
   function progress(){
@@ -273,13 +291,19 @@
     const listing=el('div',{class:'ng-list'});
     for(const t of meta.themes){const pool=words.filter(w=>w.themes.includes(t)),seen=pool.filter(w=>!isNew(w)).length,strong=pool.filter(isStrong).length,miss=pool.filter(everWrong).length;
       listing.append(el('div',{class:'ng-list-row'},el('b',{},t),el('span',{},seen+'/'+pool.length+' practised · '+strong+' strong · '+miss+' missed'),button('Practice',()=>{options.deck='all';options.topic=t;setTab('practice');})));}
-    n.append(listing,el('h3',{},'Source & selection'),el('div',{class:'ng-sources'},el('p',{},meta.count+' manually curated word-and-meaning cards. '+meta.matched+' have surface-word or lemma matches in your practice banks. Matches are approximate (homographs can have different meanings); there is no official TCF noun list or guaranteed score.'),el('p',{},'Gender and inflection checked with ',el('a',{href:'https://www.lexique.org/databases/Lexique383/',target:'_blank',rel:'noopener noreferrer'},'Lexique 3'),', with manual sense distinctions; attribution: Boris New & Christophe Pallier, CC BY-SA 4.0. Practice topics follow ',el('a',{href:'https://www.france-education-international.fr/test/tcf-canada',target:'_blank',rel:'noopener noreferrer'},'France Éducation international’s TCF Canada overview'),'.')));
+    n.append(listing);
+    const productionList=el('div',{class:'ng-list'});
+    for(const [id,label] of taskChoices.slice(1)){
+      const pool=words.filter(w=>w.productionTasks?.includes(id)),seen=pool.filter(w=>!isNew(w)).length,strong=pool.filter(isStrong).length;
+      productionList.append(el('div',{class:'ng-list-row'},el('b',{},label),el('span',{},seen+'/'+pool.length+' practised · '+strong+' strong'),button('Practice',()=>{options.deck='production';options.topic='all';options.task=id;setTab('practice');})));
+    }
+    n.append(el('h3',{},'Speaking & writing coverage'),el('p',{class:'ng-muted'},'One card can belong to several tasks. Progress is shared, so you never have to start again for a different task.'),productionList,el('h3',{},'Source & selection'),el('div',{class:'ng-sources'},el('p',{},meta.count+' manually curated word-and-meaning cards. '+meta.matched+' have surface-word or lemma matches in your practice banks. Matches are approximate (homographs can have different meanings); there is no official TCF noun list or guaranteed score.'),el('p',{},'Gender and inflection checked with ',el('a',{href:'https://www.lexique.org/databases/Lexique383/',target:'_blank',rel:'noopener noreferrer'},'Lexique 3'),', with manual sense distinctions; attribution: Boris New & Christophe Pallier, CC BY-SA 4.0. Practice topics follow ',el('a',{href:'https://www.france-education-international.fr/test/tcf-canada',target:'_blank',rel:'noopener noreferrer'},'France Éducation international’s TCF Canada overview'),'.'),el('p',{},'Production vocabulary: '+meta.productionCount+' cards, including '+meta.productionNew+' newly added nouns and re-usable phrases. Selected for communicative needs of the six speaking/writing tasks, drawing on '+meta.productionPromptsReviewed+' local practice prompts, ',el('a',{href:'https://www.france-education-international.fr/test/exemples-epreuves-tcf',target:'_blank',rel:'noopener noreferrer'},'official TCF examples'),', and ',el('a',{href:'https://www.coe.int/en/web/common-european-framework-reference-languages/table-3-cefr-3.3-common-reference-levels-qualitative-aspects-of-spoken-language-use',target:'_blank',rel:'noopener noreferrer'},'CEFR B2 communicative goals'),'. Priority here is producing useful phrases and clear sentences, not memorising an official noun list.')));
     box.replaceChildren(n);
   }
   function render(){paintStats();if(tab==='words')showBank();else if(tab==='rules')rules();else if(tab==='progress')progress();else if(round)round.done?results():showQuestion();else setup();}
   async function init(){
     box.replaceChildren(el('p',{class:'ng-muted'},'Loading your word bank…'));
-    try{const res=await fetch('noun-gender-data.json');if(!res.ok)throw Error('bank unavailable');const data=await res.json();if(!Array.isArray(data.words)||data.words.length<500)throw Error('invalid bank');words=data.words;meta=data.meta;by=Object.fromEntries(words.map(w=>[w.id,w]));$('ng-count').textContent=fmt(words.length)+' cards';read();render();
+    try{const res=await fetch('noun-gender-data.json?v=2');if(!res.ok)throw Error('bank unavailable');const data=await res.json();if(!Array.isArray(data.words)||data.words.length<500)throw Error('invalid bank');words=data.words;meta=data.meta;by=Object.fromEntries(words.map(w=>[w.id,w]));$('ng-count').textContent=fmt(words.length)+' cards';read();render();
     }catch{box.replaceChildren(el('p',{},'Could not load the trainer. Your saved progress has not been changed.'),button('Try again',init,'ng-primary'));}
   }
   init();
