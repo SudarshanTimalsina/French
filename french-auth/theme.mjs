@@ -1,6 +1,8 @@
 // One validated, account-scoped preference; no anonymous or shared theme storage.
 export const THEME_KEY='french-theme-v1';
+export const DEFAULT_THEME='original';
 export const THEMES=Object.freeze([
+  {id:'original',name:'Original',description:'Classic blue & white',colors:['#ffffff','#f5f7ff','#2f5bff','#e8eeff']},
   {id:'graphite',name:'Graphite',description:'Clean, neutral & familiar',colors:['#f3f3f3','#ffffff','#363636','#e6e6e6']},
   {id:'midnight',name:'Pure dark',description:'True black & charcoal',colors:['#101010','#1c1c1c','#555555','#ededed']},
   {id:'ocean',name:'Ocean',description:'Cool blue & slate',colors:['#edf3fb','#ffffff','#23579c','#dfeafb']},
@@ -19,10 +21,10 @@ export function readTheme(raw){
     if(value && isThemeId(value.id) && Number.isSafeInteger(value.updatedAt) && value.updatedAt>=0)
       return {id:value.id,updatedAt:value.updatedAt};
   }catch{}
-  return {id:'graphite',updatedAt:0};
+  return {id:DEFAULT_THEME,updatedAt:0};
 }
 export function resolvedTheme(id,now=new Date()){
-  if(id!=='seasonal')return isThemeId(id)?id:'graphite';
+  if(id!=='seasonal')return isThemeId(id)?id:DEFAULT_THEME;
   const m=now.getMonth();
   return m===11?'holiday':m<2?'winter':m<5?'spring':m<8?'summer':m<11?'autumn':'winter';
 }

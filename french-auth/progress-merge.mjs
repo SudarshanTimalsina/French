@@ -1,7 +1,7 @@
 // These are study records and study preferences only. Media and authentication data
 // are deliberately excluded. In particular ce.rec is story-attempt metadata;
 // actual voice recordings remain in their originating browser's IndexedDB.
-import { THEME_KEY, isThemeId } from './theme.mjs?v=theme-1';
+import { THEME_KEY, isThemeId } from './theme.mjs?v=theme-2';
 const boolPrefs = new Set(["ce.mute","ce.full","ce.strict","ce.xw"]);
 const intPrefs = new Set(["ce.size","ce.newcap","ce.lim","ce.xo","tcf-rs","tcf-listening-rs","tcf-listening-ap"]);
 const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd","ce.xs"]);

@@ -54,12 +54,12 @@ for (const name of html) {
     if (/\btype\s*=/i.test(attrs)) throw new Error('Review non-classic script on '+name);
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
-  page=page.replace(/(href="(?:[a-z-]+)\.css)(?:\?[^"]*)?"/gi,'$1?v=theme-1"');
+  page=page.replace(/(href="(?:[a-z-]+)\.css)(?:\?[^"]*)?"/gi,'$1?v=theme-2"');
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=theme-1"><script type="module" src="auth-app.mjs?v=theme-1"></script></head>');
-  page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="graphite"');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=theme-2"><script type="module" src="auth-app.mjs?v=theme-2"></script></head>');
+  page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');
   if (!page.includes('id="account-gate"')) throw new Error('No body on '+name);

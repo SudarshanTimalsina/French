@@ -16,6 +16,15 @@ html[data-ui-theme]{
   --ui-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --ui-nav:var(--ui-surface);
 }
+html[data-ui-theme="original"]{
+  --ui-bg:#ffffff;--ui-surface:#ffffff;--ui-soft:#f5f7ff;--ui-border:#e2e7f5;
+  --ui-ink:#15172e;--ui-muted:#566079;--ui-accent:#2f5bff;--ui-link:#1b3fd1;--ui-edge:#1b3fd1;
+  --ui-accent-soft:#e8eeff;--ui-feature:#eef2ff;--ui-alt:#fff6dd;
+  --ui-good:#0e9165;--ui-good-ink:#066b47;--ui-good-soft:#dcf7ec;--ui-good-line:#a9e8cf;
+  --ui-bad:#d53b43;--ui-bad-ink:#a3262b;--ui-bad-soft:#ffe6e8;--ui-bad-line:#ffc4d0;
+  --ui-warn:#a55b16;--ui-warn-ink:#76420d;--ui-warn-soft:#fff3c4;--ui-warn-line:#f3dd8d;
+  --ui-shadow:0 1px 2px rgba(31,45,120,.06),0 6px 18px rgba(31,45,120,.07);
+}
 html[data-ui-theme="midnight"]{
   color-scheme:dark;
   --ui-bg:#101010;--ui-surface:#1c1c1c;--ui-soft:#272727;--ui-border:#424242;
@@ -162,3 +171,5 @@ html[data-ui-theme="midnight"] .pallegend span:first-child{color:var(--ui-link)!
 html[data-ui-theme] .page .stamp-primary:hover{border-color:var(--ui-edge)}
 
 html[data-ui-theme] #account-gate{color:var(--ui-ink)}
+
+html[data-ui-theme="original"] .logo{background:conic-gradient(from 200deg,#2f5bff,#7c4dff,#ff5d73,#ffc933,#2f5bff);color:white}

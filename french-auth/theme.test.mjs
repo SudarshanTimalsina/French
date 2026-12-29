@@ -6,15 +6,18 @@ import {makeProgressStore,exportProgress,parseBackup} from './progress-store.mjs
 import {themeCSS} from './theme-css.mjs';
 const memory=()=>{let m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 const json=JSON.stringify;
-test('theme resolves seasons and invalid preferences, leaves the default Graphite',()=>{
-  assert.equal(readTheme(null).id,'graphite');
-  assert.equal(readTheme(json({id:'garbage',updatedAt:1})).id,'graphite');
+test('theme resolves seasons and invalid preferences, leaves the default Original',()=>{
+  assert.equal(readTheme(null).id,'original');
+  assert.equal(readTheme(json({id:'garbage',updatedAt:1})).id,'original');
   assert.equal(resolvedTheme('seasonal',new Date(2026,11,29)),'holiday');
   assert.equal(resolvedTheme('seasonal',new Date(2026,0,11)),'winter');
   assert.equal(resolvedTheme('seasonal',new Date(2026,3,1)),'spring');
   assert.equal(resolvedTheme('seasonal',new Date(2026,6,1)),'summer');
   assert.equal(resolvedTheme('seasonal',new Date(2026,9,1)),'autumn');
-  assert.equal(THEMES.length,10);
+  assert.equal(THEMES.length,11);
+  assert.equal(readTheme(json({id:'graphite',updatedAt:1})).id,'graphite');
+  assert.equal(resolvedTheme('invalid'),'original');
+  assert.equal(THEMES[0].name,'Original');
 });
 test('theme is isolated by account, persisted on reload and second device without touching study records',async()=>{
   let db={one:{'tcf-reading-v1':json({q:{1:[1,1,3]}}),'tcf-listening-v1':json({q:{2:[1,1,4]}})},two:{}};
@@ -28,7 +31,7 @@ test('theme is isolated by account, persisted on reload and second device withou
     await a.restore();chooseTheme(a.local,'midnight',100);assert.equal(await a.flush(),true);
     await b.restore();await c.restore();
     assert.equal(readTheme(b.local.getItem(THEME_KEY)).id,'midnight');
-    assert.equal(readTheme(c.local.getItem(THEME_KEY)).id,'graphite');
+    assert.equal(readTheme(c.local.getItem(THEME_KEY)).id,'original');
     const doc={documentElement:{dataset:{}}};applyTheme(b.local,doc);assert.equal(doc.documentElement.dataset.uiTheme,'midnight');
     b.importSections(parseBackup(json({format:'french-practice-progress',v:1,sections:{[THEME_KEY]:json({id:'summer',updatedAt:50})}})));await b.flush();
     assert.equal(readTheme(db.one[THEME_KEY]).id,'midnight');
