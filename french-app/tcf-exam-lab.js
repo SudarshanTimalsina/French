@@ -102,7 +102,9 @@
     const labelWords=()=>{const c=wordCount(answer.value);wc.textContent=c+" "+(c===1?"word":"words")+" · Target: "+min+"–"+max+(c>max?" · Over target":c>=min?" · Within target":"");};
     labelWords();
     answer.addEventListener("input",()=>{active.answers[writingTask]=answer.value;save();labelWords()});
-    n.append(t("label",active.finished?"Your saved response":"Your response",{for:"lab-draft",class:"expr-label"}),answer,wc);
+    n.append(t("label",active.finished?"Your saved response":"Your response",{for:"lab-draft",class:"expr-label"}));
+    if(!active.finished && window.TcfWritingAccents)n.append(window.TcfWritingAccents.create(answer));
+    n.append(answer,wc);
     if(writingTask===2)n.append(p("Practice split: compare the two viewpoints in about 40–60 words, then state and defend your view in about 80–120."));
     if(active.finished){
       n.append(p(active.reason||"Session finished."),disclosure("Self-check for this task",list(task.checklist||[])),

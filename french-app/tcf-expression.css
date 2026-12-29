@@ -23,3 +23,9 @@
 .expr-guide,.expr-worked{margin-top:1rem;padding:.85rem;border:1px solid #dbe9f9;background:#f1f7ff;border-radius:.75rem}
 .expr-guide summary,.expr-worked summary{cursor:pointer;font-weight:700;color:#19365b}
 .expr-model{white-space:pre-wrap;line-height:1.64;background:white;border-radius:.5rem;padding:.8rem}
+
+/* French character keyboard shared by practice and timed writing. */
+.expr-accents {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;margin:.35rem 0 .65rem}
+.expr-accents button {font:inherit;font-size:1.05rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:.35rem .5rem;border:1px solid var(--site-line);border-radius:.5rem;background:var(--site-tint);color:var(--site-ink);cursor:pointer}
+.expr-accents button:hover,.expr-accents button[aria-pressed=true] {border-color:var(--site-blue);box-shadow:inset 0 0 0 1px var(--site-blue)}
+.expr-accents .expr-accent-shift {font-size:.88rem;white-space:nowrap}

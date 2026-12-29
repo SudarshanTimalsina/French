@@ -55,6 +55,7 @@ for (const name of html) {
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
   page=page.replace(/(href="(?:[a-z-]+)\.css)(?:\?[^"]*)?"/gi,'$1?v=theme-2"');
+  page=page.replace(/href="tcf-expression\.css\?v=theme-2"/g,'href="tcf-expression.css?v=accents-1"');
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,

@@ -166,6 +166,7 @@
     const [,min,max]=stages[task-1];
     $("word-count").textContent=n+(n===1?" word":" words")+" · Target: "+min+"–"+max+(n>max?" · Above target":n>=min?" · Within target":"");
   }
+  if (!speaking && window.TcfWritingAccents) $("answer").before(window.TcfWritingAccents.create($("answer")));
   if (!speaking) $("answer").addEventListener("input",() => {
     if (!current) return;
     updateWords();
