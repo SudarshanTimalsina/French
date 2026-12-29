@@ -1,6 +1,8 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=attempts-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=theme-1';
+
+import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-1';
 
 const VERSION = '13.5.1';
 const sdk = 'https://www.gstatic.com/firebasejs/'+VERSION+'/firebase-';
@@ -290,7 +292,7 @@ function renderAccount(user, store, synced, auth, SDK) {
   }
   const help=document.createElement('a');help.className='account-settings-link';help.href='Help.html';help.textContent='Help & privacy';
   const lower=document.createElement('div');lower.className='account-drawer-footer';lower.append(help,signOut);
-  shell.append(heading,profile,syncSection,actions,lower);
+  shell.append(heading,profile,syncSection,renderThemePicker({store}),actions,lower);
   document.body.append(shell);
   const trigger=document.createElement('button');trigger.type='button';trigger.className='account-trigger';
   trigger.setAttribute('aria-label','Open your account');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','your-account');
@@ -356,6 +358,13 @@ async function init(){
       const store=makeProgressStore({storage:window.localStorage,uid:user.uid,remote,onState:syncState});
       store.uid=user.uid;
       current=store;
+      const refreshTheme=()=>{
+        applyTheme(store.local);
+        document.dispatchEvent(new Event('french-theme-restored'));
+      };
+      // Apply the signed-in account's cached theme while its cloud data loads.
+      // Never display a preference belonging to another account.
+      refreshTheme();
       let synced=true, reconnecting=false;
       try{await restoreWithTimeout(store);}
       catch(error){
@@ -377,6 +386,7 @@ async function init(){
           const changed=await restoreWithTimeout(store);
           if(current!==store)return;
           synced=true;
+          refreshTheme();
           if(changed){
             // Refresh the dashboard counters without interrupting open lessons or timers.
             if(isDashboard())dispatchEvent(new Event('french-progress-restored'));
@@ -388,11 +398,22 @@ async function init(){
       }
       if(current!==store)return;
       window.frenchProgressStorage=store.local;
+      refreshTheme();
+      addEventListener('storage',event=>{
+        if(event.key==='french:account:v1:'+user.uid+':'+THEME_KEY && current===store)refreshTheme();
+      });
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
       await exchangeScripts();
       if(current!==store)return;
       renderAccount(user,store,synced,auth,authSdk);
       document.documentElement.setAttribute('data-account-ready','');
+      // Scroll only the global nav, not the study content, when the selected
+      // route would otherwise be off-screen on a narrow phone.
+      requestAnimationFrame(()=>{
+        const nav=document.querySelector('.site-nav'), selected=nav?.querySelector('[aria-current=page]');
+        if(nav&&selected&&selected.getBoundingClientRect().right>nav.getBoundingClientRect().right)
+          nav.scrollLeft+=selected.getBoundingClientRect().left-nav.getBoundingClientRect().left-10;
+      });
       unlocked=true;
       addEventListener('online',reconnect);
       addEventListener('pageshow',e=>{if(e.persisted)location.reload();});

@@ -1,4 +1,4 @@
-import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=attempts-1';
+import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=theme-1';
 export const allowlistedProgress = new Set(PROGRESS_KEYS);
 export const BUNDLE_VERSION = 1;
 export const MAX_SECTION_LENGTH = 180000;

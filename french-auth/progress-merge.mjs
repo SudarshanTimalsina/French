@@ -1,11 +1,12 @@
 // These are study records and study preferences only. Media and authentication data
 // are deliberately excluded. In particular ce.rec is story-attempt metadata;
 // actual voice recordings remain in their originating browser's IndexedDB.
+import { THEME_KEY, isThemeId } from './theme.mjs?v=theme-1';
 const boolPrefs = new Set(["ce.mute","ce.full","ce.strict","ce.xw"]);
 const intPrefs = new Set(["ce.size","ce.newcap","ce.lim","ce.xo","tcf-rs","tcf-listening-rs","tcf-listening-ap"]);
 const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd","ce.xs"]);
 const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
-export const NEW_SYNC_KEYS = Object.freeze(["ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
+export const NEW_SYNC_KEYS = Object.freeze([THEME_KEY,"ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
 export const LISTENING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-listening-attempts-v1-"+i));
 export const PROGRESS_KEYS = Object.freeze([
   "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS,
@@ -30,6 +31,7 @@ function parse(key, raw) {
   if (typeof raw !== "string") return MISSING;
   try {
     const value = JSON.parse(raw);
+    if (key===THEME_KEY) return object(value) && isThemeId(value.id) && integer(value.updatedAt) ? {id:value.id,updatedAt:value.updatedAt} : MISSING;
     if (boolPrefs.has(key)) return typeof value === "boolean" ? value : MISSING;
     if (intPrefs.has(key)) return integer(value) ? value : MISSING;
     if (stringPrefs.has(key)) return typeof value === "string" ? value : MISSING;
@@ -94,6 +96,7 @@ function combine(key,p,base,cloud,local,tracked) {
   if (same(cloud,base)) return local;
   if (local === MISSING) return cloud;
   if (cloud === MISSING) return local;
+  if (key===THEME_KEY && !p.length) return chooseBy(cloud,local,"updatedAt");
   if (key === "ce.new" && !p.length && object(cloud) && object(local)) {
     if (cloud.d !== local.d) return dateKey(cloud.d)>dateKey(local.d)?cloud:local;
     return {d:local.d,n:counter(base?.d===local.d?base.n:MISSING,cloud.n,local.n)};

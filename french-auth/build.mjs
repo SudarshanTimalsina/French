@@ -1,6 +1,7 @@
 import { cp, lstat, mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { themeCSS } from './theme-css.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const project = await realpath(resolve(here, '..'));
@@ -28,7 +29,7 @@ if (!/^[a-z0-9-]+$/.test(config.projectId) ||
 const html = (await readdir(source)).filter(name => name.endsWith('.html'));
 await mkdir(dirname(output),{recursive:true});
 await cp(source,output,{recursive:true,errorOnExist:true,force:false});
-for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','login.html']) {
+for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','theme.mjs','themes.css','login.html']) {
   await cp(resolve(here,file),resolve(output,file),{errorOnExist:true,force:false});
 }
 await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+JSON.stringify(config)+';\n',{flag:'wx'});
@@ -41,6 +42,11 @@ for (const name of html) {
   page = page.replace(/(<span class="site-mark"[^>]*>)é(<\/span>)/g,'$1🥐$2');
   page = page.replace(/(<footer class="site-footer"><span>)French Practice(<\/span>)/g,
     '$1French Practice · Created by Sudarshan Timalsina$2');
+  // Keep global navigation consistent. Exercise-specific tab bars stay intact.
+  const nav=[['index.html','Home'],['Learn_French.html','Learn French'],['Practice_Grammar.html','Tenses'],['tcf.html','TCF prep'],['TCF_Reading.html','Reading'],['TCF_Listening.html','Listening'],['TCF_Writing.html','Writing'],['TCF_Speaking.html','Speaking'],['TCF_Exam_Lab.html','Exam Lab']];
+  const current=['Passe.html','shadow.html','Conj.html','daily.html'].includes(name)?'Practice_Grammar.html':name;
+  page=page.replace(/<nav class="site-nav"[^>]*>[\s\S]*?<\/nav>/i,
+    '<nav class="site-nav" aria-label="Site">'+nav.map(([url,label])=>'<a href="'+url+'"'+(url===current?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>');
   if(name==='index.html')page=page.replace('<body class="french-site">','<body class="french-site french-dashboard">');
   // These curated static sources have classic scripts only. On authenticated pages
   // they run in original parser order, after cloud state is available.
@@ -48,15 +54,19 @@ for (const name of html) {
     if (/\btype\s*=/i.test(attrs)) throw new Error('Review non-classic script on '+name);
     return open+' type="application/x-french-lesson"'+attrs+tail.replace(/\blocalStorage\b/g,'window.frenchProgressStorage');
   });
+  page=page.replace(/(href="(?:[a-z-]+)\.css)(?:\?[^"]*)?"/gi,'$1?v=theme-1"');
+  // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
+  page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><script type="module" src="auth-app.mjs?v=attempts-1"></script></head>');
-  page = page.replace(/<html\b/i, '<html data-account-guard');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=theme-1"><script type="module" src="auth-app.mjs?v=theme-1"></script></head>');
+  page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="graphite"');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');
   if (!page.includes('id="account-gate"')) throw new Error('No body on '+name);
   await writeFile(path,page);
 }
 for (const name of await readdir(source)) {
+  if (name.endsWith('.css')) { const path=resolve(output,name); await writeFile(path,themeCSS(await readFile(path,'utf8'))); continue; }
   if (!name.endsWith('.js')) continue;
   const path = resolve(output,name);
   const original = await readFile(path,'utf8');

@@ -111,6 +111,9 @@ input[type=checkbox]{accent-color:var(--brand);width:18px;height:18px;margin:0}
 .chip[aria-pressed="true"]{background:var(--lc);color:#fff}
 .lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:14px 0}
 .lvcard{background:#fff;border:2px solid color-mix(in srgb,var(--lc) 35%,white);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.lvcard[data-selected="true"]{border-color:var(--lc);outline:1px solid var(--lc);outline-offset:-1px}
+.lvcard .btn[aria-pressed="true"]{border-color:var(--lc);font-weight:700}
+#level-settings{scroll-margin-top:110px}
 .lvcard .h{display:flex;justify-content:space-between;align-items:baseline}
 .lvcard .h b{font-family:var(--head);font-size:26px;color:var(--lc)}
 .lvcard .h span{font-size:12px;color:var(--muted);font-weight:700}
@@ -369,7 +372,7 @@ function vHome(){
   // last 28 days
   const days=[];for(let i=27;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([dayKey(d),d])}
   root.append(el("h3",{class:"sec"},"Last 4 weeks"),el("div",{style:"display:grid;grid-template-columns:repeat(28,1fr);gap:4px"},...days.map(([k,d])=>{const n=P.d[k]||0,a=n?Math.min(1,.25+n/goal()*.75):0;
-    return el("div",{title:`${d.toLocaleDateString()}: ${n} answered`,style:`aspect-ratio:1;border-radius:5px;background:${n?`color-mix(in srgb,var(--brand) ${Math.round(a*100)}%,white)`:"#eef0f8"}`})})));
+    return el("div",{title:`${d.toLocaleDateString()}: ${n} answered`,style:`aspect-ratio:1;border-radius:5px;background:${n?`color-mix(in srgb,var(--brand) ${Math.round(a*100)}%,var(--ui-surface,#fff))`:"var(--ui-soft,#eef0f8)"}`})})));
   root.append(el("h3",{class:"sec"},"By level"));
   const rows=el("div",{class:"lrows"});
   for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),x=stats(ids);
@@ -403,15 +406,18 @@ const lvSel={set:new Set(["A1"]),filter:"new",count:20,shuffle:true,mode:"practi
 function vLevels(){
   const root=el("section");
   root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Choose a level and practise without repeating questions in the same session."),overall());
-  const g=el("div",{class:"lvgrid"});
+  const g=el("div",{class:"lvgrid"}),cards=new Map(),levelChips=new Map();
   for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),s=stats(ids);
-    g.append(el("div",{class:"lvcard",style:lc(l)},el("div",{class:"h"},el("b",{},l),el("span",{},`${s.ok+s.no}/${s.n}`)),meter(s),
-      el("span",{style:"font-size:12px;color:var(--muted)"},`${s.ok} right · ${s.no} wrong · ${s.left} new`),
-      el("button",{class:"btn sm",onclick:()=>{lvSel.set=new Set([l]);render()}},"Select")));}
+    const select=el("button",{class:"btn sm",type:"button","aria-label":"Select "+l,"aria-pressed":String(lvSel.set.has(l)),onclick:()=>{
+      lvSel.set=new Set([l]);upd();settings.focus({preventScroll:true});settings.scrollIntoView({block:"start"});
+    }},lvSel.set.has(l)?"Selected ✓":"Select");
+    const card=el("div",{class:"lvcard",style:lc(l),"data-selected":String(lvSel.set.has(l))},el("div",{class:"h"},el("b",{},l),el("span",{},`${s.ok+s.no}/${s.n}`)),meter(s),
+      el("span",{style:"font-size:12px;color:var(--muted)"},`${s.ok} right · ${s.no} wrong · ${s.left} new`),select);
+    cards.set(l,{card,select});g.append(card);}
   root.append(g);
   const chips=el("div",{class:"chips",role:"group","aria-label":"Levels"});
-  for(const l of LV)chips.append(el("button",{class:"chip",style:lc(l),"aria-pressed":lvSel.set.has(l),onclick:e=>{lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);e.currentTarget.setAttribute("aria-pressed",lvSel.set.has(l));upd()}},l));
-  const info=el("span",{class:"lead",style:"margin:0"});
+  for(const l of LV){const chip=el("button",{class:"chip",style:lc(l),"aria-pressed":String(lvSel.set.has(l)),onclick:()=>{lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);upd()}},l);levelChips.set(l,chip);chips.append(chip);}
+  const info=el("span",{class:"lead",style:"margin:0",role:"status","aria-live":"polite"});
   const filt=el("select",{id:"lv-filter",onchange:e=>{lvSel.filter=e.target.value;upd()}},
     ...[["new","Not done yet"],["wrong","Answered wrong"],["flagged","Flagged"],["all","All"]].map(([v,t])=>el("option",{value:v,selected:lvSel.filter===v},t)));
   const cnt=el("select",{id:"lv-count",onchange:e=>{lvSel.count=+e.target.value;upd()}},
@@ -420,12 +426,19 @@ function vLevels(){
   function pick(){let ids=Q.filter(q=>lvSel.set.has(q.l)).map(q=>q.n);
     if(lvSel.filter==="new")ids=ids.filter(i=>st(i)==="new");else if(lvSel.filter==="wrong")ids=ids.filter(i=>st(i)==="no");else if(lvSel.filter==="flagged")ids=ids.filter(flagged);
     if(lvSel.shuffle)ids=shuffle(ids);else ids.sort((a,b)=>a-b);return ids.slice(0,lvSel.count)}
-  function upd(){const n=Q.filter(q=>lvSel.set.has(q.l)&&(lvSel.filter==="all"||(lvSel.filter==="flagged"?flagged(q.n):lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"))).length;
-    info.textContent=lvSel.set.size?`${n} questions match`:"Select at least one level";go.disabled=!n||!lvSel.set.size}
-  root.append(el("div",{class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
+  const showAll=el("button",{class:"btn sm",type:"button",hidden:true,onclick:()=>{lvSel.filter="all";filt.value="all";upd()}},"Show all questions");
+  function upd(){
+    for(const l of LV){const selected=lvSel.set.has(l),{card,select}=cards.get(l);
+      card.dataset.selected=String(selected);select.setAttribute("aria-pressed",String(selected));select.textContent=selected?"Selected ✓":"Select";levelChips.get(l).setAttribute("aria-pressed",String(selected));
+    }
+    const n=Q.filter(q=>lvSel.set.has(q.l)&&(lvSel.filter==="all"||(lvSel.filter==="flagged"?flagged(q.n):lvSel.filter==="new"?st(q.n)==="new":st(q.n)==="no"))).length;
+    const selected=lvSel.set.size>0;
+    info.textContent=!selected?"Select at least one level":n?`${n} question${n===1?"":"s"} match · ${[...lvSel.set].sort().join(" + ")}`:"0 questions match. Choose another filter.";
+    showAll.hidden=!selected||n>0||lvSel.filter==="all";go.disabled=!n||!selected}
+  const settings=el("div",{id:"level-settings",tabindex:"-1",role:"group","aria-label":"Configure level practice",class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
     el("div",{style:"display:flex;gap:12px;flex-wrap:wrap;align-items:center"},filt,cnt,el("label",{class:"chk"},el("input",{type:"checkbox",checked:lvSel.shuffle,onchange:e=>lvSel.shuffle=e.target.checked}),"Shuffle"),modeSel(lvSel)),
-    el("div",{style:"display:flex;gap:14px;align-items:center;flex-wrap:wrap"},go,info)));
-  upd();return root;
+    el("div",{style:"display:flex;gap:14px;align-items:center;flex-wrap:wrap"},go,showAll,info));
+  root.append(settings);upd();return root;
 }
 const uF={lv:"all",status:"all",mode:"practice"};
 function vUnique(){
