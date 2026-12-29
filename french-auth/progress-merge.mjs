@@ -176,10 +176,10 @@ function combineFields(key,path,base,cloud,local,tracked) {
 function merge(key, previousValue, cloudValue, localValue, tracked) {
   if (!KEYS.has(key)) throw new TypeError("Not a cloud progress key: " + key);
   const cloud = parse(key,cloudValue), local = parse(key,localValue), previous = parse(key,previousValue);
-  // Preserve every existing detailed reading attempt across devices and backup
+  // Preserve every existing detailed reading/listening attempt across devices and backup
   // imports. Stable exam event ids keep a resumed exam's duplicate log entry
   // from being stored twice; the already-acknowledged cloud entry wins.
-  if (READING_ATTEMPT_KEYS.includes(key)) {
+  if (READING_ATTEMPT_KEYS.includes(key) || LISTENING_ATTEMPT_KEYS.includes(key)) {
     if (previous === MISSING && cloud === MISSING && local === MISSING) return null;
     const out = {};
     for (const source of [cloud,previous,local]) if (object(source)) {

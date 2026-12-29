@@ -20,7 +20,8 @@
       const timed=Object.values(state.x||{}).filter(x=>Array.isArray(x)&&positive(x[2])).sort((a,b)=>Number(b[4]||0)-Number(a[4]||0));
       const correct=attempts.filter(x=>x[1]===1||x[1]===true).length;
       const inProgress=Array.isArray(exam.ids)&&exam.ids.length>0;
-      const result=tests[0]?positive(tests[0][0])+"/"+positive(tests[0][1]):timed[0]?positive(timed[0][1])+"/"+positive(timed[0][2]):null;
+      const latest=[...tests.map(t=>({correct:t[0],total:t[1],at:Number(t[2])||0})),...timed.map(t=>({correct:t[1],total:t[2],at:Number(t[4])||0}))].sort((a,b)=>b.at-a.at)[0];
+      const result=latest?positive(latest.correct)+"/"+positive(latest.total):null;
       const note=attempts.length?Math.round(100*correct/attempts.length)+"% correct on latest attempts":inProgress?"Exam in progress":"Practice started";
       show(name,attempts.length||Object.keys(exam.ans||{}).length,note+(result?" · last test "+result:""),attempts.length||tests.length||timed.length||inProgress);
       dailyCount+=positive(state.d?.[today()]);
@@ -51,6 +52,12 @@
     const stories=Object.values(read("ce.rec")).reduce((n,c)=>n+positive(c?.n),0);
     const rounds=Object.values(read("french-tense-oral-v1").totals||{}).reduce((a,r)=>({spoken:a.spoken+positive(r?.spoken),drilled:a.drilled+positive(r?.drilled)}),{spoken:0,drilled:0});
     const answers=work.attempts+conjugations+fluency+rounds.drilled, oral=work.spoken+stories+rounds.spoken;
+    const workout=read("pc-workout-v1").hist||{}, workouts=positive(workout.sessions);
+    const lab=read("french-tcf-exam-lab-v1"), completedSets=lab.completed||{};
+    const mocks=["writing","speaking"].reduce((n,kind)=>n+(Object.values(completedSets[kind]||{}).filter(x=>x===true).length+(lab[kind]?.id&&(kind==="writing"?lab.writing?.finished===true:lab.speaking?.done===true)&&completedSets[kind]?.[lab[kind].id]!==true?1:0)),0);
+    const drills=Object.values(lab.listening||{}).filter(x=>positive(x?.n)).length;
+    show("lab",mocks+drills,[mocks?mocks+" mock "+(mocks===1?"set finished":"sets finished"):"",drills?drills+" listening "+(drills===1?"question attempted":"questions attempted"):""].filter(Boolean).join(" · "),mocks+drills>0);
+    show("workout",workouts,workouts===1?"daily workout completed": "daily workouts completed",workouts>0);
     show("tense",answers||oral,answers?(answers===1?"answer submitted":"answers submitted")+(oral?" · "+oral+" speaking "+(oral===1?"activity":"activities"):""):(oral===1?"speaking activity":"speaking activities"),answers+oral>0);
     for(const mode of ["writing","speaking"]){
       const rows=Object.values(read("french-tcf-"+mode+"-v1")).filter(x=>x&&typeof x==="object");

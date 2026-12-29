@@ -52,3 +52,13 @@ test('reading attempts sync to the same account, merge concurrent additions, exp
   assert.equal(other.local.getItem(key),null);
  }finally{a.close();b.close();other.close();imported.close();}
 });
+test('listening timed IDs deduplicate like reading, preserving near-limit baseline and concurrent rows', async()=>{
+ const key=LISTENING_ATTEMPT_KEYS[6],baseline={};
+ let i=0,bytes=2;
+ while(bytes<175000){const name="entry-"+i,row=[14,1000+i,1,0,"p",1,14];baseline[name]=row;bytes+=JSON.stringify(name).length+JSON.stringify(row).length+2;i++}
+ const ex="exam-abc-14-13",cloud={...baseline,phone:second,[ex]:third},local={...baseline,laptop:first,[ex]:[14,4000,3,0,"x",2,14]};
+ const merged=JSON.parse(rebaseProgress(key,json(baseline),json(cloud),json(local)));
+ assert.deepEqual(merged,{...cloud,laptop:first});
+ assert.ok(json(merged).length<180000);
+ assert.deepEqual(JSON.parse(rebaseProgress(key,json(merged),json(merged),'{}')),merged);
+});

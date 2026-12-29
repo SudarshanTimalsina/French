@@ -30,7 +30,7 @@ if (!/^[a-z0-9-]+$/.test(config.projectId) ||
 const html = (await readdir(source)).filter(name => name.endsWith('.html'));
 await mkdir(dirname(output),{recursive:true});
 await cp(source,output,{recursive:true,errorOnExist:true,force:false});
-for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','theme.mjs','themes.css','profile-photo.mjs','study-history.mjs','login.html']) {
+for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','theme.mjs','themes.css','profile-photo.mjs','study-history.mjs','site-navigation.mjs','site-navigation.css','login.html']) {
   await cp(resolve(here,file),resolve(output,file),{errorOnExist:true,force:false});
 }
 await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+JSON.stringify(config)+';\n',{flag:'wx'});
@@ -46,8 +46,19 @@ for (const name of html) {
   // Keep global navigation consistent. Exercise-specific tab bars stay intact.
   const nav=[['index.html','Home'],['Learn_French.html','Learn French'],['Practice_Grammar.html','Tenses'],['tcf.html','TCF prep'],['TCF_Reading.html','Reading'],['TCF_Listening.html','Listening'],['TCF_Writing.html','Writing'],['TCF_Speaking.html','Speaking'],['TCF_Exam_Lab.html','Exam Lab'],['Review.html','Review']];
   const current=['Passe.html','shadow.html','Conj.html','daily.html'].includes(name)?'Practice_Grammar.html':name;
-  page=page.replace(/<nav class="site-nav"[^>]*>[\s\S]*?<\/nav>/i,
-    '<nav class="site-nav" aria-label="Site">'+nav.map(([url,label])=>'<a href="'+url+'"'+(url===current?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>');
+  const dashboard=name==='index.html';
+  const toggle='<button type="button" class="site-nav-toggle" aria-expanded="'+dashboard+'" aria-controls="site-sidebar"><span aria-hidden="true">☰</span><span>Menu</span></button>';
+  const navLink=([url,label])=>'<a href="'+url+'"'+(url===current?' aria-current="page"':'')+'>'+label+'</a>';
+  const groupedNav=nav.slice(0,4).map(navLink).join('')+'<section class="site-side-group" aria-labelledby="site-side-practice"><h2 id="site-side-practice">TCF Practice</h2>'+nav.slice(4,8).map(navLink).join('')+'</section>'+nav.slice(8).map(navLink).join('');
+  const sidebar='<aside id="site-sidebar" class="site-sidebar"'+(dashboard?'':' hidden')+'><div class="site-sidebar-heading"><strong>Navigation</strong><button type="button" class="site-nav-close" aria-label="Collapse site navigation">×</button></div><nav class="site-side-nav" aria-label="Site">'+groupedNav+'</nav></aside>';
+  if(/<nav class="site-nav"[^>]*>/i.test(page)){
+    page=page.replace(/<nav class="site-nav"[^>]*>[\s\S]*?<\/nav>/i,toggle);
+    page=page.replace(/(<header class="site-header"[^>]*>[\s\S]*?<\/header>)/i,'$1'+sidebar);
+  }else{
+    // Conjugation and fluency are also direct URLs; hide their extra header
+    // when embedded by Practice Grammar so the parent owns navigation.
+    page=page.replace(/(<body\b[^>]*>)/i,'$1<header class="site-header site-nav-generated"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">🥐</span><span class="brand-label">French Practice<small class="brand-creator">By Sudarshan Timalsina</small></span></a>'+toggle+'</div></header>'+sidebar);
+  }
   if(name==='index.html')page=page.replace('<body class="french-site">','<body class="french-site french-dashboard">');
   // These curated static sources have classic scripts only. On authenticated pages
   // they run in original parser order, after cloud state is available.
@@ -60,8 +71,9 @@ for (const name of html) {
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=review-1"></script></head>');
-  page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=audit-1"></script></head>');
+  page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=1"><script type="module" src="site-navigation.mjs?v=1"></script></head>');
+  page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"'+(dashboard?' data-site-nav-open':'') );
   // Preserve the exact source-bank version associated with future session records.
   if(name==='TCF_Reading.html'||name==='TCF_Listening.html'){
     const filename=name==='TCF_Reading.html'?'data.json':'lisdata.json';

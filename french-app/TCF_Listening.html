@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:10}
 .bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;max-width:760px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:21px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.brand{margin-block:0;display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:21px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
 .logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--brand),var(--b2),var(--coral),var(--sun),var(--brand));display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
 .brand small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:none}
@@ -92,6 +92,7 @@ h3.sec{font-size:19px;margin:28px 0 10px}
 .lrow .info{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 select,input[type=number]{font:inherit;font-weight:700;background:#fff;color:var(--fg);border:2px solid var(--line);border-radius:10px;padding:5px 10px}
 details.why{margin-top:26px;border:1px dashed var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:14px}
+.review-source-note{border-left:3px solid var(--flag);padding:8px 12px;margin:16px 0 0;font-size:14px;color:var(--muted);line-height:1.5}
 details.why summary{cursor:pointer;font-weight:700;color:var(--fg)}
 details.why li{margin:6px 0}
 /* tests grid */
@@ -263,7 +264,7 @@ body.exam .wrap{max-width:1120px}
 <body class="french-site" data-page="tcf_listening"><a class="site-skip" href="#app">Skip to practice content</a>
 <header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html">Reading</a><a href="TCF_Listening.html" aria-current="page">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
 <header class="top"><div class="bar">
-  <div class="brand"><span class="logo" aria-hidden="true">♪</span><span>Écoute TCF <small id="count"></small></span></div>
+  <h1 class="brand"><span class="logo" aria-hidden="true">♪</span><span>Écoute TCF <small id="count"></small></span></h1>
   <nav id="nav" aria-label="Sections">
     <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="number">By question number</button><button data-v="unique">Question bank</button><button data-v="flagged">Flagged</button><button data-v="exam">Timed exam</button>
   </nav>
@@ -309,13 +310,18 @@ const attemptKey=id=>ATTEMPT_PREFIX+(Number(id)%ATTEMPT_SHARDS);
 function readAttempts(id){
   try{const raw=JSON.parse(localStorage.getItem(attemptKey(id))||"{}");return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}}catch{return {}}
 }
-function saveAttempt(id,option,when,mode,context={}){
+function saveAttempt(id,option,when,mode,context={},eventId){
   if(!Number.isInteger(option)||option<0||option>3)return;
   const q=BY[id];if(!q)return;
-  const timestamp=Number.isSafeInteger(when)&&when>0?when:Date.now();
+  const knownTime=Number.isSafeInteger(when)&&when>0;
+  const timestamp=knownTime?when:Date.now();
   const token=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join(""):Math.random().toString(36).slice(2)+Date.now().toString(36);
   const row=[Number(id),timestamp,option,option===q.a?1:0,mode,Number(context.test)||0,Number(context.position)||0];
-  try{const data=readAttempts(id);data[timestamp.toString(36)+"-"+token]=row;localStorage.setItem(attemptKey(id),JSON.stringify(data));}
+  // A resumed older exam may have no saved selection time.
+  if(!knownTime)row.push("submitted");
+  try{const data=readAttempts(id),key=eventId||timestamp.toString(36)+"-"+token;
+    if(Object.hasOwn(data,key))return;
+    data[key]=row;localStorage.setItem(attemptKey(id),JSON.stringify(data));}
   catch{historySaveError=true;}
 }
 function attemptHistory(q){
@@ -328,12 +334,13 @@ function attemptHistory(q){
     details.append(el("p",{class:"lead"},previous+" earlier attempt"+(previous===1?"":"s")+" recorded in your progress before detailed logging began. The selected options were not saved."+lastKnown));
   }
   if(!rows.length)details.append(el("p",{class:"lead"},"No detailed attempts recorded yet."));
-  for(const [id,time,choice,ok,mode,test,position] of rows){
+  for(const [id,time,choice,ok,mode,test,position,timeKind] of rows){
     const context=(test&&position?"Test "+test+" · Q"+position+" · ":"")+(mode==="x"?"Timed exam":mode==="e"?"End-of-round practice":"Practice");
     details.append(el("div",{class:"attempt-entry"},
-      el("div",{class:"attempt-entry-top"},el("time",{datetime:new Date(time).toISOString()},new Date(time).toLocaleString()),el("span",{class:"attempt-result "+(ok?"ok":"no")},ok?"Correct":"Wrong")),
+      el("div",{class:"attempt-entry-top"},el("time",{datetime:new Date(time).toISOString()},(timeKind==="submitted"?"Submitted ":"")+new Date(time).toLocaleString()),el("span",{class:"attempt-result "+(ok?"ok":"no")},ok?"Correct":"Wrong")),
       el("p",{},"Selected "+("ABCD"[choice])+" · "+(q.o[choice]||"")),
-      el("small",{},context)));
+      el("small",{},"Current wording (may differ from your original attempt)."),
+      el("small",{},context),timeKind==="submitted"?el("small",{},"Original selection time unavailable."):null));
   }
   return details;
 }
@@ -788,13 +795,22 @@ function vSession(){
     else root.append(el("div",{class:"verdict "+(S.study?"ok":"no")},(S.study?"Answer: ":"Skipped. The answer is ")+"ABCD"[q.a]+(S.study?" · "+q.o[q.a]:"")));
     const ex=el("div",{class:"explain"},el("h3",{},"Why"),el("p",{},q.ex));
     if(q.fx)ex.append(el("h3",{},"Step by step"),el("p",{},q.fx));
+    if(q.reviewNote)ex.append(el("p",{class:"review-source-note",role:"note"},"Question source note: "+q.reviewNote));
     if(q.tr){ex.append(el("h3",{},"Transcript"),el("p",{class:"transcript"},...transcriptNodes(q,HL)));
-      if(S.en&&q.te)ex.append(el("p",{class:"transcript en"},q.te))}
+      if(S.en)ex.append(el("p",{class:"transcript en"},q.te||"English translation is unavailable."))}
+    else ex.append(el("h3",{},"Transcript"),el("p",{},"No verified transcript is available for this recording."));
     const v=parseVocab(q.v);if(v.length)ex.append(el("h3",{},"Vocabulary"),el("dl",{class:"vocab"},...v.flatMap(([a,b])=>[el("dt",{},a),el("dd",{},b)])));
+    if(q.sourceAnalysis&&(q.sourceAnalysis.ex||q.sourceAnalysis.fx)){
+      const original=el("details",{class:"why"},el("summary",{},"Original source analysis (may discuss distractors)"),
+        el("p",{},"Kept for reference. The earlier source analysis was not fully verified; use the answer explanation and transcript first."));
+      if(q.sourceAnalysis.ex)original.append(el("p",{},q.sourceAnalysis.ex));
+      if(q.sourceAnalysis.fx)original.append(el("p",{},q.sourceAnalysis.fx));
+      ex.append(original);
+    }
     root.append(ex,attemptHistory(q));
   }
   const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
-  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${S.placements?auName:q.au[0]}`));
+  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv&&shown?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${S.placements?auName:q.au[0]}`));
   const last=S.i===S.ids.length-1;
   root.append(el("div",{class:"actions"},
     el("button",{class:"btn",disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),
@@ -850,7 +866,11 @@ function xFinish(){
   if(!E||E.screen==="result")return;
   clearInterval(xt);auStop();
   const n=E.ids.length,ans=E.ans,secs=Math.min(EXAM_SECS,Math.round((Date.now()-E.startedAt)/1000));
-  E.ids.forEach((id,i)=>{if(ans[id]!=null){saveAttempt(id,ans[id],E.answerTimes?.[id],"x",mediaContext(BY[id],{...E,i}));record(id,ans[id]===BY[id].a);}});
+  E.ids.forEach((id,i)=>{if(ans[id]!=null){
+    const eventId=Number.isSafeInteger(E.startedAt)?"exam-"+E.startedAt.toString(36)+"-"+id+"-"+i:undefined;
+    if(eventId&&Object.hasOwn(readAttempts(id),eventId))return;
+    saveAttempt(id,ans[id],E.answerTimes?.[id],"x",mediaContext(BY[id],{...E,i}),eventId);record(id,ans[id]===BY[id].a);
+  }});
   let earned=0,score=0;E.ids.forEach((id,i)=>{if(ans[id]===BY[id].a){score++;earned+=POS[i]}});
   const ts=Date.now();P.x[ts]=[E.title,score,n,secs,ts,earned];if(E.test)P.t[E.test]=[score,n,ts,earned];queueSave();
   E.screen="result";E.score=score;E.secs=secs;saveE();
@@ -924,20 +944,36 @@ function palette(){
   return el("div",{class:"xpanel",style:"margin-top:16px"},el("h3",{},"Questions"),g,
     el("div",{class:"pallegend"},el("span",{style:"color:var(--brand)"},"■ Répondue"),el("span",{},"□ Non répondue")));
 }
+// Audio-only answers are hidden in timed mode only when the supplied transcript
+// proves that all four labelled choices are read aloud, in order. Ambiguous
+// transcripts (including missing segments) retain their written choices.
+function spokenChoices(q){
+  if(typeof q.tr!=="string"||!Array.isArray(q.o)||q.o.length!==4)return false;
+  const norm=t=>t.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const labels=[...q.tr.matchAll(/(?:^|\s)([ABCD])[.,:;)\-]\s*/g)];
+  for(let i=0;i+3<labels.length;i++){
+    const group=labels.slice(i,i+4);
+    if(group.map(m=>m[1]).join("")!=="ABCD")continue;
+    const parts=group.map((m,k)=>norm(q.tr.slice(m.index+m[0].length,k<3?group[k+1].index:q.tr.length)));
+    if(parts.every((t,k)=>t.length>=2&&t===norm(q.o[k]||"")))return true;
+  }
+  return false;
+}
 function vExam(){
   if(!E)return vExamSetup();
   if(E.screen==="result")return xResult();
   const root=el("section");root.append(xBar());
   if(E.screen==="summary")return xSummary(root);
-  const id=E.ids[E.i],q=BY[id],a=E.ans[id],last=E.i===E.ids.length-1;
+  const id=E.ids[E.i],q=BY[id],a=E.ans[id],last=E.i===E.ids.length-1,spoken=spokenChoices(q);
   root.append(el("div",{class:"xpanel",style:"margin-top:16px;max-width:760px;margin-inline:auto"},
     xAudioPanel(q),
     el("h3",{},"Question "+(E.i+1)),
     pictureCard(q,E.test,E.i+1,true),
     listeningPrompt(q,E.test,E.i+1,false,false,true),
+    spoken?el("p",{class:"hint"},"Les quatre réponses sont lues dans l’enregistrement. Choisissez A, B, C ou D."):null,
     ...q.o.map((o,k)=>{const out=E.elim[id+"-"+k];
       return el("div",{class:"xopt"+(out?" out":"")},
-        el("button",{class:"choice"+(k===a?" sel":""),"aria-pressed":k===a,onclick:()=>xSet(k)},el("span",{class:"k"},"ABCD"[k]),el("span",{class:"tx"},o)),
+        el("button",{class:"choice"+(k===a?" sel":""),"aria-pressed":String(k===a),onclick:()=>xSet(k)},el("span",{class:"k"},"ABCD"[k]),el("span",{class:"tx"},spoken?"Réponse "+ "ABCD"[k]:o)),
         el("button",{class:"elim",title:out?"Rétablir la réponse":"Barrer la réponse","aria-label":(out?"Rétablir ":"Barrer ")+"la réponse "+"ABCD"[k],onclick:()=>{E.elim[id+"-"+k]=!out;saveE();render()}},out?"↺":"✕"))}),
     el("div",{class:"actions"},el("span",{class:"spacer"}),
       last?el("button",{class:"btn pri",onclick:()=>{AU.pause();E.screen="summary";saveE();render()}},"Terminer"):el("button",{class:"btn pri",onclick:xNext},"Suivant"))));

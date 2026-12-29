@@ -42,3 +42,22 @@ test("explicit Study mode reveals the stem without logging a practice attempt",(
  const {run}=fixture();
  run(`start({kind:"study",title:"Study",ids:[854],study:true,feedback:false});assert.ok(vSession().text.includes(BY[854].q));answer(1);assert.equal(Object.keys(readAttempts(854)).length,0);`);
 });
+test("timed exam hides only transcript-confirmed spoken choices, practice preserves them",()=>{
+ const {run}=fixture();
+ run(`assert.ok(spokenChoices(BY[1]));assert.equal(spokenChoices(BY[854]),false);assert.equal(Q.filter(spokenChoices).length,75);
+ start({kind:"level",title:"Practice",ids:[1],feedback:true});assert.ok(vSession().text.includes(BY[1].o[0]));
+ view="exam";S=null;E={ids:[1],title:"Exam",test:1,ans:{},answerTimes:{},played:{},elim:{},i:0,end:Date.now()+100000,startedAt:Date.now(),screen:"q"};
+ assert.ok(!vExam().text.includes(BY[1].o[0]));assert.ok(vExam().text.includes("Réponse A"));
+ E.ids=[854];assert.ok(vExam().text.includes(BY[854].o[0]));`);
+});
+test("legacy wording is labelled, old selection times are not invented, and resumed timed attempts deduplicate",()=>{
+ const {run}=fixture();
+ run(`let q=BY[854];
+ localStorage.setItem(attemptKey(854),JSON.stringify({legacy:[854,1000,0,1,"p",38,4]}));
+ assert.ok(attemptHistory(q).text.includes("Current wording (may differ"));
+ view="exam";S=null;E={ids:[854],title:"Exam",test:38,ans:{854:0},answerTimes:{},played:{},elim:{},i:0,end:Date.now()+100000,startedAt:Date.now(),screen:"q"};
+ xFinish();
+ assert.ok(attemptHistory(q).text.includes("Original selection time unavailable"));
+ const count=Object.keys(readAttempts(854)).length,tries=P.q[854][0];
+ E.screen="q";xFinish();assert.equal(Object.keys(readAttempts(854)).length,count);assert.equal(P.q[854][0],tries);`);
+});

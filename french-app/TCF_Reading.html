@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px))}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#fff;z-index:10}
 .bar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;max-width:760px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:21px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+.brand{margin-block:0;display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:21px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
 .logo{width:30px;height:30px;border-radius:9px;background:conic-gradient(from 200deg,var(--brand),var(--b2),var(--coral),var(--sun),var(--brand));display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
 .brand small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:none}
@@ -93,6 +93,7 @@ h3.sec{font-size:19px;margin:28px 0 10px}
 .lrow .info{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 select,input[type=number]{font:inherit;font-weight:700;background:#fff;color:var(--fg);border:2px solid var(--line);border-radius:10px;padding:5px 10px}
 details.why{margin-top:26px;border:1px dashed var(--line);border-radius:14px;padding:12px 16px;color:var(--muted);font-size:14px}
+.review-source-note{border-left:3px solid var(--flag);padding:8px 12px;margin:16px 0 0;font-size:14px;color:var(--muted);line-height:1.5}
 details.why summary{cursor:pointer;font-weight:700;color:var(--fg)}
 details.why li{margin:6px 0}
 /* tests grid */
@@ -240,7 +241,7 @@ body.exam .wrap{max-width:1120px}
 <body class="french-site" data-page="tcf_reading"><a class="site-skip" href="#app">Skip to practice content</a>
 <header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="TCF_Reading.html" aria-current="page">Reading</a><a href="TCF_Listening.html">Listening</a><a href="Learn_French.html">Learn French</a><a href="Practice_Grammar.html">Tenses</a></nav></div></header>
 <header class="top"><div class="bar">
-  <div class="brand"><span class="logo" aria-hidden="true">é</span><span>Lecture TCF <small id="count"></small></span></div>
+  <h1 class="brand"><span class="logo" aria-hidden="true">é</span><span>Lecture TCF <small id="count"></small></span></h1>
   <nav id="nav" aria-label="Sections">
     <button data-v="home">Overview</button><button data-v="tests">Full tests</button><button data-v="levels">By level</button><button data-v="number">By question number</button><button data-v="unique">Question bank</button><button data-v="flagged">Flagged</button><button data-v="exam">Timed exam</button>
   </nav>
@@ -324,6 +325,7 @@ function attemptHistory(q){
     details.append(el("div",{class:"attempt-entry"},
       el("div",{class:"attempt-entry-top"},el("time",{datetime:new Date(time).toISOString()},(timeKind==="submitted"?"Submitted ":"")+new Date(time).toLocaleString()),el("span",{class:"attempt-result "+(ok?"ok":"no")},ok?"Correct":"Wrong")),
       el("p",{},"Selected "+("ABCD"[choice])+" · "+(q.o[choice]||"")),
+      el("small",{},"Current wording (may differ from your original attempt)."),
       el("small",{},context),
       timeKind==="submitted"?el("small",{},"Original selection time unavailable."):null));
   }
@@ -660,13 +662,20 @@ function vSession(){
   if(shown){
     if(a!=null)root.append(el("div",{class:"verdict "+(a===q.a?"ok":"no")},a===q.a?`Correct! +${itemPts(S.pos,S.ids,S.i)} points`:`Not quite. The answer is ${"ABCD"[q.a]}.`));
     else root.append(el("div",{class:"verdict "+(S.study?"ok":"no")},(S.study?"Answer: ":"Skipped. The answer is ")+"ABCD"[q.a]+(S.study?" · "+q.o[q.a]:"")));
-    const ex=el("div",{class:"explain"},el("h3",{},"Why"),el("p",{},q.ex));
-    if(q.fx)ex.append(el("h3",{},"Step by step"),el("p",{},q.fx));
+    const ex=el("div",{class:"explain"});
+    if(q.exKind==="option-analysis"&&q.fx){
+      ex.append(el("h3",{},"Answer analysis"),el("p",{},q.fx));
+      if(q.ex)ex.append(el("h3",{},"Additional option analysis"),el("p",{},q.ex));
+    }else{
+      ex.append(el("h3",{},"Why"),el("p",{},q.ex));
+      if(q.fx)ex.append(el("h3",{},"Step by step"),el("p",{},q.fx));
+    }
+    if(q.reviewNote)ex.append(el("p",{class:"review-source-note",role:"note"},"Question source note: "+q.reviewNote));
     const v=parseVocab(q.v);if(v.length)ex.append(el("h3",{},"Vocabulary"),el("dl",{class:"vocab"},...v.flatMap(([a,b])=>[el("dt",{},a),el("dd",{},b)])));
     root.append(ex,attemptHistory(q));
   }
   const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
-  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")));
+  root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv&&shown?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")));
   const last=S.i===S.ids.length-1;
   root.append(el("div",{class:"actions"},
     el("button",{class:"btn",disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),

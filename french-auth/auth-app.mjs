@@ -1,6 +1,6 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=review-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=audit-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';
@@ -15,6 +15,8 @@ const loginButton = document.getElementById('google-sign-in');
 const pages=new Set(['index.html','Learn_French.html','Practice_Grammar.html','TCF_Reading.html',
     'TCF_Listening.html','TCF_Writing.html','TCF_Speaking.html','tcf.html','TCF_Exam_Lab.html',
     'Conj.html','daily.html','Passe.html','shadow.html','Help.html','Review.html','Review']);
+// Cloudflare Pages serves both .html and clean URLs. Accept only known routes.
+for(const page of [...pages])if(page.endsWith('.html'))pages.add(page.slice(0,-5));
 const root=new URL('.',import.meta.url);
 const safeReturn=raw=>{
   try{
@@ -39,11 +41,14 @@ function setGate(text, action){
 const sectionMessages={
   pending:'Saving progress…',
   synced:'Progress synced',
-  offline:'Cloud sync unavailable. New progress is saved in this browser and will retry when you reconnect.'
+  offline:'Could not sync progress. Your changes are saved in this browser. Check your connection and choose Sync now.',
+  denied:'Cloud access was denied. Your changes remain in this browser. Try signing in again or contact the site owner.',
+  quota:'Cloud storage or request limit reached. Your changes remain in this browser. Try again later.'
 };
-let current=null, currentHistory=null, unlocked=false, authSignOut=null, active=false, syncNote=null, syncReload=null;
-function syncState(status){if(syncNote)syncNote.textContent=sectionMessages[status];}
-const isDashboard=()=>location.pathname===root.pathname || location.pathname.endsWith('/index.html');
+let current=null, currentHistory=null, unlocked=false, authSignOut=null, active=false, syncNote=null, syncReload=null, lastSyncState='pending', historyState='synced';
+function paintSync(){if(syncNote)syncNote.textContent=(sectionMessages[lastSyncState]||sectionMessages.pending)+(historyState==='error'?' Study history could not sync; retry with Sync now.':historyState==='pending'?' Study history is awaiting sync.':'');}
+function syncState(status,error){lastSyncState=error?.code==='permission-denied'?'denied':error?.code==='resource-exhausted'?'quota':status;paintSync();}
+const isDashboard=()=>location.pathname===root.pathname || (location.pathname.endsWith('/index.html')||location.pathname.endsWith('/index'));
 async function restoreWithTimeout(store){
   const abort=new AbortController();
   const deadline=setTimeout(()=>abort.abort(),8500);
@@ -213,7 +218,7 @@ function makeAccountMethods(user,auth,SDK){
   paint();return section;
 }
 async function forceSync() { if(current) await current.flush(); }
-function renderAccount(user, store, synced, auth, SDK) {
+function renderAccount(user, store, synced, auth, SDK, syncNow) {
   if(window.top!==window && !isDashboard())return;
   const shell=document.createElement('dialog');shell.className='account-drawer';
   shell.id='your-account';shell.setAttribute('aria-labelledby','account-drawer-title');
@@ -232,9 +237,19 @@ function renderAccount(user, store, synced, auth, SDK) {
   info.append(name,email);profile.append(avatar,info);
   const syncSection=document.createElement('section');syncSection.className='account-sync-section';
   const syncHeading=document.createElement('h3');syncHeading.textContent='Study progress';
-  syncNote=document.createElement('p');syncNote.className='account-note';syncNote.setAttribute('aria-live','polite');syncState(synced?'synced':'offline');
+  syncNote=document.createElement('p');syncNote.className='account-note';syncNote.setAttribute('aria-live','polite');paintSync();
   const syncDescription=document.createElement('p');syncDescription.className='account-sync-description';syncDescription.textContent='Keep learning across devices with this account.';
-  syncSection.append(syncHeading,syncNote,syncDescription);
+  const syncButton=document.createElement('button');syncButton.type='button';syncButton.className='email-secondary';syncButton.textContent='Sync now';
+  syncButton.onclick=async()=>{
+    syncButton.disabled=true;syncButton.textContent='Syncing…';syncNote.textContent='Checking cloud progress…';
+    try{
+      const ok=await syncNow();
+      if(!ok){paintSync();if(lastSyncState==='synced'&&historyState==='synced')syncNote.textContent='Sync has not finished. Choose Sync now again.';}
+      else syncNote.textContent='Progress and available study history synced'+(syncReload?.hidden===false?'. Reload when you are ready to view updates.':'.');
+    }catch{syncNote.textContent='Sync could not finish. Check your connection and try again.';}
+    finally{syncButton.disabled=false;syncButton.textContent='Sync now';}
+  };
+  syncSection.append(syncHeading,syncNote,syncDescription,syncButton);
   const actions=document.createElement('div');actions.className='account-drawer-actions';
   const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';
   signOut.onclick=async()=>{
@@ -400,15 +415,15 @@ async function init(){
           if(gate){const leave=document.createElement('button');leave.type='button';leave.textContent='Sign out';leave.onclick=()=>signOut(auth);gate.append(leave);}
           return;
         }
-        synced=false;store.offline();
+        synced=false;store.offline();syncState('offline',error);
       }
-      async function reconnect(){
-        if(current!==store||reconnecting)return;
-        if(synced){await forceSync();return;}
+      async function reconnect(manual=false){
+        if(current!==store||reconnecting)return false;
+        if(synced&&!manual)return store.flush();
         reconnecting=true;
         try{
           const changed=await restoreWithTimeout(store);
-          if(current!==store)return;
+          if(current!==store)return false;
           synced=true;
           refreshTheme();
           if(changed){
@@ -416,13 +431,14 @@ async function init(){
             if(isDashboard())dispatchEvent(new Event('french-progress-restored'));
             else if(syncReload)syncReload.hidden=false;
           }
-          await forceSync();
-        }catch{store.offline();}
+          return await Promise.race([store.flush(),timer(8500)]);
+        }catch(error){synced=false;store.offline();syncState('offline',error);return false;}
         finally{reconnecting=false;}
       }
       if(current!==store)return;
       window.frenchProgressStorage=store.local;
       const history=createStudyHistory({storage:window.localStorage,uid:user.uid,remote,onState:status=>{
+        historyState=['error','offline'].includes(status)?'error':status==='pending'?'pending':'synced';paintSync();
         window.dispatchEvent(new CustomEvent('french-study-history-status',{detail:status}));
         if(status==='error'){
           let note=document.getElementById('study-history-save-warning');
@@ -441,7 +457,13 @@ async function init(){
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
       await exchangeScripts();
       if(current!==store)return;
-      renderAccount(user,store,synced,auth,authSdk);
+      renderAccount(user,store,synced,auth,authSdk,async()=>{
+        const progress=await reconnect(true);
+        let archive=false;
+        try{archive=await Promise.race([history.flush(),timer(8500)]);}catch{historyState='error';paintSync();}
+        if(!archive){historyState='error';paintSync();}
+        return progress&&archive&&!store.hasPending()&&!history.hasPending();
+      });
       document.documentElement.setAttribute('data-account-ready','');
       // Scroll only the global nav, not the study content, when the selected
       // route would otherwise be off-screen on a narrow phone.
@@ -451,7 +473,7 @@ async function init(){
           nav.scrollLeft+=selected.getBoundingClientRect().left-nav.getBoundingClientRect().left-10;
       });
       unlocked=true;
-      addEventListener('online',reconnect);
+      addEventListener('online',()=>void reconnect());
       addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
       document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void forceSync();if(currentHistory===history&&history.hasPending())void history.flush();}
         else if(!synced && navigator.onLine)void reconnect();});
