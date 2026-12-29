@@ -14,7 +14,7 @@ export const PROGRESS_KEYS = Object.freeze([
   "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS, ...READING_ATTEMPT_KEYS,
   "french-course-v1", "french-learn-v2", "french-tcf-prep-v1", "french-tcf-study-v2",
   "french-tcf-writing-v1", "french-tcf-speaking-v1", "french-tcf-exam-lab-v1",
-  "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1",
+  "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1", "french-noun-gender-v1",
   "ce.cards2", "ce.rec", "ce.role", "ce.recdays", "ce.stage", "pc-workout-v1", ...NEW_SYNC_KEYS
 ]);
 const KEYS = new Set(PROGRESS_KEYS);
@@ -100,6 +100,15 @@ function combine(key,p,base,cloud,local,tracked) {
   if (local === MISSING) return cloud;
   if (cloud === MISSING) return local;
   if ((key===THEME_KEY || key===PROFILE_PHOTO_KEY) && !p.length) return chooseBy(cloud,local,"updatedAt");
+  // Noun gender: exact cumulative attempt counts plus the most recent spacing
+  // record and independent explicit flag. Never reset older study sections.
+  if(key==="french-noun-gender-v1"&&p.length===2&&a==="cards"&&Array.isArray(cloud)&&Array.isArray(local)){
+    const row=chooseBy(cloud,local,2).slice();
+    row[0]=counter(tracked&&base===MISSING?0:Array.isArray(base)?base[0]:MISSING,cloud[0],local[0]);
+    row[1]=Math.min(row[0],counter(tracked&&base===MISSING?0:Array.isArray(base)?base[1]:MISSING,cloud[1],local[1]));
+    const flagged=chooseBy(cloud,local,6);row[5]=flagged[5];row[6]=flagged[6];
+    return row;
+  }
   if (key === "ce.new" && !p.length && object(cloud) && object(local)) {
     if (cloud.d !== local.d) return dateKey(cloud.d)>dateKey(local.d)?cloud:local;
     return {d:local.d,n:counter(base?.d===local.d?base.n:MISSING,cloud.n,local.n)};
