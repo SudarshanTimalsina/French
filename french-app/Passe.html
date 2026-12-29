@@ -168,6 +168,7 @@ details .chips{margin-top:.5rem}
 </div>
 <div id="pause" hidden></div>
 
+<script src="grammar-history-capture.js?v=1"></script>
 <script>
 (()=>{
 'use strict';
@@ -348,6 +349,7 @@ function finish(){
   hist.sessions++;hist.minutes+=Math.max(1,Math.round(S.elapsed/60));
   let ok=0,t=0;Object.values(S.res).forEach(r=>{ok+=r.ok;t+=r.total});
   hist.log.push({d:today,min:Math.round(S.elapsed/60),pct:t?Math.round(ok/t*100):0});hist.log=hist.log.slice(-30);
+  window.GrammarCapture?.record({title:"Passé composé session complete",mode:"session",topic:"Passé composé",tense:"Passé composé",attempted:t,correctCount:ok,selfAssessed:true,durationSec:S.elapsed,weakVerbs:S.missed.slice(),category:"session"});
   S.status='done';view='done';persist();render();window.scrollTo(0,0);
 }
 
@@ -507,11 +509,15 @@ function act(a,d){
     case 'reveal':S.sub.rev=1;persist();render();break;
     case 'rate':{
       if(S.sub.done)break;S.sub.done=1;const ok=d.ok==='1';score(k,ok);
+      if(k==='say'){const it=S.plan.say[S.i],v=VMAP[it.v];window.GrammarCapture?.record({title:"Passé composé oral recall",mode:"oral-recall",topic:"Passé composé",tense:"Passé composé",verb:v.inf,prompt:it.s+" · "+v.inf,expected:forms(v,it.s).show,answer:ok?"Got it":"Not yet",correct:ok,selfAssessed:true,category:"oral recall"});}
+      if(k==='sent'){const it=SENTS[S.plan.sent[S.i]];window.GrammarCapture?.record({title:"Passé composé sentence practice",mode:"oral-recall",topic:"Sentence production",tense:"Passé composé",verb:it.inf,prompt:"Make three sentences with "+it.inf,expected:it.m.map(m=>m[0]).join(" / "),answer:ok?"Close enough":"Needs work",correct:ok,selfAssessed:true,category:"sentence production"});}
+      if(k==='trans'){const t=TRANS[S.plan.trans[S.i]];window.GrammarCapture?.record({title:"Sentence transformations",mode:"transformation",topic:"Sentence production",tense:"Passé composé",prompt:t[0],expected:t.slice(1,4).join(" / "),answer:ok?"I got all three":"I missed some",correct:ok,selfAssessed:true,category:"transformation"});}
       if(k==='say')mark(S.plan.say[S.i].v,ok);
       if(k==='sent')mark(SENTS[S.plan.sent[S.i]].inf,ok);
       nextItem();break;}
     case 'pick':{
       if(S.sub.pick)break;S.sub.pick=d.c;const v=VMAP[S.plan.aux[S.i]],right=v.aux==='avoir'?'avoir':'etre',ok=d.c===right;
+      window.GrammarCapture?.record({title:"Passé composé auxiliary",mode:"rule-choice",topic:"Auxiliary choice",tense:"Passé composé",verb:v.inf,prompt:v.inf+" · choose the auxiliary",answer:d.c==='etre'?'être':'avoir',expected:right==='etre'?'être':'avoir',correct:ok,category:"auxiliary"});
       score('aux',ok);mark(v.inf,ok);persist();render();break;}
     case 'check':case 'giveup':{
       if(S.sub.res)break;
@@ -523,10 +529,14 @@ function act(a,d){
       else res=judge(val,FIX[S.plan.fix[S.i]][1]);
       S.sub.res=res;
       const ok=res==='ok'||res==='accent';score(k,ok);
+      if(res!=='skip'){
+        if(k==='type'){const it=S.plan.type[S.i],v=VMAP[it.v];window.GrammarCapture?.record({title:"Passé composé typed practice",mode:"conjugation",topic:"Passé composé",tense:"Passé composé",verb:v.inf,prompt:it.s+" · "+v.inf,answer:val,expected:forms(v,it.s).ok.join(" / "),correct:ok,category:res==='accent'?"accents":"conjugation"});}
+        else{const it=FIX[S.plan.fix[S.i]];window.GrammarCapture?.record({title:"Correct the sentence",mode:"correction",topic:"Sentence correction",tense:"Passé composé",prompt:it[0],answer:val,expected:it[1].join(" / "),correct:ok,category:res==='accent'?"accents":"sentence correction"});}
+      }
       if(k==='type')mark(S.plan.type[S.i].v,ok);
       persist();render();break;}
     case 'override':{
-      if(S.sub.res==='no'){S.sub.res='ok';const r=S.res.fix;if(r)r.ok++;persist();render()}break;}
+      if(S.sub.res==='no'){const it=FIX[S.plan.fix[S.i]];window.GrammarCapture?.record({title:"Correct the sentence · self-check",mode:"correction",topic:"Sentence correction",tense:"Passé composé",prompt:it[0],answer:"My answer was fine",expected:it[1].join(" / "),correct:true,selfAssessed:true,category:"sentence correction"});S.sub.res='ok';const r=S.res.fix;if(r)r.ok++;persist();render()}break;}
     case 'next':nextItem();break;
     case 'nextstep':nextStep();break;
     case 'toggleEN':S.sub.en=!S.sub.en;persist();render();break;
@@ -535,7 +545,9 @@ function act(a,d){
     case 'doneTalk':S.sub.stage='review';persist();render();break;
     case 'again':S.sub={secs:S.sub.secs,stage:'prep'};persist();render();break;
     case 'speakNext':{
-      const n=(S.sub.chk||[]).filter(Boolean).length;score('speak',n>=3);nextItem();break;}
+      const n=(S.sub.chk||[]).filter(Boolean).length;const tp=TOPICS[S.plan.speak[S.i]];
+      window.GrammarCapture?.record({title:"Passé composé speaking",mode:"oral-prompt",topic:"Speaking practice",tense:"Passé composé",prompt:tp.fr,answer:n+" checklist items completed",correct:n>=3,selfAssessed:true,category:"speaking"});
+      score('speak',n>=3);nextItem();break;}
   }
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset)});

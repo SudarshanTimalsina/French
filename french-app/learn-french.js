@@ -15,6 +15,7 @@
     const s=state.days[key];
     if(!Array.isArray(s.done))s.done=[];
     if(!s.opened||typeof s.opened!=="object")s.opened={};
+    if(!s.confirmations||typeof s.confirmations!=="object"||Array.isArray(s.confirmations))s.confirmations={};
     return s;
   };
   const dayDone=s=>progress.completed(s);
@@ -23,7 +24,7 @@
     if(progress.write(state))return message;
     return message+" This browser did not save the change.";
   }
-  function isDone(s,i){return s.done.includes(i);}
+  function isDone(s,i){return progress.taskDone(s,i);}
   function safeLink(resource){
     try {
       const u=new URL(resource.url,location.href);
@@ -49,34 +50,59 @@
   function validResources(task){
     return (Array.isArray(task.resources)?task.resources:[]).flatMap((r,i)=>{const url=safeLink(r);return url?[{r,url,i}]:[]});
   }
-  function finishTask(s,i){
-    if(!s.done.includes(i))s.done.push(i);
+  function setTaskDone(s,i,done){
+    if(done&&!s.done.includes(i))s.done.push(i);
+    if(!done)s.done=s.done.filter(value=>value!==i);
   }
-  function record(taskIndex,resourceIndex,{defer=false,explicit=false}={}){
-    const at={...view}, day=selected(), s=entry(at), task=day.tasks[taskIndex];
+  function historyEvent(at,taskIndex,task,status,stamp){
+    const resourceType=[...new Set((task.resources||[]).map(r=>r.kind||"webpage"))].join(" + ")||"guided practice";
+    try{
+      window.frenchStudyHistory?.record("study",{
+        title:"Learn French · "+label(at)+" · "+(task.title||"Study task"),
+        course:"Learn French",day:label(at),task:taskIndex+1,
+        taskTitle:task.title||"Study task",resourceType,status
+      },{id:"study-learn-"+progress.id(at.level,at.day)+"-"+(taskIndex+1)+"-"+stamp,at:stamp});
+    }catch{/* Course progress remains usable even if the optional history queue is unavailable. */}
+  }
+  function announceSave(status,defer=false){
+    const msg=persistence(status);
+    if(defer)setTimeout(()=>{render();say(msg);},0);
+    else{render();say(msg);}
+  }
+  function recordOpen(taskIndex,resourceIndex,{defer=false}={}){
+    const at={...view}, s=entry(at);
     if(!Array.isArray(s.opened[taskIndex]))s.opened[taskIndex]=[];
     const seen=s.opened[taskIndex];
     if(Number.isInteger(resourceIndex)&&!seen.includes(resourceIndex))seen.push(resourceIndex);
-    const allowed=validResources(task);
-    const wasDayDone=dayDone(s),wasTaskDone=isDone(s,taskIndex);
-    if(explicit||(allowed.length&&allowed.every(x=>seen.includes(x.i)))) finishTask(s,taskIndex);
-    let status=wasTaskDone?"Resource opened.":isDone(s,taskIndex)?"Task "+(taskIndex+1)+" complete.":"Resource opened.";
-    if(!wasDayDone&&dayDone(s)){
+    // Opening a resource is not evidence that the student completed it.
+    if(!dayDone(s))state.resume=at;
+    announceSave("Resource opened. Mark the task done after you finish.",defer);
+  }
+  function recordCompletion(taskIndex,undo=false){
+    const at={...view}, day=selected(), s=entry(at), task=day.tasks[taskIndex];
+    const old=progress.confirmation(s,taskIndex);
+    if(undo&&old?.status!=="completed")return;
+    if(!undo&&old?.status==="completed")return;
+    const wasDayDone=dayDone(s);
+    const priorStatus=old?.priorStatus||(isDone(s,taskIndex)?"legacy-complete":"incomplete");
+    const stamp=Math.max(Date.now(),(old?.at||0)+1);
+    const status=undo?"undone":"completed";
+    s.confirmations[taskIndex]={status,at:stamp,priorStatus};
+    setTaskDone(s,taskIndex,!undo||priorStatus==="legacy-complete");
+    let message=undo?"Completion confirmation undone.":"Task "+(taskIndex+1)+" complete.";
+    if(!undo&&!wasDayDone&&dayDone(s)){
       const next=nextDay(at);
       if(next){
-        state.resume=next;view=next;status=label(at)+" complete. "+label(next)+" is ready.";
+        state.resume=next;view=next;message=label(at)+" complete. "+label(next)+" is ready.";
       }else{
-        state.resume=at;status=label(at)+" complete.";
+        state.resume=at;message=label(at)+" complete.";
       }
-    }else if(!wasDayDone){
+    }else if(!dayDone(s)){
       state.resume=at;
     }
-    if(defer){
-      const msg=persistence(status);
-      setTimeout(()=>{render();say(msg)},0);
-    }else{
-      const msg=persistence(status);render();say(msg);
-    }
+    // Capture only explicit student actions, not a resource click or a legacy flag.
+    historyEvent(at,taskIndex,task,status,stamp);
+    announceSave(message);
   }
   function change(at,focus){
     view={...at};render();say(label(view));
@@ -108,9 +134,11 @@
     for(const msg of (Array.isArray(day.guidance)?day.guidance:[]))dayNotes.append(ui("p",{},msg));
     const tasks=ui("ol",{class:"course-tasks"});
     day.tasks.forEach((task,i)=>{
-      const isComplete=isDone(s,i);
+      const isComplete=isDone(s,i), confirmation=progress.confirmation(s,i);
       const row=ui("li",{class:"course-task","data-opened":isComplete});
-      row.append(ui("div",{class:"course-task-meta"},"Task "+(i+1)+" of 3"+(isComplete?" · Complete":"")));
+      const completionNote=confirmation?.status==="completed"?" · Completed "+new Date(confirmation.at).toLocaleDateString()
+        :isComplete?" · Previously marked complete (date not recorded)":"";
+      row.append(ui("div",{class:"course-task-meta"},"Task "+(i+1)+" of 3"+completionNote));
       row.append(ui("h3",{},task.title||"Study task"));
       const paragraphs=Array.isArray(task.guidance)?task.guidance:task.instruction?[task.instruction]:[];
       if(paragraphs.length){
@@ -130,19 +158,26 @@
           const actions=ui("div",{class:"course-task-actions"});
           if(yt){
             const b=ui("button",{type:"button",class:"site-cta"},"Watch here");
-            b.addEventListener("click",()=>{showVideo(r,url,yt);record(i,rid);});actions.append(b);
+            b.addEventListener("click",()=>{showVideo(r,url,yt);recordOpen(i,rid);});actions.append(b);
           }
           const a=ui("a",{class:yt?"site-cta secondary":"site-cta",href:url.href,target:"_blank",rel:"noopener noreferrer"},yt?"Open on YouTube":kind==="Document"?"Open document":kind==="Audio"?"Open audio":"Open webpage");
-          a.addEventListener("click",()=>record(i,rid,{defer:true}));
-          a.addEventListener("auxclick",ev=>{if(ev.button===1)record(i,rid,{defer:true})});
+          a.addEventListener("click",()=>recordOpen(i,rid,{defer:true}));
+          a.addEventListener("auxclick",ev=>{if(ev.button===1)recordOpen(i,rid,{defer:true})});
           actions.append(a);item.append(actions);resourceList.append(item);
         });
         row.append(resourceList);
       }
-      if(!isComplete){
-        const b=ui("button",{type:"button",class:"site-cta secondary learn-mark","aria-label":"Mark "+(task.title||"task")+" done"},"Mark task done");
-        b.addEventListener("click",()=>record(i,null,{explicit:true}));row.append(b);
+      const completeActions=ui("div",{class:"course-task-actions"});
+      if(confirmation?.status==="completed"){
+        const undo=ui("button",{type:"button",class:"site-cta secondary","aria-label":"Undo completion of "+(task.title||"task")},"Undo completion");
+        undo.addEventListener("click",()=>recordCompletion(i,true));completeActions.append(undo);
+      }else{
+        const buttonLabel=isComplete?"Record completion today":"Mark task done";
+        const b=ui("button",{type:"button",class:"site-cta secondary learn-mark","aria-label":buttonLabel+" · "+(task.title||"task")},buttonLabel);
+        b.addEventListener("click",()=>recordCompletion(i));completeActions.append(b);
+        if(isComplete)completeActions.append(ui("small",{class:"site-note"},"Your earlier progress is preserved. Record a new completion only if you finish this task today."));
       }
+      row.append(completeActions);
       tasks.append(row);
     });
     block.replaceChildren(picker(),title,note,dayNotes,tasks);

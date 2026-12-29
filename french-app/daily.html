@@ -375,6 +375,7 @@ body.muted .hear{display:none}
   </section>
 </div>
 
+<script src="grammar-history-capture.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -851,8 +852,9 @@ function startTimer(){
   tick();
 }
 function expected(){var c=D.cur; return sentence(c.v,c.t,c.i,c.va,c.comp);}
-function record(ok,ms){
+function record(ok,ms,typed){
   var c=D.cur, key=c.v.inf+'|'+c.t, card=CARDS[key]||(CARDS[key]=newCard()), slow=ms>D.limit*1000;
+  window.GrammarCapture?.record({title:"Daily conjugation",mode:D.mode==="say"?"oral-recall":"conjugation",topic:"Conjugation",tense:tName(c.t),verb:c.v.inf,prompt:TAB_PRON[c.i]+" · "+c.v.inf,answer:D.mode==="say"?(ok?"Got it":"Needs work"):typed,expected:expected(),correct:ok,selfAssessed:D.mode==="say",category:ok&&slow?"slow recall":"conjugation",durationSec:ms/1000});
   card.a++; if(ok)card.c++; card.t+=ms; if(slow)card.sl++;
   if(ok){if(card.pm[c.i]>0)card.pm[c.i]--;} else card.pm[c.i]++;
   if(D.sess){
@@ -886,7 +888,7 @@ function submit(){
   var typed=$('#ans').value; if(!typed.trim()) return;
   var ms=performance.now()-D.t0; D.answered=true; cancelAnimationFrame(D.raf);
   var ok=accepts(typed,D.cur,D.strict);
-  record(ok,ms); showFeedback(ok,ms);
+  record(ok,ms,typed); showFeedback(ok,ms);
   if(ok&&ms<=D.limit*1000) D.to=setTimeout(next,1100);
 }
 function reveal(){
@@ -1224,6 +1226,7 @@ function renderId(){
   $$('.rbtn').forEach(function(b){
     b.addEventListener('click',function(){
       var r=b.getAttribute('data-r'), ok=r===it.r;
+      window.GrammarCapture?.record({title:"Story tense practice",mode:"tense-choice",topic:"Story tense roles",tense:ROLE[it.r].tn,prompt:txt,answer:ROLE[r].tn,expected:ROLE[it.r].tn,correct:ok,category:"tense choice"});
       R.sum.id[1]++; if(ok)R.sum.id[0]++; roleHit(it.r,ok);
       $$('.rbtn').forEach(function(x){x.disabled=true;});
       $('#rFb').innerHTML='<span class="res '+(ok?'ok':'ko')+'">'+(ok?'Juste':'À revoir')+'</span><p>'+rtag(it.r)+' '+esc(ROLE[it.r].why)+'</p><p class="ex">'+segHTML(it.sc,it.r,modelFn,false)+'</p><div class="acts"><button class="btn small hear" id="rHear" type="button">Écouter</button><button class="btn small primary" id="rNext" type="button">Suivant</button></div>';
@@ -1258,6 +1261,7 @@ function checkFill(){
   var sc=R.items[R.idx], ins=$$('input.gap'), good=0, wrong=[];
   ins.forEach(function(inp,k){
     var s=R.slots[k], ok=slotOk(inp.value,s.inf,s.t,s.i,D.strict);
+    window.GrammarCapture?.record({title:"Story verb practice",mode:"conjugation",topic:"Story tenses",tense:ROLE[s.r].tn,verb:s.inf,prompt:sc.theme+" · "+TAB_PRON[s.i]+" · "+s.inf,answer:inp.value,expected:s.exp,correct:ok,category:"conjugation"});
     inp.classList.add(ok?'ok':'ko'); inp.disabled=true; roleHit(s.r,ok);
     if(ok) good++; else wrong.push(s);
   });
@@ -1284,7 +1288,7 @@ function renderExt(){
       '<div class="row"><button class="btn good" id="rOk" type="button">Dit sans hésiter</button><button class="btn bad" id="rKo" type="button">À retravailler</button></div>';
     speak(speakText(txt));
     $('#rHear').addEventListener('click',function(){speak(speakText(txt));});
-    function rate(ok){R.sum.ext[1]++; if(ok)R.sum.ext[0]++; if(R.lv<2) R.lv++; else {R.lv=0; R.idx++;} renderExt();}
+    function rate(ok){window.GrammarCapture?.record({title:"Story oral extension",mode:"oral-recall",topic:"Story tenses",prompt:sc.theme+" · "+L.lab,answer:ok?"Dit sans hésiter":"À retravailler",expected:txt,correct:ok,selfAssessed:true,category:"oral recall"});R.sum.ext[1]++; if(ok)R.sum.ext[0]++; if(R.lv<2) R.lv++; else {R.lv=0; R.idx++;} renderExt();}
     $('#rOk').addEventListener('click',function(){rate(true);});
     $('#rKo').addEventListener('click',function(){rate(false);});
   });
@@ -1326,7 +1330,7 @@ function renderTell(){
     var m=$('#tModelTxt'); m.hidden=false; m.innerHTML=segHTML(sc,'fce',modelFn,false);
     speak(speakText(plain(sc,'fce',false)));
   });
-  $('#tFinish').addEventListener('click',function(){clearInterval(R.tmr); finishStep();});
+  $('#tFinish').addEventListener('click',function(){window.GrammarCapture?.record({title:"Tell a story",mode:"oral-prompt",topic:"Story tenses",prompt:sc.theme,selfAssessed:true,category:"speaking"});clearInterval(R.tmr); finishStep();});
 }
 
 /* Bilan */
@@ -1615,6 +1619,7 @@ function xReveal(){
 function xRate(ok){
   if(!X.cur||!X.rev) return;
   var c=X.cur; X.seen++;
+  window.GrammarCapture?.record({title:"Translation flashcard",mode:"translation",topic:"Grammar translation",tense:tName(c.t),verb:c.inf,prompt:$('#xQ').textContent,answer:ok?"Je savais":"À revoir",expected:$('#xA').textContent,correct:ok,selfAssessed:true,category:"translation"});
   if(ok) X.knew++;
   else if(c.retry<2) X.deck.splice(Math.min(X.deck.length,X.pos+4),0,{inf:c.inf,t:c.t,i:c.i,oi:c.oi,dir:c.dir,retry:c.retry+1});
   X.pos++; xShow();

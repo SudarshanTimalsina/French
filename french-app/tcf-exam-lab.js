@@ -60,9 +60,26 @@
     const c=state.completed[which]||(state.completed[which]={});
     c[id]=true;
   }
-  function finishWriting(message){
+  const promptText=task=>[task?.prompt||"",...(task?.documents||[]).map(d=>[d.title,d.text||d].filter(Boolean).join("\n"))].join("\n\n");
+  function recordHistory(kind,payload,options){
+    try{return window.frenchStudyHistory?.record(kind,payload,options)||null}catch{return null}
+  }
+  function archiveWriting(w){
+    if(w.archiveId)return true;
+    if(!w.finished || !Array.isArray(w.answers))return false;
+    const set=(bank.writing||[]).find(x=>x.id===w.id);
+    const legacy=!Number.isSafeInteger(w.finishedAt);
+    const answers=w.answers.map((response,i)=>({task:i+1,promptId:w.id+"-task-"+(i+1),prompt:promptText(set?.tasks[i]),response:String(response||""),wordCount:wordCount(String(response||""))}));
+    const at=legacy?Date.now():w.finishedAt;
+    const id="writing-"+w.id+"-"+w.until;
+    const payload={title:set?.title||w.id,mode:"timed",promptId:w.id,answers,finishReason:legacy?"Earlier finished mock, date archived (completion time unavailable)":w.reason||"Finished",...(legacy?{legacy:true}:{durationSec:Math.min(3600,Math.max(0,Math.round((w.finishedAt-(w.until-3600000))/1000)))})};
+    const saved=recordHistory("writing",payload,{id,at});
+    if(saved){w.archiveId=saved;save();return true}return false;
+  }
+  function finishWriting(message,draw=true){
     const w=state.writing;if(!w||w.finished)return;
-    w.finished=true;w.task=writingTask;w.reason=message;tallyCompletion("writing",w.id);save();render();announce(message);
+    w.finished=true;w.task=writingTask;w.reason=message;w.finishedAt=Math.min(Date.now(),w.until);tallyCompletion("writing",w.id);
+    save();const archived=archiveWriting(w);if(draw)render();announce(message+(archived?" Your mock is in the writing portfolio.":" Portfolio could not save this mock; your three responses are still here."));
   }
   function writing(){
     const n=area("60-minute writing mock"), sets=bank.writing||[];
@@ -78,7 +95,11 @@
       return n;
     }
     const set=sets.find(s=>s.id===active.id);
-    if(!set){n.append(p("This practice set is no longer available."),button("Clear this mock",()=>{delete state.writing;save();render()}));return n;}
+    if(!set){n.append(p("This practice set is no longer available."),button("Clear this mock",()=>{
+      if(!active.finished){active.finished=true;active.reason="Archived because the original set was unavailable";save();}
+      if(!archiveWriting(active)){announce("The portfolio could not save this mock. Your responses have not been removed.");return;}
+      delete state.writing;save();render();
+    }));return n;}
     writingTask=Number.isInteger(active.task)&&active.task>=0&&active.task<3?active.task:0;
     const task=set.tasks[writingTask], count=wordCount(active.answers[writingTask]||""), [min,max]=ranges[writingTask];
     const nav=node("div","expr-choices");nav.setAttribute("aria-label","Writing tasks");
@@ -108,13 +129,13 @@
     if(writingTask===2)n.append(p("Practice split: compare the two viewpoints in about 40–60 words, then state and defend your view in about 80–120."));
     if(active.finished){
       n.append(p(active.reason||"Session finished."),disclosure("Self-check for this task",list(task.checklist||[])),
-        actions(button("Start over with a set",()=>{
-          if(!confirm("Start over? This clears the three drafts from this mock on this device."))return;
+        actions(button("Start another mock",()=>{
+          if(!archiveWriting(active)){announce("Your mock could not be archived. Nothing has been cleared; please retry.");return;}
           delete state.writing;save();render();
         }),button("Copy all three responses",async()=>{
           try{await navigator.clipboard.writeText(active.answers.map((a,i)=>"Task "+(i+1)+"\n"+a).join("\n\n"));announce("All three responses copied.")}
           catch{announce("Copy wasn’t available. Select the responses individually to copy them.");}
-        })),p("No automated grade. Use the criteria to review your own work."));
+        })),link("Writing portfolio","Review.html#writing"),p("No automated grade. Use the criteria to review your own work."));
     }else{
       n.append(actions(button("Finish mock",()=>{
         const missing=active.answers.filter(x=>!x.trim()).length;
@@ -127,10 +148,17 @@
   function nextSpeaking(){
     const s=state.speaking;if(!s||s.done||!s.end)return;
     const expiredAt=s.end;
+    let historyError=false;
+    if(s.phase!==1){
+      const i=s.phase===0?0:s.phase===2?1:2, set=speakingSet(s);
+      const at=Math.min(Date.now(),expiredAt),durationSec=Math.max(0,Math.round((at-(expiredAt-steps[s.phase].ms))/1000));
+      const captured=recordHistory("speaking",{title:set?.tasks[i]?.title||set?.title||s.id,mode:"timed",task:i+1,promptId:s.id+"-task-"+(i+1),prompt:promptText(set?.tasks[i]),durationSec,finishReason:at<expiredAt?"Rehearsal timer ended early":"Rehearsal timer completed"},{id:"speaking-"+s.id+"-"+s.phase+"-"+expiredAt,at});
+      if(!captured)historyError=true;
+    }
     if(s.phase===1){s.phase=2;s.end=expiredAt+steps[2].ms;}
     else if(s.phase===0||s.phase===2){s.phase++;s.end=null;}
     else{s.done=true;s.end=null;tallyCompletion("speaking",s.id);}
-    save();render();announce(s.done?"Speaking mock finished.":steps[s.phase].tag);
+    save();render();announce((s.done?"Speaking mock finished.":steps[s.phase].tag)+(historyError?" This speaking attempt could not be saved to history.":""));
   }
   function speaking(){
     const n=area("12-minute speaking mock"), sets=bank.speaking||[];
@@ -149,7 +177,7 @@
     if(s.done){
       n.append(p("Speaking mock finished. Reflect on each task before you try another set."));
       set.tasks.forEach((item,i)=>n.append(disclosure("Task "+(i+1)+" self-check",list(item.checklist||[]))));
-      n.append(actions(button("Choose another set",()=>{delete state.speaking;save();render()},true)));return n;
+      n.append(actions(button("Choose another set",()=>{delete state.speaking;save();render()},true),link("Speaking history","Review.html#speaking")));return n;
     }
     const phase=steps[s.phase], i=s.phase===0?0:s.phase<3?1:2, task=set.tasks[i];
     n.append(p(set.title),t("h3","Task "+(i+1)+" · "+phase.tag),t("p",fmt(s.end?s.end-Date.now():phase.ms),{class:"lab-counter",id:"lab-clock","aria-label":"Time left"}));
@@ -251,6 +279,9 @@
         if(!practiceTextOnly){
           const existing=state.listening[item.id]||{};
           state.listening[item.id]={n:(existing.n||0)+1,last:i===item.answer};save();
+          // Original one-play drills are individual practice items, not a full TCF test.
+          recordHistory("test",{title:item.title,skill:"listening",mode:"one-play",level:item.level,total:1,correctCount:i===item.answer?1:0,incorrectCount:i===item.answer?0:1,blankCount:0,finishReason:"completed",questions:[{id:item.id,level:item.level,selected:i,correct:i===item.answer}]});
+
         }
         render();$("lab-listening-feedback")?.focus();
       });
@@ -270,7 +301,7 @@
     const w=state.writing,s=state.speaking;
     if(w&&!w.finished&&w.until<=Date.now()){
       if(mode==="writing"){finishWriting("Time is up. Your drafts have been saved for review.");return;}
-      w.finished=true;w.reason="Time is up. Your drafts have been saved for review.";tallyCompletion("writing",w.id);save();
+      finishWriting("Time is up. Your drafts have been saved for review.",false);
     }
     if(s&&!s.done&&s.end&&s.end<=Date.now()){nextSpeaking();return;}
     const clock=$("lab-clock");if(!clock)return;

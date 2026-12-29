@@ -104,6 +104,7 @@ function combine(key,p,base,cloud,local,tracked) {
     if (cloud.d !== local.d) return dateKey(cloud.d)>dateKey(local.d)?cloud:local;
     return {d:local.d,n:counter(base?.d===local.d?base.n:MISSING,cloud.n,local.n)};
   }
+  if ((key==="french-learn-v2"||key==="french-tcf-study-v2") && p.length===4 && a==="days" && c==="confirmations" && object(cloud)&&object(local)) return chooseBy(cloud,local,"at");
   if (isCounter(key,p)) return counter(tracked && base === MISSING ? 0 : base,cloud,local);
   if (key === "ce.stage" || (key === "french-learn-v2" && p.length === 1 && a === "legacyDays") ||
       (key === "ce.rec" && p.length === 2 && b === "last")) return Math.max(num(cloud),num(local));

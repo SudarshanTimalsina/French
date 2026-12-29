@@ -1,4 +1,4 @@
-import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=reading-attempts-1';
+import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=review-1';
 import { PROFILE_PHOTO_KEY } from './profile-photo.mjs?v=avatar-1';
 // Profile media is account-only and is not included in portable study backups.
 const backupKeys=PROGRESS_KEYS.filter(key=>key!==PROFILE_PHOTO_KEY);

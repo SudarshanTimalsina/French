@@ -184,3 +184,5 @@ html[data-ui-theme] :is(.account-avatar,.account-trigger-avatar){overflow:hidden
 .account-photo-actions button:disabled{opacity:.55;cursor:wait}
 .account-photo-actions button[hidden],.account-photo-section input[hidden]{display:none!important}
 .account-photo-status{font:400 12px/1.4 var(--ui-body);color:var(--ui-muted)}
+
+#study-history-save-warning{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:10001;background:var(--ui-warn-soft);color:var(--ui-warn-ink);padding:10px 14px;border:1px solid var(--ui-warn-line);border-radius:10px;max-width:min(90vw,500px);box-shadow:var(--ui-shadow)}

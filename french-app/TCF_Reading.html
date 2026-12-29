@@ -582,8 +582,41 @@ function vNumber(){
 }
 
 /* ---------- practice / study session ---------- */
+// Add a compact, account-scoped summary only when a scored session finishes.
+function archiveTestSession(session,{timed=false,at=Date.now(),durationSec,scorePoints,finishReason="completed"}={}){
+  if(!session||session.study||session.review||!session.ids?.length||!window.frenchStudyHistory?.record)return;
+  try{
+    const questions=session.ids.map((id,i)=>{
+      const q=BY[id],key=placementKey(session.placements,id,i);
+      const value=session.ans[key],selected=Number.isInteger(value)&&value>=0&&value<4?value:null;
+      const placement=attemptContext(q,session,i);
+      // The original location is known only for explicit numbered/test sessions.
+      // Verify against the bank instead of assigning a random/filtered round's slot.
+      const test=Number(placement.test)||null, candidate=Number(placement.position)||null;
+      const matches=test?q.ap.filter(([t])=>Number(t)===test):[];
+      const exact=matches.find(([,n])=>Number(n)===candidate);
+      const position=exact?Number(exact[1]):matches.length===1?Number(matches[0][1]):null;
+      return {id:Number(id),test:position!=null?test:null,position,level:q.l,correct:selected===null?null:selected===q.a,selected};
+    });
+    const correctCount=questions.filter(q=>q.correct===true).length,incorrectCount=questions.filter(q=>q.correct===false).length,blankCount=questions.filter(q=>q.selected===null).length;
+    const levels=[...new Set(questions.map(q=>q.level))];
+    const questionNumbers=[...new Set(questions.map(q=>q.position).filter(n=>n!==null))].sort((a,b)=>a-b);
+    const mode=timed?"timed":session.feedback?"practice":"end-of-round";
+    if(durationSec===undefined&&Number.isSafeInteger(session.archiveStartedAt)&&at>=session.archiveStartedAt)durationSec=Math.round((at-session.archiveStartedAt)/1000);
+    if(scorePoints===undefined)scorePoints=questions.reduce((sum,q,i)=>sum+(q.correct?itemPts(timed||session.pos,session.ids,i):0),0);
+    const payload={title:session.title,skill:"reading",mode,level:levels.length===1?levels[0]:"mixed",questionNumbers,questions,correctCount,incorrectCount,blankCount,total:questions.length,finishReason,...(document.documentElement.dataset.bankVersion?{keyVersion:document.documentElement.dataset.bankVersion}:{})};
+    if(Number.isFinite(durationSec)&&durationSec>=0)payload.durationSec=durationSec;
+    if(Number.isFinite(scorePoints)&&scorePoints>=0)payload.scorePoints=scorePoints;
+    // The timed exam's start and question set survive reload and device sync.
+    // Keep those stable and include an epoch millisecond anchor for chronology.
+    const id=timed&&Number.isSafeInteger(session.startedAt)?"reading-timed-"+session.startedAt+"-"+(session.test||"random")+"-"+session.ids.join("."):session.archiveId;
+    window.frenchStudyHistory.record("test",payload,{...(id?{id}:{}),at});
+  }catch(e){/* Optional study history must never interrupt scoring or saved progress. */}
+}
 function start(cfg){
-  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},answerTimes:{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
+  const archiveStartedAt=Date.now();
+  const token=globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
+  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},answerTimes:{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false,archiveStartedAt,archiveId:"reading-practice-"+archiveStartedAt+"-"+token};
   render();window.scrollTo(0,0);
 }
 function quit(){S=null;render();window.scrollTo(0,0)}
@@ -599,6 +632,7 @@ function finish(){
   if(!S.feedback)S.ids.forEach((id,i)=>{const key=sessionKey(i),a=S.ans[key];if(a!=null){record(id,a===BY[id].a,true);saveAttempt(id,a,S.answerTimes[key],"e",attemptContext(BY[id],S,i))}});
   S.done=true;S.review=false;
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
+  archiveTestSession(S);
   render();window.scrollTo(0,0);
 }
 function vSession(){
@@ -696,7 +730,9 @@ function xFinish(){
   }});
   let earned=0,score=0;E.ids.forEach((id,i)=>{if(ans[id]===BY[id].a){score++;earned+=POS[i]}});
   const ts=Date.now();P.x[ts]=[E.title,score,n,secs,ts,earned];if(E.test)P.t[E.test]=[score,n,ts,earned];queueSave();
-  E.screen="result";E.score=score;E.secs=secs;saveE();render();window.scrollTo(0,0);
+  E.screen="result";E.score=score;E.secs=secs;saveE();
+  archiveTestSession(E,{timed:true,at:ts,durationSec:secs,scorePoints:earned,finishReason:ts>=E.end?"time-expired":"submitted"});
+  render();window.scrollTo(0,0);
 }
 function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;E.answerTimes=E.answerTimes||{};if(E.ans[id]==null)delete E.answerTimes[id];else E.answerTimes[id]=Date.now();saveE();render()}
 function xGo(i){E.i=i;E.screen="q";E.confirm=false;saveE();render();window.scrollTo(0,0)}

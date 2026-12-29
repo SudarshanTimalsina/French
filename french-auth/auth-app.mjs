@@ -1,9 +1,10 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=reading-attempts-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=review-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';
+import { createStudyHistory, HISTORY_PREFIX, HISTORY_UPPER, historyRange } from './study-history.mjs?v=review-1';
 
 const VERSION = '13.5.1';
 const sdk = 'https://www.gstatic.com/firebasejs/'+VERSION+'/firebase-';
@@ -13,7 +14,7 @@ const gate = document.getElementById('account-gate');
 const loginButton = document.getElementById('google-sign-in');
 const pages=new Set(['index.html','Learn_French.html','Practice_Grammar.html','TCF_Reading.html',
     'TCF_Listening.html','TCF_Writing.html','TCF_Speaking.html','tcf.html','TCF_Exam_Lab.html',
-    'Conj.html','daily.html','Passe.html','shadow.html','Help.html']);
+    'Conj.html','daily.html','Passe.html','shadow.html','Help.html','Review.html','Review']);
 const root=new URL('.',import.meta.url);
 const safeReturn=raw=>{
   try{
@@ -40,7 +41,7 @@ const sectionMessages={
   synced:'Progress synced',
   offline:'Cloud sync unavailable. New progress is saved in this browser and will retry when you reconnect.'
 };
-let current=null, unlocked=false, authSignOut=null, active=false, syncNote=null, syncReload=null;
+let current=null, currentHistory=null, unlocked=false, authSignOut=null, active=false, syncNote=null, syncReload=null;
 function syncState(status){if(syncNote)syncNote.textContent=sectionMessages[status];}
 const isDashboard=()=>location.pathname===root.pathname || location.pathname.endsWith('/index.html');
 async function restoreWithTimeout(store){
@@ -238,8 +239,8 @@ function renderAccount(user, store, synced, auth, SDK) {
   const signOut=document.createElement('button');signOut.type='button';signOut.textContent='Sign out';
   signOut.onclick=async()=>{
     signOut.disabled=true;
-    const saved=await Promise.race([store.flush(),timer(4500)]).catch(()=>false);
-    if(!saved && store.hasPending() && !confirm('Some progress is still saved only in this browser. Sign out anyway?')){
+    const saved=await Promise.race([Promise.all([store.flush(),currentHistory?.flush()??true]).then(x=>x.every(Boolean)),timer(4500)]).catch(()=>false);
+    if(!saved && (store.hasPending()||currentHistory?.hasPending()) && !confirm('Some progress is still saved only in this browser. Sign out anyway?')){
       signOut.disabled=false;return;
     }
     try{await authSignOut();}catch{signOut.disabled=false;syncNote.textContent='Couldn’t sign out. Try again.';}
@@ -292,6 +293,7 @@ function renderAccount(user, store, synced, auth, SDK) {
   if(!isDashboard()){
     const go=document.createElement('a');go.className='account-settings-link';go.href='index.html?account=1';go.textContent='Manage progress backups on your dashboard';actions.append(go);
   }
+  const review=document.createElement('a');review.className='account-settings-link';review.href='Review.html';review.textContent='Study history & exports';actions.append(review);
   const help=document.createElement('a');help.className='account-settings-link';help.href='Help.html';help.textContent='Help & privacy';
   const lower=document.createElement('div');lower.className='account-drawer-footer';lower.append(help,signOut);
   shell.append(heading,profile,renderProfilePhoto({store,avatars:[avatar,mini],initials}),syncSection,renderThemePicker({store}),actions,lower);
@@ -317,14 +319,14 @@ async function init(){
   ]),timer(14000)]);
   const {initializeApp}=appSdk;
   const {getAuth,onAuthStateChanged,signOut}=authSdk;
-  const {getFirestore,collection,doc,getDocsFromServer,runTransaction,serverTimestamp}=dbSdk;
+  const {getFirestore,collection,doc,getDocsFromServer,runTransaction,serverTimestamp,query,where,documentId,orderBy,limit,startAfter}=dbSdk;
   const app=initializeApp(config), auth=getAuth(app);
   authSignOut=()=>signOut(auth);
   const loginUI=login?setupLogin(auth,authSdk):null;
   onAuthStateChanged(auth,async user=>{
     try{
       if(!user){
-        current?.close();current=null;
+        current?.close();current=null;currentHistory?.close();currentHistory=null;
         if(!login){signInPage();return;}
         title.textContent='';loginUI.showForm();return;
       }
@@ -345,7 +347,26 @@ async function init(){
       active=true;
       const ref=collection(getFirestore(app),'users',user.uid,'progress');
       const remote={
-        async read(){const data=Object.create(null);(await getDocsFromServer(ref)).forEach(x=>{data[x.id.replaceAll('_','.')]=x.data().value;});return data;},
+        async read(){
+          const data=Object.create(null);
+          // History rows are read only on the Review page, not with every
+          // lesson's existing progress. The two disjoint ranges preserve ALL
+          // legacy progress document IDs and exclude the new history prefix.
+          const snapshots=await Promise.all([
+            getDocsFromServer(query(ref,where(documentId(),'<',HISTORY_PREFIX))),
+            getDocsFromServer(query(ref,where(documentId(),'>=',HISTORY_UPPER)))
+          ]);
+          snapshots.forEach(snapshot=>snapshot.forEach(x=>{data[x.id.replaceAll('_','.')]=x.data().value;}));
+          return data;
+        },
+        async historyPage(kind,cursor,count){
+          const {prefix,upper}=historyRange(kind);
+          const clauses=[where(documentId(),'>=',prefix),where(documentId(),'<',upper),orderBy(documentId(),'desc')];
+          if(cursor)clauses.push(startAfter(cursor));
+          clauses.push(limit(count+1));
+          const rows=[];(await getDocsFromServer(query(ref,...clauses))).forEach(x=>rows.push({id:x.id,value:x.data().value}));
+          const items=rows.slice(0,count);return {items,cursor:rows.length>count?items.at(-1)?.id:null};
+        },
         update(key,merge){
           const one=doc(ref,key.replaceAll('.','_'));
           return runTransaction(getFirestore(app),async transaction=>{
@@ -401,6 +422,18 @@ async function init(){
       }
       if(current!==store)return;
       window.frenchProgressStorage=store.local;
+      const history=createStudyHistory({storage:window.localStorage,uid:user.uid,remote,onState:status=>{
+        window.dispatchEvent(new CustomEvent('french-study-history-status',{detail:status}));
+        if(status==='error'){
+          let note=document.getElementById('study-history-save-warning');
+          if(!note){note=document.createElement('div');note.id='study-history-save-warning';note.setAttribute('role','status');document.body.append(note);}
+          note.textContent='A review entry could not be saved. Your existing practice progress is unchanged.';
+        }
+      }});
+      currentHistory=history;window.frenchStudyHistory=history;
+      if(history.hasPending())void history.flush();
+      addEventListener('online',()=>{if(currentHistory===history)void history.flush();});
+
       refreshTheme();
       addEventListener('storage',event=>{
         if(current===store && [THEME_KEY,PROFILE_PHOTO_KEY].some(key=>event.key==='french:account:v1:'+user.uid+':'+key))refreshTheme();
@@ -420,7 +453,7 @@ async function init(){
       unlocked=true;
       addEventListener('online',reconnect);
       addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void forceSync();
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){void forceSync();if(currentHistory===history&&history.hasPending())void history.flush();}
         else if(!synced && navigator.onLine)void reconnect();});
       // Saving uses transactions on demand; no listener is left running on every page.
       if(store.hasPending())void forceSync();

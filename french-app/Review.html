@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study history · French Practice</title><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="review.css"><script src="review.js?v=review-1" defer></script></head>
+<body class="french-site" data-page="review">
+<a class="site-skip" href="#main">Skip to practice content</a><header class="site-header"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">é</span>French Practice</a><nav class="site-nav" aria-label="Site"><a href="index.html">Home</a><a href="Review.html" aria-current="page">Review</a></nav></div></header>
+<main class="site-main" id="main" tabindex="-1">
+  <section class="site-hero review-hero"><p class="site-tag">Your study progress</p><h1>Study history</h1><p class="site-intro">Review past work, notice recurring mistakes, and decide what to practise next. These records are private to your signed-in account.</p></section>
+  <div id="review-tabs" class="review-tabs" role="group" aria-label="Review category">
+    <button type="button" data-kind="writing" aria-pressed="true">Writing portfolio</button><button type="button" data-kind="speaking" aria-pressed="false">Speaking</button><button type="button" data-kind="grammar" aria-pressed="false">Grammar</button><button type="button" data-kind="test" aria-pressed="false">Tests</button><button type="button" data-kind="study" aria-pressed="false">Daily study</button>
+  </div>
+  <section id="review-panel" class="site-group" aria-labelledby="review-title">
+    <div class="review-heading"><div><h2 id="review-title">Writing portfolio</h2><p id="review-help" class="site-note"></p></div><div class="review-actions"><button type="button" id="review-refresh">Refresh</button><button type="button" id="review-export">Export category</button></div></div>
+    <p id="review-status" class="review-status" role="status" aria-live="polite">Loading study history…</p>
+    <div id="review-metrics" class="review-metrics" hidden></div>
+    <div id="daily-across-modules" class="review-weak" hidden></div>
+    <details id="review-drafts" class="review-privacy" hidden><summary>Current drafts and earlier saved writing</summary><div id="review-drafts-content"></div></details>
+    <div class="review-filters">
+      <label>Search loaded entries<input type="search" id="review-search" placeholder="Search prompt, topic or test"></label>
+      <label>Show<select id="review-filter"><option value="all">All entries</option></select></label>
+      <label>From date<input type="date" id="review-date"></label>
+    </div>
+    <div id="review-compare-actions" class="review-actions" hidden><button id="review-compare" type="button" disabled>Compare selected writing attempts (0/2)</button><button id="review-clear-compare" type="button">Clear</button></div>
+    <div id="review-comparison" hidden></div>
+    <div id="review-results" class="review-results"></div>
+    <button id="review-more" class="site-cta secondary" type="button" hidden>Load more history</button>
+  </section>
+  <details class="review-privacy"><summary>About your history</summary><p>New completed attempts appear here. Earlier progress totals and drafts on the individual practice pages are unchanged. Old answers that were never recorded cannot be reconstructed. Speaking audio remains in the browser where it was recorded. You can add your own feedback notes, export entries or remove individual history records.</p></details>
+</main>
+<footer class="site-footer"><span>French Practice</span><span>Private study history</span></footer>
+</body></html>

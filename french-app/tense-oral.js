@@ -67,7 +67,10 @@
     view.append(round,task,info(tense.level==="Literary"?"Invent your own lines and say them aloud as if reading a literary passage.":"Answer in French, out loud. There is no model answer to copy."));
     const actions=make("div",{class:"tense-actions"}), status=make("p",{class:"sr-only",role:"status"});
     const advance=done=>{
-      if(done)update(id,"spoken",false);
+      if(done){
+        update(id,"spoken",false);
+        window.GrammarCapture?.record({title:"Speak on your own",mode:"oral-prompt",topic:"Speaking practice",tense:tense.name,prompt:rows[p.index],selfAssessed:true,category:"speaking"});
+      }
       speakingClock=null;stopTicker();nextPrompt(id);rerender();document.getElementById("tense-solo-prompt")?.focus();
     };
     const timer=make("select",{"aria-label":"Speaking timer",class:"tense-select"});
@@ -203,6 +206,11 @@
     s.append(dash,stamp);
     if(blocked){s.append(info("Drill paused. Resume when you’re ready."));return s;}
     const next=(correct,model)=>{
+      if(step.kind==="say"){
+        window.GrammarCapture?.record({title:"Quick oral drills",mode:"oral-recall",topic:"Oral conjugation",tense:t.name,verb:item.v.inf,prompt:(item.p?item.p.tag+" · ":"")+(item.v.display||item.v.inf),answer:correct?"Got it":"Not yet",expected:item.forms.join(" / "),correct,selfAssessed:true,category:"oral recall"});
+      }else{
+        window.GrammarCapture?.record({title:"Quick drills",mode:"rule-choice",topic:item.v?"Auxiliary choice":"Tense choice",tense:t.name,verb:item.v?.inf,prompt:item.v?(item.v.display||item.v.inf):item.cue,answer:item.options[d.selected],expected:item.options[item.answer],correct,category:item.v?"auxiliary":"tense choice"});
+      }
       update(id,"drilled",correct);d.trials++;if(correct)d.hits++;else if(model)d.missed.push(model);
       d.i++;if(d.i===step.cards.length){d.i=0;d.n++;}
       d.done=d.n===d.steps.length;d.shown=false;d.selected=null;

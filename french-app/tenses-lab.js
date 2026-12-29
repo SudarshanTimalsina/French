@@ -135,6 +135,7 @@
       const result=C.judge(typed,answers);answer={typed,result};record("attempted");
       if(result==="correct"){record("correct");delete state.mistakes[key];}
       else state.mistakes[key]=true;
+      window.GrammarCapture?.record({title:"Conjugation practice",mode:"conjugation",topic:"Conjugation",tense:lessonBy[id].name,verb:v.inf,prompt:v.inf+" · "+(prefix?prefix+" ___":"___"),answer:typed,expected:answers.map(x=>x.full).join(" / "),correct:result==="correct",category:result==="accents"?"accents":"conjugation"});
       save();render();document.getElementById("tense-next")?.focus();
     });
     l.append(f);
@@ -215,6 +216,7 @@
         r.choices=(r.choices||0)+1;
         if(k===x.answer){r.choiceCorrect=(r.choiceCorrect||0)+1;delete state.choiceMisses[x.id];}
         else state.choiceMisses[x.id]=true;
+        window.GrammarCapture?.record({title:"Choose the tense",mode:"tense-choice",topic:"Tense choice",tense:lessonBy[x.tense]?.name||x.tense,prompt:x.prompt,answer:x.options[k].text,expected:x.options[x.answer].text,correct:k===x.answer,category:"tense choice"});
         state.last=id;save();render();$("context-feedback")?.focus();
       });
       b.lang="fr";if(chosen!==null){b.disabled=true;if(k===x.answer)b.dataset.correct="true";else if(k===chosen)b.dataset.chosen="true";}

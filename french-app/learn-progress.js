@@ -22,7 +22,18 @@
     return {version:2,days:{},resume:saved||{level:7,day:30},legacyDays:total};
   }
   function write(progress){try{localStorage.setItem(KEY,JSON.stringify(progress));return true}catch{return false}}
-  function completed(entry){return Array.isArray(entry?.done)&&new Set(entry.done.filter(i=>Number.isInteger(i)&&i>=0&&i<3)).size===3}
+  // Prior completion records have no provenance/date; never invent one.
+  function confirmation(entry,index){
+    const item=entry?.confirmations?.[index];
+    return item&&typeof item==="object"&&["completed","undone"].includes(item.status)&&Number.isSafeInteger(item.at)&&item.at>0?item:null;
+  }
+  function taskDone(entry,index){
+    const c=confirmation(entry,index);
+    if(c?.status==="completed")return true;
+    if(c?.status==="undone")return c.priorStatus==="legacy-complete";
+    return Array.isArray(entry?.done)&&entry.done.includes(index);
+  }
+  function completed(entry){return [0,1,2].every(i=>taskDone(entry,i))}
   const count=state=>Object.values(state.days).filter(completed).length;
-  window.LearnProgress={id,read,write,completed,count};
+  window.LearnProgress={id,read,write,confirmation,taskDone,completed,count};
 })();

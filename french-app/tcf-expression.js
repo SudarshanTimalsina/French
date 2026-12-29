@@ -16,6 +16,19 @@
     ["Compare the two viewpoints, then explain and justify your opinion",120,180]
   ];
   let task = 1, current, media, waiting = false, leaving = false, objectUrl, recordingId, dbPromise, timerId, timerEnd, phase, remaining;
+  // Store text-only practice snapshots independently from mutable drafts.
+  const countWords = value => (value.match(/[\p{L}\p{N}]+(?:[’'\-][\p{L}\p{N}]+)*/gu)||[]).length;
+  const fullPrompt = item => [item.prompt,...(item.documents||[]).map(d=>[d.title,d.text||d].filter(Boolean).join("\n"))].join("\n\n");
+  function capture(item, extra, options) {
+    try {
+      return window.frenchStudyHistory?.record(mode,{title:item.title,mode:"practice",task:item.task||task,promptId:item.id,prompt:fullPrompt(item),...extra},options)||null;
+    } catch { return null; }
+  }
+  const reviewLink=document.createElement("a");
+  reviewLink.href="Review.html#"+mode;reviewLink.className="site-cta secondary";
+  reviewLink.textContent=speaking?"Speaking history":"Writing portfolio";
+  $("complete").parentElement.append(reviewLink);
+  let timerUsed=false;
   let state = read();
   const used = {};
   let listMode = "all";
@@ -114,8 +127,8 @@
       example.append(setText("summary","Show worked sample"),setText("p",speaking?"A sample response, not an official script or a timing target. Try the question yourself first.":"A sample response, not an official answer. Write your own version first."),model,setText("strong","What to notice"),tip);
       answerBox.append(example);
     }
-    $("complete").textContent = state[item.id]?.done ? "Practice complete" : "Mark as practised";
-    $("complete").disabled = state[item.id]?.done === true;
+    $("complete").textContent = speaking ? (state[item.id]?.done ? "Save another practice attempt" : "Mark as practised") : (state[item.id]?.done ? "Save revision to portfolio" : "Save response to portfolio");
+    $("complete").disabled = false;
     message("");
     if (speaking) {
       resetTimer(); showAudio(null);
@@ -157,12 +170,18 @@
   $("complete").addEventListener("click",() => {
     if (!current) return;
     if (!speaking && !$("answer").value.trim()) { message("Write a response before marking this question practised."); $("answer").focus(); return; }
-    if (save(current.id,{done:true})) {
-      $("complete").textContent="Practice complete"; $("complete").disabled=true; message("Practice saved."); renderList();
+    const item=current, answer=speaking?null:$("answer").value;
+    const patch=speaking?{done:true}:{done:true,draft:answer};
+    const responseSeconds=speaking&&timerUsed&&phase!=="Preparation time"?(phase==="Time’s up"?stages[task-1][2]:Math.max(0,stages[task-1][2]-remaining)):undefined;
+    if (save(item.id,patch)) {
+      const historyId=capture(item,speaking?{finishReason:"Marked practised",...(responseSeconds!==undefined?{durationSec:responseSeconds}:{})}:{response:answer,wordCount:countWords(answer),finishReason:"Submitted"});
+      $("complete").textContent=historyId?(speaking?"Practice saved":"Response saved to portfolio"):(speaking?"Retry saving history":"Retry saving response");
+      $("complete").disabled=Boolean(historyId);
+      message(historyId?"Practice saved to your review history.":"Practice progress is saved, but your history could not be saved. Please retry.");renderList();
     } else message("This browser couldn’t save your progress.");
   });
   function updateWords() {
-    const n=($("answer").value.match(/[\p{L}\p{N}]+(?:[’'\-][\p{L}\p{N}]+)*/gu)||[]).length;
+    const n=countWords($("answer").value);
     const [,min,max]=stages[task-1];
     $("word-count").textContent=n+(n===1?" word":" words")+" · Target: "+min+"–"+max+(n>max?" · Above target":n>=min?" · Within target":"");
   }
@@ -170,6 +189,8 @@
   if (!speaking) $("answer").addEventListener("input",() => {
     if (!current) return;
     updateWords();
+    $("complete").disabled=false;
+    $("complete").textContent=state[current.id]?.done?"Save revision to portfolio":"Save response to portfolio";
     const result = save(current.id,{draft:$("answer").value});
     if (result) { if ($("exercise-status").textContent !== "Draft saved.") message("Draft saved."); }
     else message("This browser couldn’t save your draft. Copy your response before leaving.");
@@ -209,9 +230,9 @@
   function stopTracks(stream) { stream?.getTracks().forEach(track=>track.stop()); }
   async function startRecording() {
     if (!current || busy()) return;
-    const id=current.id;
+    const item=current,id=item.id;
     if (!$("playback").hidden && !confirm("Replace your current take? It will be kept until the new recording saves.")) return;
-    let stream, recorder, chunks=[], failed=false;
+    let stream, recorder, chunks=[], failed=false, recordingStarted;
     waiting=true; $("record").disabled=true; $("delete").disabled=true;
     message("Waiting for microphone permission…");
     try {
@@ -230,23 +251,26 @@
       recorder.onstop = async () => {
         stopTracks(stream);
         if (failed || leaving || recordingId !== id) return;
+        const measured=Math.max(0,Math.round((performance.now()-recordingStarted)/1000));
         waiting=true; media=null; recordingId=null;
         try {
           const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0]?.type||""});
           if (!blob.size) { message("No audio was captured. Try recording again."); return; }
           await queryDB("readwrite",s=>s.put(blob,id));
           const tracked=save(id,{done:true});
+          // Only elapsed recording time is synced; audio remains in IndexedDB.
+          const historyId=capture(item,{durationSec:measured,finishReason:"Recording saved locally"});
           if (current?.id===id) {
             showAudio(blob);
-            if (tracked) { $("complete").textContent="Practice complete"; $("complete").disabled=true; }
-            message("Recording saved in this browser. Play it back below.");
+            if (tracked) { $("complete").textContent=historyId?"Practice saved":"Save practice history"; $("complete").disabled=Boolean(historyId); }
+            message("Recording saved in this browser. Play it back below."+(historyId?"":" Practice history could not be saved; use Mark as practised to retry."));
             renderList();
           }
         } catch {
           message("This browser couldn’t save your recording. Check available storage and try again.");
         } finally { waiting=false; audioControls(false); }
       };
-      recorder.start(1000);
+      recordingStarted=performance.now(); recorder.start(1000);
       media=recorder; recordingId=id; audioControls(true);
       message("Recording…");
     } catch (e) {
@@ -257,7 +281,7 @@
     }
   }
   function resetTimer() {
-    clearInterval(timerId); timerId=null; timerEnd=null;
+    clearInterval(timerId); timerId=null; timerEnd=null;timerUsed=false;
     const [,prep,response]=stages[task-1];
     phase=prep?"Preparation time":"Response time"; remaining=prep||response;
     paintTimer(); $("timer-start").textContent="Start timer";
@@ -289,7 +313,8 @@
     $("timer-start").addEventListener("click",() => {
       if (timerId) { clearInterval(timerId); timerId=null; $("timer-start").textContent="Resume timer"; return; }
       if (!remaining) resetTimer();
-      timerEnd=Date.now()+remaining*1000; timerId=setInterval(tick,200); $("timer-start").textContent="Pause timer";
+      $("complete").disabled=false;$("complete").textContent=state[current.id]?.done?"Save another practice attempt":"Mark as practised";
+      timerUsed=true;timerEnd=Date.now()+remaining*1000; timerId=setInterval(tick,200); $("timer-start").textContent="Pause timer";
     });
     addEventListener("pagehide",()=>{
       leaving=true;

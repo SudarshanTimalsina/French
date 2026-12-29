@@ -209,6 +209,7 @@
 
 </div>
 <script src="verbs.js"></script>
+<script src="grammar-history-capture.js?v=1"></script>
 <script>
 (function(){
   "use strict";
@@ -450,6 +451,7 @@
     session.attempted++;
     if (isCorrect) session.score++;
     if (given) {
+      window.GrammarCapture?.record({title:"Conjugation session",mode:"conjugation",topic:"Conjugation",tense:tenseLabel(session.current.tenseKey),verb:session.current.verb.infinitive,prompt:session.current.subjectText+" · "+session.current.verb.infinitive,answer:input.value,expected:session.current.answer,correct:isCorrect,category:"conjugation"});
       try {
         var progress = JSON.parse(localStorage.getItem('french-conj-practice-v1')||'{}') || {};
         progress.attempts = (Number(progress.attempts)||0)+1;
