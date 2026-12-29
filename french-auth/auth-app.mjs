@@ -1,6 +1,6 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=avatar-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=reading-attempts-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';

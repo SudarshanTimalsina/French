@@ -59,7 +59,7 @@ for (const name of html) {
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=avatar-1"><script type="module" src="auth-app.mjs?v=avatar-1"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=avatar-1"><script type="module" src="auth-app.mjs?v=reading-attempts-1"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"');
   // Keep a helpful message visible even while the authenticated page is hidden.
   page = page.replace(/(<body\b[^>]*>)/i,'$1<div id="account-gate" role="status"><p>Opening French Practice…</p><noscript>Turn on JavaScript to sign in.</noscript></div>');

@@ -222,6 +222,17 @@ body.exam .wrap{max-width:1120px}
 .hist{font-size:13px;color:var(--muted);display:grid;gap:4px;margin-top:10px}
 .cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:16px 0;padding:14px 16px;background:var(--sun-soft);border:1px solid #f3dd8d;border-radius:14px}
 
+
+/* Attempt details are available with explanations, not before answering. */
+.attempt-history{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:16px 0;background:var(--surface)}
+.attempt-history summary{font-weight:700;cursor:pointer;color:var(--brand-ink)}
+.attempt-entry{padding:12px 0;border-top:1px solid var(--line);margin-top:10px}
+.attempt-entry-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px}
+.attempt-result{font-weight:700;padding:3px 9px;border-radius:20px}
+.attempt-result.ok{color:var(--ui-good-ink,#166534);background:var(--ok-soft)}
+.attempt-result.no{color:var(--ui-bad-ink,#971d27);background:var(--bad-soft)}
+.attempt-entry p{margin:8px 0 3px;overflow-wrap:anywhere;font-size:15px}
+.attempt-entry small{display:block;color:var(--muted);font-size:12px}
 </style>
 
 <link rel="stylesheet" href="site.css"><script defer src="tcf-comprehension-samples.js"></script>
@@ -267,6 +278,57 @@ function setFlag(id,on){P.f=P.f||{};if(flagged(id)===on)return;P.f[id]=[on?1:0,M
 function flagControl(id){return el("button",{class:"btn sm practice-flag","aria-pressed":String(flagged(id)),onclick:()=>{setFlag(id,!flagged(id));render();document.querySelector(".practice-flag")?.focus()}},flagged(id)?"⚑ Unflag":"⚐ Flag")}
 function flagIds(){return Q.filter(q=>flagged(q.n)).map(q=>q.n)}
 function openFlags(){view="flagged";S=null;try{history.replaceState(null,"","#flagged")}catch(e){}render();window.scrollTo(0,0)}
+// Append-only account-synced detailed history is separate from scores and flags.
+const ATTEMPT_PREFIX="tcf-reading-attempts-v1-",ATTEMPT_SHARDS=8;
+let historySaveError=false;
+const attemptKey=id=>ATTEMPT_PREFIX+(Number(id)%ATTEMPT_SHARDS);
+function readAttempts(id){
+  try{const raw=JSON.parse(localStorage.getItem(attemptKey(id))||"{}");return raw&&typeof raw==="object"&&!Array.isArray(raw)?raw:{}}catch{return {}}
+}
+function attemptContext(q,session,i=session.i){
+  const placement=session.placements?.[i];
+  if(placement)return {test:placement.test,position:placement.number};
+  const test=Number(session.test);
+  if(!test)return {};
+  // The original placement, not the index in a filtered flagged-question list.
+  return {test,position:q.ap.find(([t,n])=>t===test&&n===i+1)?.[1]??q.ap.find(([t])=>t===test)?.[1]};
+}
+function saveAttempt(id,option,when,mode,context={},eventId){
+  if(!Number.isInteger(option)||option<0||option>3)return;
+  const q=BY[id];if(!q)return;
+  const knownTime=Number.isSafeInteger(when)&&when>0;
+  const timestamp=knownTime?when:Date.now();
+  const token=globalThis.crypto?.getRandomValues?Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join(""):Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const row=[Number(id),timestamp,option,option===q.a?1:0,mode,Number(context.test)||0,Number(context.position)||0];
+  // Older resumed exams may have a saved choice but no selection time.
+  // In that case label the actual submission time, never invent a selection time.
+  if(!knownTime)row.push("submitted");
+  try{
+    const data=readAttempts(id),key=eventId||timestamp.toString(36)+"-"+token;
+    if(Object.hasOwn(data,key))return;
+    data[key]=row;localStorage.setItem(attemptKey(id),JSON.stringify(data));
+  }catch{historySaveError=true;}
+}
+function attemptHistory(q){
+  const rows=Object.values(readAttempts(q.n)).filter(r=>Array.isArray(r)&&r[0]===Number(q.n)&&Number.isSafeInteger(r[1])&&Number.isFinite(new Date(r[1]).getTime())&&Number.isInteger(r[2])&&r[2]>=0&&r[2]<=3&&(r[3]===0||r[3]===1)).sort((a,b)=>b[1]-a[1]);
+  const previous=Math.max(0,(P.q[q.n]?.[0]||0)-rows.length);
+  const details=el("details",{class:"attempt-history"},el("summary",{},"Attempt history ("+rows.length+")"));
+  if(historySaveError)details.append(el("p",{class:"lead"},"An attempt could not be saved. Your regular progress is unchanged."));
+  if(previous){
+    const last=P.q[q.n],lastKnown=!rows.length&&last?.[2]?" Latest recorded result: "+(last[1]?"correct":"wrong")+", "+new Date(last[2]).toLocaleString()+".":"";
+    details.append(el("p",{class:"lead"},previous+" earlier attempt"+(previous===1?"":"s")+" recorded in your progress before detailed logging began. The selected options were not saved."+lastKnown));
+  }
+  if(!rows.length)details.append(el("p",{class:"lead"},"No detailed attempts recorded yet."));
+  for(const [id,time,choice,ok,mode,test,position,timeKind] of rows){
+    const context=(test&&position?testLabel(test)+" · Q"+position+" · ":"")+(mode==="x"?"Timed exam":mode==="e"?"End-of-round practice":"Practice");
+    details.append(el("div",{class:"attempt-entry"},
+      el("div",{class:"attempt-entry-top"},el("time",{datetime:new Date(time).toISOString()},(timeKind==="submitted"?"Submitted ":"")+new Date(time).toLocaleString()),el("span",{class:"attempt-result "+(ok?"ok":"no")},ok?"Correct":"Wrong")),
+      el("p",{},"Selected "+("ABCD"[choice])+" · "+(q.o[choice]||"")),
+      el("small",{},context),
+      timeKind==="submitted"?el("small",{},"Original selection time unavailable."):null));
+  }
+  return details;
+}
 function record(id,ok,practice=false){if(practice&&!ok)setFlag(id,true);const o=P.q[id]||[0,0,0];P.q[id]=[o[0]+1,ok?1:0,Date.now()];const k=dayKey();P.d[k]=(P.d[k]||0)+1;queueSave()}
 const st=id=>{const p=P.q[id];return !p?"new":p[1]?"ok":"no"};
 function streak(){let n=0,d=new Date();if(!P.d[dayKey(d)])d.setDate(d.getDate()-1);while(P.d[dayKey(d)]>0){n++;d.setDate(d.getDate()-1)}return n}
@@ -521,19 +583,20 @@ function vNumber(){
 
 /* ---------- practice / study session ---------- */
 function start(cfg){
-  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
+  S={...cfg,i:cfg.at||0,ans:cfg.ans||{},answerTimes:{},shown:{},en:cfg.study||(S?S.en:false),done:false,review:false};
   render();window.scrollTo(0,0);
 }
 function quit(){S=null;render();window.scrollTo(0,0)}
 function answer(k){
-  if(S.study||S.review)return;
+  if(!S||S.done||S.study||S.review)return;
   const id=S.ids[S.i],key=sessionKey();if(S.ans[key]!=null&&S.feedback)return;
-  S.ans[key]=k;
-  if(S.feedback){S.shown[key]=true;record(id,k===BY[id].a,true)}
+  S.ans[key]=k;S.answerTimes[key]=Date.now();
+  if(S.feedback){S.shown[key]=true;record(id,k===BY[id].a,true);saveAttempt(id,k,S.answerTimes[key],"p",attemptContext(BY[id],S))}
   render();
 }
 function finish(){
-  if(!S.feedback)S.ids.forEach((id,i)=>{const key=sessionKey(i);if(S.ans[key]!=null)record(id,S.ans[key]===BY[id].a,true)});
+  if(!S||S.done||S.study||S.review)return;
+  if(!S.feedback)S.ids.forEach((id,i)=>{const key=sessionKey(i),a=S.ans[key];if(a!=null){record(id,a===BY[id].a,true);saveAttempt(id,a,S.answerTimes[key],"e",attemptContext(BY[id],S,i))}});
   S.done=true;S.review=false;
   if(S.kind==="test"&&S.pos){let e=0,c=0;S.ids.forEach((id,i)=>{if(S.ans[id]===BY[id].a){e+=POS[i];c++}});P.t[S.test]=[c,S.ids.length,Date.now(),e];queueSave()}
   render();window.scrollTo(0,0);
@@ -566,7 +629,7 @@ function vSession(){
     const ex=el("div",{class:"explain"},el("h3",{},"Why"),el("p",{},q.ex));
     if(q.fx)ex.append(el("h3",{},"Step by step"),el("p",{},q.fx));
     const v=parseVocab(q.v);if(v.length)ex.append(el("h3",{},"Vocabulary"),el("dl",{class:"vocab"},...v.flatMap(([a,b])=>[el("dt",{},a),el("dd",{},b)])));
-    root.append(ex);
+    root.append(ex,attemptHistory(q));
   }
   const ap=q.ap.map(([t,n])=>`${t==41?"Extra":"T"+t} Q${n}`).join(", ");
   root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")));
@@ -594,7 +657,7 @@ function vResult(){
 
 /* ---------- exam mode (TCF Canada, compréhension écrite: 39 questions, 60 min) ---------- */
 let xt=null;
-function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,flags,elim,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,flags,elim,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
+function saveE(){try{if(E&&(E.screen==="q"||E.screen==="summary")){const {ids,title,test,ans,answerTimes,flags,elim,i,end,startedAt}=E;localStorage.setItem(LSX,JSON.stringify({ids,title,test,ans,answerTimes,flags,elim,i,end,startedAt}))}else localStorage.removeItem(LSX)}catch(e){}}
 function randomExam(){
   const ids=[];
   for(const l of LV){const pool=Q.filter(q=>q.l===l).map(q=>q.n),fresh=shuffle(pool.filter(i=>st(i)==="new")),rest=shuffle(pool.filter(i=>st(i)!=="new"));
@@ -602,11 +665,11 @@ function randomExam(){
   return ids;
 }
 function startExam(title,ids,test){
-  E={ids,title,test,ans:{},flags:{},elim:{},i:0,end:Date.now()+3600e3,startedAt:Date.now(),screen:"q",warned:{},hideTimer:false,confirm:false};
+  E={ids,title,test,ans:{},answerTimes:{},flags:{},elim:{},i:0,end:Date.now()+3600e3,startedAt:Date.now(),screen:"q",warned:{},hideTimer:false,confirm:false};
   runTimer();saveE();render();window.scrollTo(0,0);
 }
 function resumeExam(){
-  try{const j=JSON.parse(localStorage.getItem(LSX));if(!j)return;E={...j,screen:"q",warned:{},hideTimer:false,confirm:false};
+  try{const j=JSON.parse(localStorage.getItem(LSX));if(!j)return;E={...j,screen:"q",warned:{},hideTimer:false,confirm:false,answerTimes:j.answerTimes||{}};
     if(E.end<=Date.now()){xFinish();return}runTimer();render()}catch(e){}
 }
 function runTimer(){clearInterval(xt);xt=setInterval(xTick,500)}
@@ -621,14 +684,21 @@ function xTick(){
   if(r<=0)xFinish();
 }
 function xFinish(){
+  if(!E||E.screen==="result")return;
   clearInterval(xt);
   const n=E.ids.length,ans=E.ans,secs=Math.min(3600,Math.round((Date.now()-E.startedAt)/1000));
-  for(const id of E.ids)if(ans[id]!=null)record(id,ans[id]===BY[id].a);
+  E.ids.forEach((id,i)=>{if(ans[id]!=null){
+    // A resumed exam on another device identifies the same final attempt.
+    const eventId=Number.isSafeInteger(E.startedAt)?"exam-"+E.startedAt.toString(36)+"-"+id+"-"+i:undefined;
+    if(eventId&&Object.hasOwn(readAttempts(id),eventId))return;
+    record(id,ans[id]===BY[id].a);
+    saveAttempt(id,ans[id],E.answerTimes?.[id],"x",attemptContext(BY[id],E,i),eventId);
+  }});
   let earned=0,score=0;E.ids.forEach((id,i)=>{if(ans[id]===BY[id].a){score++;earned+=POS[i]}});
   const ts=Date.now();P.x[ts]=[E.title,score,n,secs,ts,earned];if(E.test)P.t[E.test]=[score,n,ts,earned];queueSave();
   E.screen="result";E.score=score;E.secs=secs;saveE();render();window.scrollTo(0,0);
 }
-function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;saveE();render()}
+function xSet(k){const id=E.ids[E.i];E.ans[id]=E.ans[id]===k?null:k;E.answerTimes=E.answerTimes||{};if(E.ans[id]==null)delete E.answerTimes[id];else E.answerTimes[id]=Date.now();saveE();render()}
 function xGo(i){E.i=i;E.screen="q";E.confirm=false;saveE();render();window.scrollTo(0,0)}
 function xFlag(){const id=E.ids[E.i];E.flags[id]=!E.flags[id];saveE();render()}
 function vExamSetup(){

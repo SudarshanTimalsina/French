@@ -9,8 +9,9 @@ const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd
 const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
 export const NEW_SYNC_KEYS = Object.freeze([THEME_KEY,PROFILE_PHOTO_KEY,"ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
 export const LISTENING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-listening-attempts-v1-"+i));
+export const READING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-reading-attempts-v1-"+i));
 export const PROGRESS_KEYS = Object.freeze([
-  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS,
+  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS, ...READING_ATTEMPT_KEYS,
   "french-course-v1", "french-learn-v2", "french-tcf-prep-v1", "french-tcf-study-v2",
   "french-tcf-writing-v1", "french-tcf-speaking-v1", "french-tcf-exam-lab-v1",
   "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1",
@@ -174,6 +175,17 @@ function combineFields(key,path,base,cloud,local,tracked) {
 function merge(key, previousValue, cloudValue, localValue, tracked) {
   if (!KEYS.has(key)) throw new TypeError("Not a cloud progress key: " + key);
   const cloud = parse(key,cloudValue), local = parse(key,localValue), previous = parse(key,previousValue);
+  // Preserve every existing detailed reading attempt across devices and backup
+  // imports. Stable exam event ids keep a resumed exam's duplicate log entry
+  // from being stored twice; the already-acknowledged cloud entry wins.
+  if (READING_ATTEMPT_KEYS.includes(key)) {
+    if (previous === MISSING && cloud === MISSING && local === MISSING) return null;
+    const out = {};
+    for (const source of [cloud,previous,local]) if (object(source)) {
+      for (const [id,row] of Object.entries(source)) if (!Object.hasOwn(out,id)) out[id] = row;
+    }
+    return JSON.stringify(out);
+  }
   if (tracked && localValue != null && local === MISSING) return cloud !== MISSING ? JSON.stringify(cloud) : null;
   const merged = combine(key,[],previous,cloud,local,tracked);
   return merged === MISSING ? null : JSON.stringify(merged);
