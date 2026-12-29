@@ -168,24 +168,101 @@
     }
     paintTable();
   }
-  const ruleData=[
-    ['-tion / -sion','Usually feminine','une décision, une situation, une solution, une discussion','A useful tendency, not an absolute rule.'],
-    ['-té / -tude','Often feminine','la qualité, la sécurité, la liberté, une habitude','Exceptions: le côté, le comité, le traité.'],
-    ['-ance / -ence / -esse','Often feminine','une chance, une expérience, la richesse','Exception: le silence.'],
-    ['-age','Usually masculine','un voyage, un message, un village, un logement','Exceptions: une image, une page, une plage, une cage.'],
-    ['-ment / -isme','Usually masculine','un développement, un logement, un changement, le tourisme','Learn the full article, not only the ending.'],
-    ['-eau','Often masculine','un bureau, un tableau, un bateau, un réseau','Exceptions: l’eau (f.), la peau.'],
-    ['Final -e traps','Memorize the masculine traps','un problème, un thème, un système, un diplôme','The final e does not mean feminine.'],
-    ['-eur','Mixed: learn the meaning','la chaleur, la douleur, la couleur, une erreur; un moteur, le bonheur','Do not assume -eur always means a male person.'],
-    ['l’ hides the gender','Say un / une or learn m. / f.','l’école (f.), l’hôtel (m.), l’eau (f.), l’emploi (m.)','For mass nouns, use the correct partitive in a real sentence: de l’eau, du pain, de la farine.'],
-    ['H aspiré','No elision; keep le / la','le héros, le hasard, la hauteur, la honte','Contrast l’homme, l’heure, l’hôtel. Learn aspirated h word by word.'],
-    ['Same word, different gender','Meaning changes','le livre (book) / la livre (pound); le tour (turn) / la tour (tower); le poste (job) / la poste (post office)','The English hint is essential for these nouns.'],
-    ['Possessives before vowels','Mon does not prove masculine','mon amie, mon école, mon adresse are feminine; mon bureau is masculine','Use ma before a consonant in a feminine word: ma voiture.'],
-    ['People & plurals','Learn the specific form','un ami / une amie; un collègue / une collègue; une personne (f. regardless of sex)','Les, des and mes hide gender. Learn the singular when possible: la chaussure → les chaussures; les vacances (f. pl.).']
+  // Reference tables: these are mnemonic spelling tendencies, not universal rules.
+  const patternRows=[
+    ['-ment','Masculine','un gouvernement, un logement, un changement, un paiement, un abonnement','une jument (not the productive suffix -ment)'],
+    ['-age','Masculine','un voyage, un message, un village, un fromage, un avantage, un stage, un âge','une image, une page, une plage, une cage, une nage, une rage'],
+    ['-eau','Masculine','un bureau, un tableau, un bateau, un cadeau, un réseau, un château, un niveau','l’eau (f.), la peau'],
+    ['-isme','Masculine','le tourisme, le réalisme, le racisme, le mécanisme, le capitalisme','No common exception to memorize for this suffix.'],
+    ['-ier','Masculine tendency','un dossier, un quartier, un métier, un calendrier, un panier, un chantier','Do not confuse -ier with -ière (une frontière, une manière).'],
+    ['-oir','Masculine tendency','un miroir, un couloir, un devoir, un espoir, un pouvoir, un soir','Do not confuse -oir with -oire (une histoire, une mémoire).'],
+    ['-al','Masculine tendency','un journal, un animal, un festival, un hôpital, un signal','No common exception in this example group. Contrast feminine nouns ending in -ale.'],
+    ['-tion / -sion','Feminine','une situation, une décision, une solution, une formation, une discussion, une autorisation','un bastion (spelling only). Other -ion words can be masculine: un avion, un camion.'],
+    ['-té','Feminine tendency','la santé, la qualité, la liberté, la sécurité, une activité, une possibilité','un été, un côté, un comité, un traité, un arrêté, un pâté'],
+    ['-tude','Feminine','une habitude, une attitude, une étude, une inquiétude, une certitude, une solitude','A strong tendency; still learn the article.'],
+    ['-ance','Feminine','une connaissance, une assurance, une naissance, une distance, une chance, une confiance','A strong tendency; learn the full noun.'],
+    ['-ence','Feminine','une différence, une expérience, une présence, une absence, une urgence, une compétence','le silence'],
+    ['-esse','Feminine','une adresse, une richesse, une vitesse, une jeunesse, une promesse, une faiblesse','A strong tendency; not every similar spelling is this suffix.'],
+    ['-ure','Feminine tendency','une facture, une voiture, une culture, une ouverture, une fermeture, une mesure, une blessure','un murmure, le mercure'],
+    ['-ée','Feminine tendency','une année, une journée, une soirée, une idée, une arrivée, une entrée','un musée, un lycée, un trophée, un apogée'],
+    ['-ette','Feminine tendency','une recette, une assiette, une baguette, une serviette, une tablette, une étiquette','un squelette'],
+    ['-ie','Feminine tendency','une vie, une économie, une industrie, une maladie, une pharmacie, une sortie','un génie, un incendie, un parapluie'],
+    ['-té / -é (contrast)','Mixed when written -é','la liberté, la société, la beauté / un marché, un café, un résumé, un congé','Do not use the single letter é as a feminine rule.'],
+    ['-eur','Mixed','la chaleur, la couleur, la douleur, une erreur, une valeur / un moteur, le bonheur, un ordinateur','Learn by meaning. Person nouns may have separate feminine forms.'],
+    ['-on','Mixed','une maison, une raison, une saison, une chanson, une leçon / un salon, un camion, un ballon, un bouton','The ending -on alone is not enough.'],
+    ['-ique','Mixed','la musique, la politique, une technique / le plastique, le numérique, un graphique','Gender depends on the noun and sometimes its meaning.'],
+    ['Final -e','Mixed','une table, une voiture, une école / un problème, un système, un thème, un programme','The letter e does not prove feminine.']
   ];
+  const exceptionRows=[
+    ['Looks masculine: -age','une image, une page, une plage, une cage, une nage, une rage'],
+    ['Looks masculine: -eau','l’eau (f.), la peau'],
+    ['Looks feminine: -té','un été, un côté, un comité, un traité, un pâté, un arrêté'],
+    ['Looks feminine: -ée','un musée, un lycée, un trophée, un apogée'],
+    ['Looks feminine: -ure / -ence / -ette','un murmure, le mercure, le silence, un squelette'],
+    ['Looks feminine: -ie','un génie, un incendie, un parapluie'],
+    ['Masculine words with a final -e','un problème, un système, un programme, un thème, un diplôme, un service, un modèle, un domaine, un rôle, un manque, un risque, un exemple, un article, un texte, un compte, un groupe, un échange'],
+    ['Feminine words without a final -e','la main, la fin, la nuit, la voix, la paix, la fois, la loi, la foi, la soif, la faim, la peur, la fleur, la sœur, la mer, la clé, la forêt, la dent, la chanson, la leçon, la raison, la maison'],
+    ['Vowel or silent h: masculine','un emploi, un entretien d’embauche, un avis, un accord, un accès, un achat, un endroit, un appareil, un outil, un hôtel, un hôpital, un homme, un hiver'],
+    ['Vowel or silent h: feminine','une école, une adresse, une amie, une erreur, une occasion, une offre, une annonce, une économie, une ambiance, une aide, une heure, une habitude, une histoire, une information']
+  ];
+  const topicRows=[
+    ['Family & personal life','un père, un frère, un mari, un fils, un garçon, un voisin, un ami','une mère, une sœur, une femme, une fille, une voisine, une amie, une famille, une personne','mon père / ma mère; mon amie'],
+    ['Home & accommodation','un appartement, un logement, un immeuble, un salon, un balcon, un loyer, un étage, un bureau','une maison, une chambre, une cuisine, une salle, une fenêtre, une porte, une adresse','chercher un logement; visiter une maison'],
+    ['Work & employment','un travail, un emploi, un métier, un salaire, un contrat, un entretien, un collègue, un poste','une entreprise, une carrière, une réunion, une tâche, une compétence, une expérience, une collègue','postuler à un emploi; avoir une expérience'],
+    ['Education & learning','un cours, un examen, un diplôme, un étudiant, un exercice, un manuel, un devoir','une école, une université, une formation, une classe, une leçon, une matière, une note, une étudiante','passer un examen; suivre une formation'],
+    ['Travel & transport','un voyage, un billet, un train, un bus, un avion, un aéroport, un trajet, un véhicule','une voiture, une gare, une station, une route, une destination, une réservation, une valise','prendre le train; faire une réservation'],
+    ['Shopping & services','un magasin, un supermarché, un prix, un produit, un achat, un remboursement, un reçu','une boutique, une facture, une réduction, une commande, une livraison, une garantie, une dépense','demander un remboursement; payer une facture'],
+    ['Food & restaurants','un restaurant, un repas, un plat, un menu, un dessert, un fromage, un légume','une boisson, une salade, une soupe, une recette, une assiette, une table, une addition','commander un plat; demander l’addition'],
+    ['Health & wellbeing','un médecin, un rendez-vous, un traitement, un médicament, un symptôme, un hôpital','une maladie, une douleur, une blessure, une ordonnance, une pharmacie, une consultation, la santé','prendre un rendez-vous; suivre une ordonnance'],
+    ['Money & administration','un compte, un budget, un impôt, un permis, un formulaire, un document, un dossier, un gouvernement','une banque, une carte, une taxe, une assurance, une demande, une autorisation, une démarche, une aide','remplir un formulaire; faire une demande'],
+    ['Technology & media','un ordinateur, un téléphone, un écran, un site, un réseau, un message, un fichier, un article','une application, une connexion, une donnée, une information, une nouvelle, une image, une vidéo','envoyer un message; télécharger une application'],
+    ['Environment & society','un climat, un déchet, un paysage, un quartier, un citoyen, un changement, un débat','une pollution, une ressource, une énergie, une forêt, une population, une société, une loi, une mesure','protéger l’environnement; réduire la pollution'],
+    ['Opinions & arguments','un avis, un argument, un avantage, un inconvénient, un exemple, un problème, un risque, un effet','une opinion, une raison, une idée, une conséquence, une solution, une décision, une possibilité, une priorité','présenter un argument; proposer une solution'],
+    ['Leisure & culture','un sport, un film, un livre, un concert, un musée, un spectacle, un loisir','une activité, la musique, une chanson, une exposition, une bibliothèque, une fête, une visite','lire un livre; visiter une exposition'],
+    ['Time & daily routine','un jour, un matin, un soir, un mois, un an, un moment, un horaire','une journée, une matinée, une soirée, une semaine, une année, une heure, une minute','un jour de congé; une journée chargée']
+  ];
+  const meaningRows=[
+    ['livre','le livre — book','la livre — pound (weight or currency)'],
+    ['tour','le tour — turn, circuit','la tour — tower'],
+    ['poste','le poste — job or position','la poste — postal service'],
+    ['mémoire','le mémoire — academic dissertation','la mémoire — memory'],
+    ['mode','le mode — method or mode','la mode — fashion'],
+    ['manche','le manche — handle','la manche — sleeve or round'],
+    ['page','le page — historical attendant','la page — page of a book'],
+    ['voile','le voile — veil','la voile — sail'],
+    ['moule','le moule — mould','la moule — mussel'],
+    ['critique','le critique — male critic','la critique — criticism or female critic'],
+    ['garde','le garde — male guard','la garde — custody or female guard'],
+    ['espace','un espace — space','une espace — typographic space']
+  ];
+  const agreementRows=[
+    ['Subject and noun are separate','Elle est entrée dans le bureau. / Il est entré dans la maison.','Entrée/entré agrees with the subject using être; bureau and maison have their own gender.'],
+    ['Adjective agreement','un nouvel emploi / une nouvelle expérience; un problème important / une décision importante','The adjective follows the noun it describes, not the speaker.'],
+    ['Possessive + vowel','mon amie / mon école / mon adresse; ma sœur / ma voiture','Mon, ton, son replace ma, ta, sa before a feminine vowel or silent h. They do not make the noun masculine.'],
+    ['Demonstrative','ce bureau / cet emploi / cet hôtel / cette école / ces maisons','Cet is masculine before vowel or silent h. Cette is feminine.'],
+    ['Partitives & prepositions','du pain / de la farine / de l’eau; au bureau / à la maison / à l’école; du bureau / de la maison','du = de + le and au = à + le; de la and à la are feminine; l’ hides gender.'],
+    ['COD with avoir','J’ai acheté une voiture. → Je l’ai achetée. / J’ai acheté un vélo. → Je l’ai acheté.','A past participle agrees with a preceding direct object (COD), not an indirect object (COI).'],
+    ['COI contrast','J’ai parlé à ma sœur. → Je lui ai parlé.','Lui replaces à + person here; no past participle agreement with this COI.'],
+    ['Same person, differing noun gender','une personne (f.) / un individu (m.); un collègue / une collègue','Some nouns have fixed grammatical gender; others change article with the referent.'],
+    ['Elision & aspirated h','l’homme (m.), l’heure (f.), l’hôtel (m.) / le héros, le hasard, la hauteur, la honte','Vowels and silent h take l’; aspirated h blocks elision. Learn h words individually.'],
+    ['Plural hides gender','le travail → les travaux; la chaussure → les chaussures; les vacances (f. pl.)','Les, des, mes and ces don’t tell you gender; learn the singular where one exists.'],
+    ['Word family: new noun, new gender','le travail / la travailleuse; le changement / la modification; le développement / la croissance','Related words may have different genders. Memorize each noun with its own article.']
+  ];
+  function referenceTable(title,desc,heads,rows){
+    return el('section',{style:'margin-top:24px;min-width:0'},el('h3',{},title),el('p',{class:'ng-muted'},desc),
+      el('div',{class:'ng-table-wrap',tabindex:'0',role:'region','aria-label':title},
+        el('table',{class:'ng-table',style:'min-width: 600px'},el('thead',{},el('tr',{},heads.map(h=>el('th',{scope:'col'},h)))),
+          el('tbody',{},rows.map(r=>el('tr',{},el('th',{scope:'row',style:'font-weight:700;color:var(--ui-ink)'},r[0]),...r.slice(1).map(v=>el('td',{},v))))))));
+  }
   function rules(){
-    const n=el('section',{class:'ng-panel'},el('h2',{},'Learn patterns, not just a giant list'),el('p',{class:'ng-muted'},'French noun endings are tendencies, not guarantees. Recall article + noun as one chunk. Learn exceptions explicitly.'),el('div',{class:'ng-rules'},ruleData.map(([title,rule,ex,tip])=>el('article',{class:'ng-rule'},el('h3',{},title),el('b',{},rule),el('p',{lang:'fr'},ex),el('p',{},tip)))));
-    n.append(el('div',{class:'ng-row',style:'margin-top:18px'},button('Practise tricky nouns',()=>{options.deck='tricky';options.topic='all';setTab('practice');},'ng-primary'),button('Download all noun cards',()=>csv(words))));
+    const n=el('section',{class:'ng-panel',style:'min-width:0'},el('h2',{},'Noun gender reference'),el('p',{class:'ng-muted'},'Learn these patterns first, then practise the high-frequency nouns. Endings are clues, never guarantees. There are many exceptions; the words below are useful examples, not an exhaustive dictionary or an official TCF list.'));
+    n.append(referenceTable('1. Common endings','Read across: ending → likely gender → examples → exceptions. Pay special attention to mixed endings.',['Ending','Likely gender','Examples','Exceptions / traps'],patternRows),
+      referenceTable('2. Exceptions and words worth memorizing','Start with these common traps. Some break an ending tendency; others simply show why spelling or l’ can mislead you.',['Pattern or trap','Learn these with the article'],exceptionRows),
+      referenceTable('3. TCF vocabulary by situation','Practise these article + noun chunks aloud. Themes cover common everyday, workplace and discussion situations.',['Topic','Masculine nouns','Feminine nouns','Useful phrases'],topicRows),
+      referenceTable('4. Same spelling, different gender or meaning','Learn the meaning as well as the article. Some people nouns vary with the person.',['Word','Masculine meaning','Feminine meaning'],meaningRows),
+      referenceTable('5. Use gender correctly in sentences','Gender matters for articles, adjectives, possessives, COD agreement and more. These examples connect your vocabulary to speaking and writing.',['Grammar point','French examples','What to notice'],agreementRows),
+      el('p',{class:'ng-muted'},'Further reference: ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/21852/la-grammaire/le-nom/genre-des-noms/noms-masculins-se-terminant-en-8209ee',target:'_blank',rel:'noopener noreferrer'},'OQLF: nouns ending in -ée'),'; ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/23772/la-grammaire/le-nom/genre-des-noms/noms-feminins-employes-indument-au-masculin',target:'_blank',rel:'noopener noreferrer'},'commonly confused feminine nouns'),'; ',el('a',{href:'https://vitrinelinguistique.oqlf.gouv.qc.ca/23771/la-grammaire/le-nom/genre-des-noms/noms-masculins-employes-indument-au-feminin',target:'_blank',rel:'noopener noreferrer'},'commonly confused masculine nouns'),'.'));
+    n.append(el('div',{class:'ng-row',style:'margin-top:18px'},button('Practise tricky nouns',()=>{options.deck='tricky';options.topic='all';setTab('practice');},'ng-primary'),button('Browse all nouns',()=>setTab('words')),button('Download all noun cards',()=>csv(words))));
     box.replaceChildren(n);
   }
   function progress(){
