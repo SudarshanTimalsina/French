@@ -1,8 +1,9 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=theme-2';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=avatar-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
+import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';
 
 const VERSION = '13.5.1';
 const sdk = 'https://www.gstatic.com/firebasejs/'+VERSION+'/firebase-';
@@ -222,6 +223,7 @@ function renderAccount(user, store, synced, auth, SDK) {
   const display=(user.displayName||'French learner').trim()||'French learner';
   const initials=display.split(/\s+/).filter(Boolean).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase();
   const avatar=document.createElement('span');avatar.className='account-avatar';avatar.textContent=initials;avatar.setAttribute('aria-hidden','true');
+  const mini=document.createElement('span');mini.className='account-trigger-avatar';mini.setAttribute('aria-hidden','true');mini.textContent=initials;
   const profile=document.createElement('div');profile.className='account-profile';
   const info=document.createElement('div');info.className='account-profile-info';
   const name=document.createElement('strong');name.textContent=display;
@@ -292,11 +294,11 @@ function renderAccount(user, store, synced, auth, SDK) {
   }
   const help=document.createElement('a');help.className='account-settings-link';help.href='Help.html';help.textContent='Help & privacy';
   const lower=document.createElement('div');lower.className='account-drawer-footer';lower.append(help,signOut);
-  shell.append(heading,profile,syncSection,renderThemePicker({store}),actions,lower);
+  shell.append(heading,profile,renderProfilePhoto({store,avatars:[avatar,mini],initials}),syncSection,renderThemePicker({store}),actions,lower);
   document.body.append(shell);
   const trigger=document.createElement('button');trigger.type='button';trigger.className='account-trigger';
   trigger.setAttribute('aria-label','Open your account');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','your-account');
-  const mini=document.createElement('span');mini.className='account-trigger-avatar';mini.setAttribute('aria-hidden','true');mini.textContent=initials;
+
   const label=document.createElement('span');label.textContent='Account';
   trigger.append(mini,label);
   const header=document.querySelector('.site-header__inner');
@@ -361,6 +363,7 @@ async function init(){
       const refreshTheme=()=>{
         applyTheme(store.local);
         document.dispatchEvent(new Event('french-theme-restored'));
+        document.dispatchEvent(new Event('french-photo-restored'));
       };
       // Apply the signed-in account's cached theme while its cloud data loads.
       // Never display a preference belonging to another account.
@@ -400,7 +403,7 @@ async function init(){
       window.frenchProgressStorage=store.local;
       refreshTheme();
       addEventListener('storage',event=>{
-        if(event.key==='french:account:v1:'+user.uid+':'+THEME_KEY && current===store)refreshTheme();
+        if(current===store && [THEME_KEY,PROFILE_PHOTO_KEY].some(key=>event.key==='french:account:v1:'+user.uid+':'+key))refreshTheme();
       });
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
       await exchangeScripts();

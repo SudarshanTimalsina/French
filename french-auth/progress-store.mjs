@@ -1,4 +1,7 @@
-import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=theme-2';
+import { PROGRESS_KEYS, NEW_SYNC_KEYS, mergeProgress, rebaseProgress } from './progress-merge.mjs?v=avatar-1';
+import { PROFILE_PHOTO_KEY } from './profile-photo.mjs?v=avatar-1';
+// Profile media is account-only and is not included in portable study backups.
+const backupKeys=PROGRESS_KEYS.filter(key=>key!==PROFILE_PHOTO_KEY);
 export const allowlistedProgress = new Set(PROGRESS_KEYS);
 export const BUNDLE_VERSION = 1;
 export const MAX_SECTION_LENGTH = 180000;
@@ -7,7 +10,7 @@ const parse = raw => { try { return JSON.parse(raw); } catch { return null; } };
 function valid(value) { return typeof value === 'string' && value.length <= MAX_SECTION_LENGTH && parse(value) !== null; }
 export function exportProgress(storage) {
   const sections=Object.create(null);
-  for (const key of PROGRESS_KEYS) {
+  for (const key of backupKeys) {
     const raw=storage.getItem(key);
     if (valid(raw)) sections[key]=raw;
   }
@@ -17,7 +20,7 @@ export function parseBackup(input) {
   const value=parse(input);
   if(!value || value.format!=='french-practice-progress' || value.v!==BUNDLE_VERSION || !value.sections) throw new Error('Choose a French Practice progress backup.');
   const output=Object.create(null);
-  for(const key of PROGRESS_KEYS) if(valid(value.sections[key])) output[key]=value.sections[key];
+  for(const key of backupKeys) if(valid(value.sections[key])) output[key]=value.sections[key];
   if(!Object.keys(output).length) throw new Error('No saved progress found in that file.');
   return output;
 }
@@ -124,7 +127,7 @@ export function makeProgressStore({storage,uid,remote,onState=()=>{}}) {
     }
   }
   function importSections(sections){
-    for(const key of PROGRESS_KEYS){
+    for(const key of backupKeys){
       const next=sections[key];
       if(valid(next)){
         const current=load(key);

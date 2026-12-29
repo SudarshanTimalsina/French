@@ -529,21 +529,25 @@ function vTests(){
   }
   root.append(g);return root;
 }
-const lvSel={set:new Set(["A1"]),filter:"new",count:20,shuffle:true,mode:"practice",pics:false};
+const lvSel={set:new Set(),filter:"new",count:20,shuffle:true,mode:"practice",pics:false};
 function vLevels(){
   const root=el("section");
-  root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Choose a level and practise without repeating questions in the same session."),overall());
+  root.append(el("h2",{},"Practice by level"),el("p",{class:"lead"},"Choose one or more levels to practise together. Tap a selected level again to remove it."),overall());
   const g=el("div",{class:"lvgrid"}),cards=new Map(),levelChips=new Map();
+  const selectionCount=el("span",{class:"lead",style:"margin:0;font-weight:700"});
+  const selectAll=el("button",{class:"btn sm",type:"button",onclick:()=>{lvSel.set=new Set(LV);upd()}},"Select all levels");
+  const clear=el("button",{class:"btn sm",type:"button",onclick:()=>{lvSel.set.clear();upd()}},"Clear selection");
+  const configure=el("button",{class:"btn pri sm",type:"button",onclick:()=>{settings.focus({preventScroll:true});settings.scrollIntoView({block:"start"})}},"Configure practice ↓");
+  root.append(el("div",{class:"actions",role:"group","aria-label":"Level selection"},selectionCount,selectAll,clear,configure));
+  function toggleLevel(l){lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);upd()}
   for(const l of LV){const ids=Q.filter(q=>q.l===l).map(q=>q.n),s=stats(ids);
-    const select=el("button",{class:"btn sm",type:"button","aria-label":"Select "+l,"aria-pressed":String(lvSel.set.has(l)),onclick:()=>{
-      lvSel.set=new Set([l]);upd();settings.focus({preventScroll:true});settings.scrollIntoView({block:"start"});
-    }},lvSel.set.has(l)?"Selected ✓":"Select");
+    const select=el("button",{class:"btn sm",type:"button","aria-label":"Select "+l,"aria-pressed":String(lvSel.set.has(l)),onclick:()=>toggleLevel(l)},lvSel.set.has(l)?"Selected ✓":"Select");
     const card=el("div",{class:"lvcard",style:lc(l),"data-selected":String(lvSel.set.has(l))},el("div",{class:"h"},el("b",{},l),el("span",{},`${s.ok+s.no}/${s.n}`)),meter(s),
       el("span",{style:"font-size:12px;color:var(--muted)"},`${s.ok} right · ${s.no} wrong · ${s.left} new`),select);
     cards.set(l,{card,select});g.append(card);}
   root.append(g);
   const chips=el("div",{class:"chips",role:"group","aria-label":"Levels"});
-  for(const l of LV){const chip=el("button",{class:"chip",style:lc(l),"aria-pressed":String(lvSel.set.has(l)),onclick:()=>{lvSel.set.has(l)?lvSel.set.delete(l):lvSel.set.add(l);upd()}},l);levelChips.set(l,chip);chips.append(chip);}
+  for(const l of LV){const chip=el("button",{class:"chip",style:lc(l),"aria-pressed":String(lvSel.set.has(l)),onclick:()=>toggleLevel(l)},l);levelChips.set(l,chip);chips.append(chip);}
   const info=el("span",{class:"lead",style:"margin:0",role:"status","aria-live":"polite"});
   const filt=el("select",{id:"lv-filter",onchange:e=>{lvSel.filter=e.target.value;upd()}},
     ...[["new","Not done yet"],["wrong","Answered wrong"],["flagged","Flagged"],["all","All"]].map(([v,t])=>el("option",{value:v,selected:lvSel.filter===v},t)));
@@ -560,6 +564,8 @@ function vLevels(){
     }
     const n=Q.filter(match).length;
     const selected=lvSel.set.size>0;
+    selectionCount.textContent=`${lvSel.set.size} of ${LV.length} levels selected`;
+    selectAll.disabled=lvSel.set.size===LV.length;clear.disabled=!selected;configure.disabled=!selected;
     info.textContent=!selected?"Select at least one level":n?`${n} question${n===1?"":"s"} match · ${[...lvSel.set].sort().join(" + ")}`:"0 questions match. Choose another filter"+(!lvSel.pics?" or include picture questions":"")+".";
     showAll.hidden=!selected||n>0||lvSel.filter==="all";go.disabled=!n||!selected}
   const settings=el("div",{id:"level-settings",tabindex:"-1",role:"group","aria-label":"Configure level practice",class:"opts",style:"flex-direction:column;align-items:flex-start;gap:14px"},chips,
