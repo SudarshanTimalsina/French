@@ -44,20 +44,24 @@ for (const name of html) {
   page = page.replace(/(<footer class="site-footer"><span>)French Practice(<\/span>)/g,
     '$1French Practice · Created by Sudarshan Timalsina$2');
   // Keep global navigation consistent. Exercise-specific tab bars stay intact.
-  const nav=[['index.html','Home'],['Learn_French.html','Learn French'],['Practice_Grammar.html','Tenses'],['tcf.html','TCF prep'],['TCF_Reading.html','Reading'],['TCF_Listening.html','Listening'],['TCF_Writing.html','Writing'],['TCF_Speaking.html','Speaking'],['TCF_Exam_Lab.html','Exam Lab'],['Review.html','Review']];
+  const groups=[
+    {id:'learn',title:'Learn French',links:[['Learn_French.html','Guided lessons'],['Practice_Grammar.html','Tenses & grammar']]},
+    {id:'mock',title:'TCF Canada Mock',links:[['tcf.html','TCF prep'],['TCF_Reading.html','Reading'],['TCF_Listening.html','Listening'],['TCF_Writing.html','Writing'],['TCF_Speaking.html','Speaking'],['TCF_Exam_Lab.html','Exam Lab']]},
+    {id:'other',title:'Other Tools',links:[['Review.html','Study history & review'],['Help.html','Help & privacy']]}
+  ];
   const current=['Passe.html','shadow.html','Conj.html','daily.html'].includes(name)?'Practice_Grammar.html':name;
   const dashboard=name==='index.html';
-  const toggle='<button type="button" class="site-nav-toggle" aria-expanded="'+dashboard+'" aria-controls="site-sidebar"><span aria-hidden="true">☰</span><span>Menu</span></button>';
+  const toggle='<button type="button" class="site-nav-toggle" aria-expanded="'+dashboard+'" aria-controls="site-sidebar" aria-label="'+(dashboard?'Collapse':'Expand')+' site navigation"><span class="site-chevron" aria-hidden="true">'+(dashboard?'‹':'›')+'</span></button>';
   const navLink=([url,label])=>'<a href="'+url+'"'+(url===current?' aria-current="page"':'')+'>'+label+'</a>';
-  const groupedNav=nav.slice(0,4).map(navLink).join('')+'<section class="site-side-group" aria-labelledby="site-side-practice"><h2 id="site-side-practice">TCF Practice</h2>'+nav.slice(4,8).map(navLink).join('')+'</section>'+nav.slice(8).map(navLink).join('');
-  const sidebar='<aside id="site-sidebar" class="site-sidebar"'+(dashboard?'':' hidden')+'><div class="site-sidebar-heading"><strong>Navigation</strong><button type="button" class="site-nav-close" aria-label="Collapse site navigation">×</button></div><nav class="site-side-nav" aria-label="Site">'+groupedNav+'</nav></aside>';
+  const groupedNav=navLink(['index.html','Home'])+groups.map(g=>'<section class="site-side-group" aria-labelledby="site-side-'+g.id+'"><h2 id="site-side-'+g.id+'">'+g.title+'</h2>'+g.links.map(navLink).join('')+'</section>').join('');
+  const dropdowns='<nav class="site-top-nav" aria-label="Quick navigation">'+groups.map(g=>'<details class="site-top-group"'+(g.links.some(([url])=>url===current)?' data-current="true"':'')+'><summary>'+g.title+'<span aria-hidden="true" class="site-drop-chevron"></span></summary><div class="site-dropdown-links">'+g.links.map(navLink).join('')+'</div></details>').join('')+'</nav>';
+  const sidebar='<aside id="site-sidebar" class="site-sidebar"'+(dashboard?'':' hidden')+'><div class="site-sidebar-heading"><strong>Navigation</strong><button type="button" class="site-nav-close" aria-label="Collapse site navigation"><span aria-hidden="true">‹</span></button></div><nav class="site-side-nav" aria-label="Site">'+groupedNav+'</nav></aside>';
   if(/<nav class="site-nav"[^>]*>/i.test(page)){
-    page=page.replace(/<nav class="site-nav"[^>]*>[\s\S]*?<\/nav>/i,toggle);
+    page=page.replace(/<nav class="site-nav"[^>]*>[\s\S]*?<\/nav>/i,toggle+dropdowns);
     page=page.replace(/(<header class="site-header"[^>]*>[\s\S]*?<\/header>)/i,'$1'+sidebar);
   }else{
-    // Conjugation and fluency are also direct URLs; hide their extra header
-    // when embedded by Practice Grammar so the parent owns navigation.
-    page=page.replace(/(<body\b[^>]*>)/i,'$1<header class="site-header site-nav-generated"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">🥐</span><span class="brand-label">French Practice<small class="brand-creator">By Sudarshan Timalsina</small></span></a>'+toggle+'</div></header>'+sidebar);
+    // Direct grammar routes have navigation; embedded children use their parent.
+    page=page.replace(/(<body\b[^>]*>)/i,'$1<header class="site-header site-nav-generated"><div class="site-header__inner"><a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true">🥐</span><span class="brand-label">French Practice<small class="brand-creator">By Sudarshan Timalsina</small></span></a>'+toggle+dropdowns+'</div></header>'+sidebar);
   }
   if(name==='index.html')page=page.replace('<body class="french-site">','<body class="french-site french-dashboard">');
   // These curated static sources have classic scripts only. On authenticated pages
@@ -72,7 +76,7 @@ for (const name of html) {
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
     '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=audit-1"></script></head>');
-  page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=1"><script type="module" src="site-navigation.mjs?v=1"></script></head>');
+  page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=2"><script type="module" src="site-navigation.mjs?v=2"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"'+(dashboard?' data-site-nav-open':'') );
   // Preserve the exact source-bank version associated with future session records.
   if(name==='TCF_Reading.html'||name==='TCF_Listening.html'){
