@@ -45,7 +45,7 @@ for (const name of html) {
     '$1French Practice · Created by Sudarshan Timalsina$2');
   // Keep global navigation consistent. Exercise-specific tab bars stay intact.
   const groups=[
-    {id:'learn',title:'Learn French',links:[['Learn_French.html','Guided lessons'],['Practice_Grammar.html','Tenses & grammar'],['Noun_Gender.html','Noun gender practice']]},
+    {id:'learn',title:'Learn French',links:[['Learn_French.html','Guided lessons'],['Practice_Grammar.html','Tenses & grammar'],['Noun_Gender.html','Noun gender practice'],['Future_Stems.html','Future &amp; conditional stems']]},
     {id:'mock',title:'TCF Canada Mock',links:[['tcf.html','TCF prep'],['TCF_Reading.html','Reading'],['TCF_Listening.html','Listening'],['TCF_Writing.html','Writing'],['TCF_Speaking.html','Speaking'],['TCF_Exam_Lab.html','Exam Lab']]},
     {id:'other',title:'Other Tools',links:[['Review.html','Study history & review'],['Help.html','Help & privacy']]}
   ];
@@ -75,7 +75,7 @@ for (const name of html) {
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=nouns-1"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=stems-1"></script></head>');
   page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=3"><script type="module" src="site-navigation.mjs?v=2"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"'+(dashboard?' data-site-nav-open':'') );
   // Preserve the exact source-bank version associated with future session records.
