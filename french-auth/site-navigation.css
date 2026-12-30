@@ -21,7 +21,8 @@ html[data-account-guard] :is(.site-nav-toggle,.site-nav-close,.site-side-nav a,.
 html[data-account-guard] .site-header{position:relative;z-index:45}
 html[data-account-guard] .site-top-nav{
  display:flex;align-items:center;justify-content:center;gap:8px;flex:0 1 auto;min-width:0;
- margin:0;position:relative;color:var(--ui-ink)
+ /* Legacy exam pages give every nav overflow-x:auto, which also clips vertical menus. */
+ margin:0;position:relative;color:var(--ui-ink);overflow:visible
 }
 html[data-account-guard] .site-top-group{position:relative;min-width:0}
 html[data-account-guard] .site-top-group summary{

@@ -76,7 +76,7 @@ for (const name of html) {
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
     '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=nouns-1"></script></head>');
-  page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=2"><script type="module" src="site-navigation.mjs?v=2"></script></head>');
+  page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=3"><script type="module" src="site-navigation.mjs?v=2"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"'+(dashboard?' data-site-nav-open':'') );
   // Preserve the exact source-bank version associated with future session records.
   if(name==='TCF_Reading.html'||name==='TCF_Listening.html'){
