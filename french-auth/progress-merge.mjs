@@ -10,8 +10,9 @@ const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
 export const NEW_SYNC_KEYS = Object.freeze([THEME_KEY,PROFILE_PHOTO_KEY,"ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
 export const LISTENING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-listening-attempts-v1-"+i));
 export const READING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-reading-attempts-v1-"+i));
+export const GRADED_READING_KEYS = Object.freeze(["a1","a2","b1","b2","c1","c2"].map(level=>"french-graded-reading-v1-"+level));
 export const PROGRESS_KEYS = Object.freeze([
-  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS, ...READING_ATTEMPT_KEYS,
+  "tcf-reading-v1", "tcf-listening-v1", "tcf-exam-v1", "tcf-listening-exam-v1", ...LISTENING_ATTEMPT_KEYS, ...READING_ATTEMPT_KEYS, ...GRADED_READING_KEYS,
   "french-course-v1", "french-learn-v2", "french-tcf-prep-v1", "french-tcf-study-v2",
   "french-tcf-writing-v1", "french-tcf-speaking-v1", "french-tcf-exam-lab-v1",
   "french-tenses-v1", "french-tense-oral-v1", "french-conj-practice-v1", "french-noun-gender-v1", "french-future-stems-v1",
@@ -188,7 +189,7 @@ function merge(key, previousValue, cloudValue, localValue, tracked) {
   // Preserve every existing detailed reading/listening attempt across devices and backup
   // imports. Stable exam event ids keep a resumed exam's duplicate log entry
   // from being stored twice; the already-acknowledged cloud entry wins.
-  if (READING_ATTEMPT_KEYS.includes(key) || LISTENING_ATTEMPT_KEYS.includes(key)) {
+  if (READING_ATTEMPT_KEYS.includes(key) || LISTENING_ATTEMPT_KEYS.includes(key) || GRADED_READING_KEYS.includes(key)) {
     if (previous === MISSING && cloud === MISSING && local === MISSING) return null;
     const out = {};
     for (const source of [cloud,previous,local]) if (object(source)) {

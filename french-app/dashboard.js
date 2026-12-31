@@ -26,6 +26,10 @@
       show(name,attempts.length||Object.keys(exam.ans||{}).length,note+(result?" · last test "+result:""),attempts.length||tests.length||timed.length||inProgress);
       dailyCount+=positive(state.d?.[today()]);
     }
+    const gradedRows=["a1","a2","b1","b2","c1","c2"].flatMap(l=>Object.values(read("french-graded-reading-v1-"+l))).filter(r=>Array.isArray(r)&&/^(a1|a2|b1|b2|c1|c2)-\d+$/.test(r[0])&&Number.isSafeInteger(r[2])&&r[3]>=r[2]&&r[3]>0);
+    const gradedBest=new Map();
+    for(const row of gradedRows)gradedBest.set(row[0],Math.max(gradedBest.get(row[0])||0,row[2]/row[3]));
+    if(gradedBest.size)show("graded-reading",gradedBest.size,"texts completed · "+Math.round(100*[...gradedBest.values()].reduce((a,b)=>a+b,0)/gradedBest.size)+"% average best score",true);
     const tcfDays=Object.values(read("french-tcf-prep-v1").opened||{}).filter(Array.isArray);
     const studyDays=tcfDays.filter(list=>new Set(list.filter(i=>[0,1,2].includes(Number(i))).map(Number)).size===3).length;
     const latestTcf=Object.values(read("french-tcf-study-v2").days||{});

@@ -1,6 +1,6 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=stems-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=graded-reading-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';
@@ -14,7 +14,7 @@ const gate = document.getElementById('account-gate');
 const loginButton = document.getElementById('google-sign-in');
 const pages=new Set(['index.html','Learn_French.html','Practice_Grammar.html','TCF_Reading.html',
     'TCF_Listening.html','TCF_Writing.html','TCF_Speaking.html','tcf.html','TCF_Exam_Lab.html',
-    'Conj.html','daily.html','Passe.html','shadow.html','Help.html','Review.html','Review','Noun_Gender.html']);
+    'Conj.html','daily.html','Passe.html','shadow.html','Help.html','Review.html','Review','Noun_Gender.html','Graded_Reading.html']);
 // Cloudflare Pages serves both .html and clean URLs. Accept only known routes.
 for(const page of [...pages])if(page.endsWith('.html'))pages.add(page.slice(0,-5));
 const root=new URL('.',import.meta.url);
