@@ -1,9 +1,10 @@
 import config from './firebase-public-config.mjs';
 import { providerIds, supportedAccount, verifiedAccount, passwordProblem, authMessage, linkPassword } from './email-auth.mjs?v=email-1';
-import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=graded-reading-1';
+import { makeProgressStore, exportProgress, parseBackup } from './progress-store.mjs?v=controls-1';
 
 import { THEME_KEY, applyTheme, renderThemePicker } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, renderProfilePhoto } from './profile-photo.mjs?v=avatar-1';
+import { INPUT_SHORTCUTS_KEY, installPracticeShortcuts, shortcutHint, renderShortcutSettings } from './input-shortcuts.mjs?v=controls-1';
 import { createStudyHistory, HISTORY_PREFIX, HISTORY_UPPER, historyRange } from './study-history.mjs?v=review-1';
 
 const VERSION = '13.5.1';
@@ -225,7 +226,7 @@ function renderAccount(user, store, synced, auth, SDK, syncNow) {
   const heading=document.createElement('div');heading.className='account-drawer-header';
   const title=document.createElement('h2');title.id='account-drawer-title';title.textContent='Your account';
   const close=document.createElement('button');close.type='button';close.className='account-close';close.setAttribute('aria-label','Close account');close.textContent='×';
-  close.onclick=()=>shell.close();heading.append(title,close);
+  close.onclick=()=>{shell.close();returnFocus();};heading.append(title,close);
   const display=(user.displayName||'French learner').trim()||'French learner';
   const initials=display.split(/\s+/).filter(Boolean).slice(0,2).map(s=>Array.from(s)[0]).join('').toUpperCase();
   const avatar=document.createElement('span');avatar.className='account-avatar';avatar.textContent=initials;avatar.setAttribute('aria-hidden','true');
@@ -311,7 +312,7 @@ function renderAccount(user, store, synced, auth, SDK, syncNow) {
   const review=document.createElement('a');review.className='account-settings-link';review.href='Review.html';review.textContent='Study history & exports';actions.append(review);
   const help=document.createElement('a');help.className='account-settings-link';help.href='Help.html';help.textContent='Help & privacy';
   const lower=document.createElement('div');lower.className='account-drawer-footer';lower.append(help,signOut);
-  shell.append(heading,profile,renderProfilePhoto({store,avatars:[avatar,mini],initials}),syncSection,renderThemePicker({store}),actions,lower);
+  shell.append(heading,profile,renderProfilePhoto({store,avatars:[avatar,mini],initials}),syncSection,renderThemePicker({store}),renderShortcutSettings({store}),actions,lower);
   document.body.append(shell);
   const trigger=document.createElement('button');trigger.type='button';trigger.className='account-trigger';
   trigger.setAttribute('aria-label','Open your account');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','your-account');
@@ -321,8 +322,16 @@ function renderAccount(user, store, synced, auth, SDK, syncNow) {
   const header=document.querySelector('.site-header__inner');
   if(header)header.append(trigger);else{trigger.classList.add('account-trigger-fallback');const spot=document.querySelector('main');if(spot)spot.prepend(trigger);else document.body.prepend(trigger);}
   trigger.onclick=()=>{if(!shell.open)shell.showModal();};
-  shell.addEventListener('click',e=>{if(e.target===shell){const rect=shell.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)shell.close();}});
-  shell.addEventListener('close',()=>{if(trigger.isConnected)trigger.focus({preventScroll:true});});
+  shell.addEventListener('click',e=>{if(e.target===shell){const rect=shell.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom){shell.close();returnFocus();}}});
+  function returnFocus(){
+    // Return to the active practice question so its keyboard controls work
+    // immediately after closing account settings, instead of refocusing the
+    // Account button (where Enter would reopen the drawer).
+    const practice=document.querySelector('#app [data-practice-shortcut-hint]')?.closest('#app');
+    if(practice){practice.tabIndex=-1;practice.focus({preventScroll:true});}
+    else if(trigger.isConnected)trigger.focus({preventScroll:true});
+  }
+  shell.addEventListener('close',returnFocus);
   if(isDashboard()&&new URLSearchParams(location.search).get('account')==='1'){
     const url=new URL(location.href);url.searchParams.delete('account');history.replaceState(history.state,'',url);
     shell.showModal();
@@ -400,6 +409,7 @@ async function init(){
         applyTheme(store.local);
         document.dispatchEvent(new Event('french-theme-restored'));
         document.dispatchEvent(new Event('french-photo-restored'));
+        document.dispatchEvent(new Event('french-shortcuts-restored'));
       };
       // Apply the signed-in account's cached theme while its cloud data loads.
       // Never display a preference belonging to another account.
@@ -452,9 +462,10 @@ async function init(){
 
       refreshTheme();
       addEventListener('storage',event=>{
-        if(current===store && [THEME_KEY,PROFILE_PHOTO_KEY].some(key=>event.key==='french:account:v1:'+user.uid+':'+key))refreshTheme();
+        if(current===store && [THEME_KEY,PROFILE_PHOTO_KEY,INPUT_SHORTCUTS_KEY].some(key=>event.key==='french:account:v1:'+user.uid+':'+key))refreshTheme();
       });
       window.frenchRecordingDatabase='french-tcf-speaking-local-'+user.uid;
+      window.frenchPracticeShortcuts={install:installPracticeShortcuts,hint:shortcutHint};
       await exchangeScripts();
       if(current!==store)return;
       renderAccount(user,store,synced,auth,authSdk,async()=>{

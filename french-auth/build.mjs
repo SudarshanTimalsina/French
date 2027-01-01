@@ -30,7 +30,7 @@ if (!/^[a-z0-9-]+$/.test(config.projectId) ||
 const html = (await readdir(source)).filter(name => name.endsWith('.html'));
 await mkdir(dirname(output),{recursive:true});
 await cp(source,output,{recursive:true,errorOnExist:true,force:false});
-for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','theme.mjs','themes.css','profile-photo.mjs','study-history.mjs','site-navigation.mjs','site-navigation.css','login.html']) {
+for (const file of ['auth.css','auth-app.mjs','email-auth.mjs','progress-store.mjs','progress-merge.mjs','theme.mjs','themes.css','profile-photo.mjs','input-shortcuts.mjs','study-history.mjs','site-navigation.mjs','site-navigation.css','login.html']) {
   await cp(resolve(here,file),resolve(output,file),{errorOnExist:true,force:false});
 }
 await writeFile(resolve(output,'firebase-public-config.mjs'),'export default '+JSON.stringify(config)+';\n',{flag:'wx'});
@@ -75,7 +75,7 @@ for (const name of html) {
   // Apply one theme to all legacy CSS styles, while keeping the existing public login page.
   page = page.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(_,open,css,close)=>open+themeCSS(css)+close);
   page = page.replace(/<\/head>/i,
-    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=review-1"><script type="module" src="auth-app.mjs?v=graded-reading-1"></script></head>');
+    '<link rel="stylesheet" href="auth.css?v=email-1"><link rel="stylesheet" href="themes.css?v=controls-1"><script type="module" src="auth-app.mjs?v=controls-1"></script></head>');
   page = page.replace(/<\/head>/i,'<link rel="stylesheet" href="site-navigation.css?v=3"><script type="module" src="site-navigation.mjs?v=2"></script></head>');
   page = page.replace(/<html\b/i, '<html data-account-guard data-ui-theme="original"'+(dashboard?' data-site-nav-open':'') );
   // Preserve the exact source-bank version associated with future session records.

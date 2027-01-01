@@ -3,11 +3,12 @@
 // actual voice recordings remain in their originating browser's IndexedDB.
 import { THEME_KEY, isThemeId } from './theme.mjs?v=theme-2';
 import { PROFILE_PHOTO_KEY, validatePhotoRecord } from './profile-photo.mjs?v=avatar-1';
+import { INPUT_SHORTCUTS_KEY, validateShortcuts } from './input-shortcuts.mjs?v=controls-1';
 const boolPrefs = new Set(["ce.mute","ce.full","ce.strict","ce.xw"]);
 const intPrefs = new Set(["ce.size","ce.newcap","ce.lim","ce.xo","tcf-rs","tcf-listening-rs","tcf-listening-ap"]);
 const stringPrefs = new Set(["ce.mode","ce.tv","ce.tc","ce.xview","ce.xv","ce.xd","ce.xs"]);
 const arrayPrefs = new Set(["ce.dv","ce.dt","ce.tt","ce.xt"]);
-export const NEW_SYNC_KEYS = Object.freeze([THEME_KEY,PROFILE_PHOTO_KEY,"ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
+export const NEW_SYNC_KEYS = Object.freeze([THEME_KEY,PROFILE_PHOTO_KEY,INPUT_SHORTCUTS_KEY,"ce.new",...boolPrefs,...intPrefs,...stringPrefs,...arrayPrefs]);
 export const LISTENING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-listening-attempts-v1-"+i));
 export const READING_ATTEMPT_KEYS = Object.freeze(Array.from({length:8},(_,i)=>"tcf-reading-attempts-v1-"+i));
 export const GRADED_READING_KEYS = Object.freeze(["a1","a2","b1","b2","c1","c2"].map(level=>"french-graded-reading-v1-"+level));
@@ -35,6 +36,7 @@ function parse(key, raw) {
   try {
     const value = JSON.parse(raw);
     if (key===PROFILE_PHOTO_KEY) return validatePhotoRecord(value) ? {data:value.data,updatedAt:value.updatedAt} : MISSING;
+    if (key===INPUT_SHORTCUTS_KEY) return validateShortcuts(value) || MISSING;
     if (key===THEME_KEY) return object(value) && isThemeId(value.id) && integer(value.updatedAt) ? {id:value.id,updatedAt:value.updatedAt} : MISSING;
     if (boolPrefs.has(key)) return typeof value === "boolean" ? value : MISSING;
     if (intPrefs.has(key)) return integer(value) ? value : MISSING;
@@ -100,7 +102,7 @@ function combine(key,p,base,cloud,local,tracked) {
   if (same(cloud,base)) return local;
   if (local === MISSING) return cloud;
   if (cloud === MISSING) return local;
-  if ((key===THEME_KEY || key===PROFILE_PHOTO_KEY) && !p.length) return chooseBy(cloud,local,"updatedAt");
+  if ((key===THEME_KEY || key===PROFILE_PHOTO_KEY || key===INPUT_SHORTCUTS_KEY) && !p.length) return chooseBy(cloud,local,"updatedAt");
   // Noun gender: exact cumulative attempt counts plus the most recent spacing
   // record and independent explicit flag. Never reset older study sections.
   if(["french-noun-gender-v1","french-future-stems-v1"].includes(key)&&p.length===2&&a==="cards"&&Array.isArray(cloud)&&Array.isArray(local)){

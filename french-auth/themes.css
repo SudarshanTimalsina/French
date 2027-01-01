@@ -186,3 +186,18 @@ html[data-ui-theme] :is(.account-avatar,.account-trigger-avatar){overflow:hidden
 .account-photo-status{font:400 12px/1.4 var(--ui-body);color:var(--ui-muted)}
 
 #study-history-save-warning{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);z-index:10001;background:var(--ui-warn-soft);color:var(--ui-warn-ink);padding:10px 14px;border:1px solid var(--ui-warn-line);border-radius:10px;max-width:min(90vw,500px);box-shadow:var(--ui-shadow)}
+
+/* Account-scoped input controls; reuse the active colour theme. */
+.account-shortcut-section{display:grid;gap:10px;padding-bottom:17px;border-bottom:1px solid var(--ui-border)}
+.account-shortcut-section>summary{cursor:pointer;font:700 15px/1.3 var(--ui-body,system-ui);padding:6px 0}
+.account-shortcut-section[open]>summary{margin-bottom:9px}
+.account-shortcut-section[open]>*:not(summary){margin-top:8px}
+.shortcut-enabled{display:flex;align-items:center;gap:8px;font-size:13px}
+.shortcut-grid{display:grid;grid-template-columns:minmax(80px,1fr) minmax(140px,1.5fr);align-items:center;gap:7px;font-size:13px}
+.shortcut-binding,.shortcut-reset{border:1px solid var(--ui-border);background:var(--ui-surface);color:var(--ui-ink);border-radius:8px;min-height:40px;padding:8px 10px;font:600 13px/1.3 var(--ui-body,system-ui);cursor:pointer;text-align:center;overflow-wrap:anywhere}
+.shortcut-binding:hover,.shortcut-reset:hover,.shortcut-binding[aria-pressed="true"]{background:var(--ui-soft)}
+.shortcut-binding[aria-pressed="true"]{outline:2px solid var(--ui-link);outline-offset:1px}
+.shortcut-reset{width:100%;text-align:left}
+.shortcut-reset[hidden]{display:none!important}
+.shortcut-status,.practice-shortcut-hint{color:var(--ui-muted);font:400 12px/1.5 var(--ui-body,system-ui)}
+.practice-shortcut-hint{margin:8px 0 12px}

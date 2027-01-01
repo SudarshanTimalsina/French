@@ -813,9 +813,10 @@ function vSession(){
   root.append(el("div",{class:"meta"},`Appears in: ${ap}`+(q.cv&&shown?` · ${q.cv[0]}% of ${q.cv[1]} voters agree`:"")+` · ${S.placements?auName:q.au[0]}`));
   const last=S.i===S.ids.length-1;
   root.append(el("div",{class:"actions"},
-    el("button",{class:"btn",disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),
-    last?(all?(S.placements&&S.study?el("button",{class:"btn pri",onclick:quit},"Back to question numbers"):null):el("button",{class:"btn pri",onclick:finish},S.feedback?"Finish":`Finish (${answered}/${S.ids.length} answered)`)):
-      el("button",{class:"btn pri",onclick:()=>{S.i++;render();window.scrollTo(0,0)}},"Next →")));
+    el("button",{class:"btn","data-practice-previous":true,disabled:S.i===0,onclick:()=>{S.i--;render();window.scrollTo(0,0)}},"← Previous"),
+    last?(all?(S.placements&&S.study?el("button",{class:"btn pri","data-practice-next":true,onclick:quit},"Back to question numbers"):null):el("button",{class:"btn pri","data-practice-next":true,onclick:finish},S.feedback?"Finish":`Finish (${answered}/${S.ids.length} answered)`)):
+      el("button",{class:"btn pri","data-practice-next":true,onclick:()=>{S.i++;render();window.scrollTo(0,0)}},"Next →")));
+  if(window.frenchPracticeShortcuts)root.append(el("p",{class:"practice-shortcut-hint","data-practice-shortcut-hint":true},window.frenchPracticeShortcuts.hint(localStorage)));
   if(S.ids.length<=60){const n=el("div",{class:"qnav"});
     S.ids.forEach((x,i)=>{const k=sessionKey(x,i),a=S.ans[k],r=(S.feedback&&S.shown[k])||S.review;const c=[i===S.i?"cur":"",r&&a!=null?(a===BY[x].a?"ok":"no"):(a!=null&&!S.study?"done":"")].join(" "),p=S.placements?.[i];
       n.append(el("button",{class:c+(flagged(x)?" saved-flag":""),onclick:()=>{S.i=i;render();window.scrollTo(0,0)},"aria-label":p?"Test "+p.test+", Question "+p.position:"Question "+(i+1)},p?p.test:i+1))});
@@ -1035,12 +1036,32 @@ document.addEventListener("keydown",e=>{
   if(E&&!S&&E.screen==="q"&&view==="exam"){
     if(k>=0)xSet(k);else if(e.key==="ArrowRight"&&E.i<E.ids.length-1)xNext();
     return}
-  if(!S||S.done&&!S.review)return;
+  if(window.frenchPracticeShortcuts||!S||S.done&&!S.review)return;
   if(k>=0)answer(k);
   else if(e.key==="ArrowRight"&&S.i<S.ids.length-1){S.i++;render()}
   else if(e.key==="ArrowLeft"&&S.i>0){S.i--;render()}
   else if(e.key===" "){e.preventDefault();AU.paused?AU.play().catch(()=>{}):AU.pause()}
 });
+// The shared account controls are deliberately never invoked for a timed exam.
+if(window.frenchPracticeShortcuts){
+  window.frenchPracticeShortcuts.install({
+    storage:localStorage,
+    active:()=>!!S&&(!S.done||S.review),
+    listening:true,
+    onAction:action=>{
+      if(!S||S.done&&!S.review)return;
+      if(["a","b","c","d"].includes(action)){if(!S.study&&!S.review)answer("abcd".indexOf(action));return;}
+      if(action==="next"||action==="previous"){
+        const button=document.querySelector("#app [data-practice-"+action+"]");
+        if(button&&!button.disabled)button.click();
+      }else if(action==="audio"){AU.paused?AU.play().catch(()=>{}):AU.pause();}
+    }
+  });
+  document.addEventListener("french-shortcuts-changed",()=>{
+    const hint=document.querySelector("#app [data-practice-shortcut-hint]");
+    if(hint)hint.textContent=window.frenchPracticeShortcuts.hint(localStorage);
+  });
+}
 window.addEventListener("load",()=>{if(Q.length&&view==="home"&&!S)render()});
 (async function boot(){
   const h=location.hash.slice(1);if(["home","tests","levels","unique","number","flagged","exam"].includes(h))view=h;else if(planNumber)view="study-test";
